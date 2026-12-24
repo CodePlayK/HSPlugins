@@ -30,7 +30,10 @@ namespace PapapaAudio
         private void Awake()
         {
             Log = Logger;
+            PapapaLog.StartNewSession();
+            PapapaLog.Info($"Awake：插件 {GUID} v{Version}");
             PapapaLibrary.Load();
+            PapapaLog.Info($"音频库：{PapapaLibrary.Data.files.Count} 个文件，最大同播 {PapapaLibrary.Data.maxSimultaneous}");
 
             _harmony = new Harmony(GUID);
             PapapaManager.InstallHarmonyPatches(_harmony);
@@ -40,12 +43,14 @@ namespace PapapaAudio
             managerGo.AddComponent<PapapaManager>();
 
             gameObject.AddComponent<PapapaWindow>();
+            PapapaLog.Info("Awake 完成");
         }
 
         private void Start()
         {
             // Timeline 的轨道模型字典在其 Awake 时即可用；放在 Start 注册避免过早访问。
             PapapaTrack.Register();
+            PapapaLog.Info("Start 完成（轨道模型已注册）");
         }
     }
 }

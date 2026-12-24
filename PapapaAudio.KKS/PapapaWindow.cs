@@ -82,8 +82,11 @@ namespace PapapaAudio
                     if (picked != null && picked.Length > 0)
                     {
                         int count = PapapaLibrary.ImportFiles(picked).Count;
+                        PapapaLog.Info($"导入完成：{count} 个文件");
                         PapapaAudioPlugin.Log.LogMessage($"[Papapa] 已导入 {count} 个音频文件到 {PapapaLibrary.AudioDir}");
                     }
+                    else
+                        PapapaLog.Info("文件选择框取消/无选择");
                 }
 
                 // 关闭条件轮询：Timeline 面板关闭、或当前选择已不含 Papapa 关键帧
@@ -171,6 +174,7 @@ namespace PapapaAudio
                 {
                     self._boundKeyframe = pair.Value;
                     self._boundTime = pair.Key;
+                    PapapaLog.Info($"选中关键帧 @ {pair.Key:0.000}s");
                     self.Open();
                     return;
                 }
@@ -189,12 +193,16 @@ namespace PapapaAudio
 
         private void Open()
         {
+            if (_open == false)
+                PapapaLog.Info("管理窗口弹出");
             _open = true;
             _renameId = null;
         }
 
         private void Close()
         {
+            if (_open)
+                PapapaLog.Info("管理窗口关闭");
             _open = false;
             _renameId = null;
         }
@@ -402,6 +410,7 @@ namespace PapapaAudio
         {
             if (_pickerRunning)
                 return;
+            PapapaLog.Info("打开系统文件选择框（后台线程）");
             _pickerRunning = true;
             _pickerDone = false;
             _pendingImport = null;
@@ -429,6 +438,7 @@ namespace PapapaAudio
                 catch (Exception e)
                 {
                     PapapaAudioPlugin.Log.LogError($"[Papapa] 文件选择框异常：{e}");
+                    PapapaLog.Error($"文件选择框异常：{e}");
                 }
                 finally
                 {

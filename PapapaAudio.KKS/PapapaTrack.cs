@@ -41,6 +41,7 @@ namespace PapapaAudio
                 writeValueToXml: (parameter, writer, value) => PapapaKeyframeConfig.WriteToXml(writer, value),
                 getParameter: (oci) => new PapapaTriggerState(),
                 useOciInHash: false);
+            PapapaLog.Info("Papapa 轨道模型注册完成");
         }
 
         /// <summary>
@@ -74,9 +75,18 @@ namespace PapapaAudio
         {
             PapapaTriggerState state = parameter as PapapaTriggerState;
             if (state == null)
+            {
+                PapapaLog.Error("求值回调收到 null 状态（parameter 类型异常）");
                 return;
+            }
             try
             {
+                // 诊断：记录前几次求值的原始参数
+                if (state.evalLogCount < 6)
+                {
+                    state.evalLogCount++;
+                    PapapaLog.Info($"求值#{state.evalLogCount}：left={leftValue?.GetType().Name ?? "null"} right={rightValue?.GetType().Name ?? "null"} factor={factor:0.000} 抑制={PapapaManager.IsEvaluationSuppressed} 播放中={Timeline.Timeline.isPlaying}");
+                }
                 // 拖动/Stop 引起的同步求值（Timeline 内部临时置 isPlaying）：只更新基线，绝不触发
                 if (PapapaManager.IsEvaluationSuppressed)
                 {
@@ -86,6 +96,7 @@ namespace PapapaAudio
                 if (state.hasPrev == false)
                 {
                     // 首次求值仅建立基线（例如刚加载场景开始播放），不触发
+                    PapapaLog.Info("建立求值基线（首次正常播放求值）");
                     Record(state, leftValue, rightValue, factor);
                     return;
                 }
@@ -93,12 +104,18 @@ namespace PapapaAudio
                 bool crossed = ReferenceEquals(state.prevLeft, leftValue) == false
                             || ReferenceEquals(state.prevRight, rightValue) == false
                             || factor < state.prevFactor - 0.001f;
-                if (crossed && leftValue is PapapaKeyframeConfig config && config.entries.Count > 0)
-                    PapapaManager.Trigger(config, state);
+                if (crossed && leftValue is PapapaKeyframeConfig config)
+                {
+                    if (config.entries.Count > 0)
+                        PapapaManager.Trigger(config, state);
+                    else
+                        PapapaLog.Info("穿越打点，但该关键帧没有配置任何条目");
+                }
                 Record(state, leftValue, rightValue, factor);
             }
             catch (Exception e)
             {
+                PapapaLog.Error($"轨道求值异常：{e}");
                 PapapaAudioPlugin.Log.LogError($"[Papapa] 轨道求值异常：{e}");
             }
         }

@@ -47,20 +47,37 @@ namespace PapapaAudio
         {
             MethodInfo seek = AccessTools.Method(typeof(Timeline.Timeline), "SeekPlaybackTime");
             if (seek != null)
+            {
                 harmony.Patch(seek, prefix: new HarmonyMethod(typeof(PapapaManager), nameof(MarkSuppressed)));
+                PapapaLog.Info("补丁 SeekPlaybackTime 安装成功");
+            }
             else
+            {
                 PapapaAudioPlugin.Log.LogWarning("[Papapa] 未找到 Timeline.SeekPlaybackTime，拖动时间轴可能会误触发音频");
+                PapapaLog.Error("补丁 SeekPlaybackTime 安装失败：方法不存在");
+            }
 
             MethodInfo stop = AccessTools.Method(typeof(Timeline.Timeline), "Stop");
             if (stop != null)
+            {
                 harmony.Patch(stop, prefix: new HarmonyMethod(typeof(PapapaManager), nameof(MarkSuppressed)));
+                PapapaLog.Info("补丁 Stop 安装成功");
+            }
+            else
+                PapapaLog.Error("补丁 Stop 安装失败：方法不存在");
 
             MethodInfo selectKeyframes = AccessTools.Method(typeof(Timeline.Timeline), "SelectKeyframes",
                 new[] { typeof(IEnumerable<KeyValuePair<float, Timeline.Keyframe>>) });
             if (selectKeyframes != null)
+            {
                 harmony.Patch(selectKeyframes, postfix: new HarmonyMethod(typeof(PapapaManager), nameof(SelectKeyframesPostfix)));
+                PapapaLog.Info("补丁 SelectKeyframes 安装成功");
+            }
             else
+            {
                 PapapaAudioPlugin.Log.LogWarning("[Papapa] 未找到 Timeline.SelectKeyframes，选中关键帧时窗口不会自动弹出");
+                PapapaLog.Error("补丁 SelectKeyframes 安装失败：方法不存在");
+            }
         }
 
         private static void MarkSuppressed()
@@ -88,9 +105,14 @@ namespace PapapaAudio
         /// <param name="state">轨道运行时状态（随机防重/顺序游标记忆）。</param>
         internal static void Trigger(PapapaKeyframeConfig config, PapapaTriggerState state)
         {
+            PapapaLog.Info($"打点触发：规则={config.rule} 条目数={config.entries.Count} 整体音量={config.volumeScale:0.00}");
             PapapaEntryRef entry = PickEntry(config, state);
             if (entry == null)
+            {
+                PapapaLog.Error("挑选条目返回空，放弃播放");
                 return;
+            }
+            PapapaLog.Info($"挑选：id={entry.fileId} 音量={entry.volume:0.00} 音调={entry.pitch:0.00} 权重={entry.weight:0.00}");
             PlayEntry(entry, config.volumeScale, "打点");
         }
 
@@ -102,6 +124,7 @@ namespace PapapaAudio
         {
             if (file == null)
                 return;
+            PapapaLog.Info($"试听：{file.name}（{file.fileName}）");
             PlayEntry(new PapapaEntryRef { fileId = file.id, volume = volume, pitch = pitch }, 1f, "试听");
         }
 
@@ -122,10 +145,15 @@ namespace PapapaAudio
             if (file == null)
             {
                 PapapaAudioPlugin.Log.LogWarning($"[Papapa] {source}：音频库中不存在 id={entry.fileId}（文件可能已被删除）");
+                PapapaLog.Error($"{source}：音频库中不存在 id={entry.fileId}");
                 return;
             }
+            PapapaLog.Info($"{source}：解析文件 → {file.name}（{file.fileName}）");
             if (_clipCache.TryGetValue(file.id, out AudioClip cached) && cached != null)
+            {
+                PapapaLog.Info($"{source}：命中缓存，直接播放");
                 PlayClip(cached, entry, volumeScale);
+            }
             else
                 self.StartCoroutine(self.LoadThenPlay(file, entry, volumeScale));
         }
@@ -194,6 +222,7 @@ namespace PapapaAudio
             if (string.IsNullOrEmpty(path) || File.Exists(path) == false)
             {
                 PapapaAudioPlugin.Log.LogError($"[Papapa] 音频文件不存在：{path}");
+                PapapaLog.Error($"音频文件不存在：{path}");
                 yield break;
             }
 
@@ -214,8 +243,10 @@ namespace PapapaAudio
                 if (clip == null)
                 {
                     PapapaAudioPlugin.Log.LogError($"[Papapa] OGG 解码失败 {file.name}");
+                    PapapaLog.Error($"OGG 解码失败 {file.name}");
                     yield break;
                 }
+                PapapaLog.Info($"OGG 解码成功：长={clip.length:0.00}s {clip.frequency}Hz {clip.channels}ch");
             }
             else
             {
@@ -324,6 +355,7 @@ namespace PapapaAudio
 
                 AudioClip clip = AudioClip.Create(file.name, frames, channels, sampleRate, false);
                 clip.SetData(samples, 0);
+                PapapaLog.Info($"WAV 解码成功 {file.name}：{frames} 帧 {channels}ch {sampleRate}Hz {bits}bit fmt={format}");
                 return clip;
             }
             catch (Exception e)
@@ -400,6 +432,7 @@ namespace PapapaAudio
             source.pitch = Mathf.Clamp(entry.pitch, 0.25f, 3f);
             source.Play();
             _active.Add(source);
+            PapapaLog.Info($"开始播放：长={clip.length:0.00}s 音量={source.volume:0.00} 音调={source.pitch:0.00} 活跃={_active.Count}/{max}");
             self.StartCoroutine(self.CleanupWhenDone(go, source));
         }
 

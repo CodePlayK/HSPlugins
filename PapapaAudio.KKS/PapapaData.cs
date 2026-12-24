@@ -152,6 +152,9 @@ namespace PapapaAudio
 
         private readonly Dictionary<PapapaKeyframeConfig, PickerState> _pickers = new Dictionary<PapapaKeyframeConfig, PickerState>();
 
+        /// <summary>前几次求值的日志计数（诊断用，超过 6 次后不再逐帧记录）。</summary>
+        internal int evalLogCount;
+
         /// <summary>取某个关键帧配置对应的挑选状态（随机防重 / 顺序游标按关键帧独立记忆）。</summary>
         internal PickerState GetPicker(PapapaKeyframeConfig config)
         {
@@ -171,5 +174,44 @@ namespace PapapaAudio
         internal int lastPick = -1;
         /// <summary>顺序循环游标。</summary>
         internal int seqCursor;
+    }
+
+    /// <summary>
+    /// 插件自带的文件诊断日志（UserData/PapapaAudio/debug.log）。
+    /// 每次游戏启动重写，不依赖 BepInEx 控制台是否开启，用于排查播放链路问题。
+    /// </summary>
+    internal static class PapapaLog
+    {
+        private static readonly object _lock = new object();
+
+        private static string LogPath => System.IO.Path.Combine(PapapaLibrary.RootDir, "debug.log");
+
+        /// <summary>开新会话：清空旧日志并写入会话头。</summary>
+        internal static void StartNewSession()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(PapapaLibrary.RootDir);
+                System.IO.File.WriteAllText(LogPath,
+                    $"KKS_PapapaAudio v{PapapaAudioPlugin.Version} — 会话 {DateTime.Now:yyyy-MM-dd HH:mm:ss}\r\n");
+            }
+            catch { }
+        }
+
+        /// <summary>记录一条信息。</summary>
+        internal static void Info(string message) => Write("INFO ", message);
+
+        /// <summary>记录一条错误。</summary>
+        internal static void Error(string message) => Write("ERROR", message);
+
+        private static void Write(string level, string message)
+        {
+            try
+            {
+                lock (_lock)
+                    System.IO.File.AppendAllText(LogPath, $"{DateTime.Now:HH:mm:ss.fff} [{level}] {message}\r\n");
+            }
+            catch { }
+        }
     }
 }
