@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net46</TargetFramework>
+		<RootNamespace>PapapaAudio</RootNamespace>
+		<AssemblyName>KKS_PapapaAudio</AssemblyName>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="IllusionModdingAPI.KKSAPI" Version="1.43.0" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Timeline.KKS\Timeline.KKS.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<Reference Include="System.Windows.Forms" />
+		<Reference Include="System.Xml" />
+	</ItemGroup>
+</Project>
