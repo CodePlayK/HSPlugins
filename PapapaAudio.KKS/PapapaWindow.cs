@@ -35,6 +35,9 @@ namespace PapapaAudio
         private float _nextPosSave;
         private EventSystem _blockedEventSystem;
         private bool _weDisabledEventSystem;
+        private volatile bool _pickerRunning;
+        private volatile bool _pickerDone;
+        private volatile string[] _pendingImport;
 
         private void Awake()
         {
@@ -68,6 +71,20 @@ namespace PapapaAudio
                 // 窗口位置持久化（节流：拖动后 3 秒内落盘一次）
                 if (_posDirty && Time.realtimeSinceStartup >= _nextPosSave)
                     SaveWindowPosition();
+
+                // 文件选择结果回主线程处理（选择框在后台线程，不阻塞游戏）
+                if (_pickerDone)
+                {
+                    _pickerDone = false;
+                    _pickerRunning = false;
+                    string[] picked = _pendingImport;
+                    _pendingImport = null;
+                    if (picked != null && picked.Length > 0)
+                    {
+                        int count = PapapaLibrary.ImportFiles(picked).Count;
+                        PapapaAudioPlugin.Log.LogMessage($"[Papapa] 已导入 {count} 个音频文件到 {PapapaLibrary.AudioDir}");
+                    }
+                }
 
                 // 关闭条件轮询：Timeline 面板关闭、或当前选择已不含 Papapa 关键帧
                 // （覆盖不经 SelectKeyframes 的清选路径，如清空选择/删除关键帧/删除轨道）
@@ -376,17 +393,28 @@ namespace PapapaAudio
         }
 
         /// <summary>
-        /// 打开系统文件选择框导入音频（Windows 原生对话框，WAV/OGG 多选）。
-        /// 在独立 STA 线程上运行：Unity 主线程不保证 STA，直接弹 WinForms 对话框可能无声失败；
-        /// 主线程阻塞等待期间游戏画面暂停，选完即恢复。
+        /// 打开 Windows 原生文件选择框（WAV/OGG 多选），不阻塞游戏主线程：
+        /// 对话框在独立 STA 线程上运行，并挂一个置顶的所有者窗口，保证它显示在游戏画面之上
+        /// （否则会被全屏/无框游戏窗口压在下面，看起来像“没弹出”）；
+        /// 选完后由 Update 回主线程导入，期间 Studio 照常运行。
         /// </summary>
         private void ImportDialog()
         {
-            string[] picked = null;
-            try
+            if (_pickerRunning)
+                return;
+            _pickerRunning = true;
+            _pickerDone = false;
+            _pendingImport = null;
+            Thread picker = new Thread(() =>
             {
-                Thread picker = new Thread(() =>
+                try
                 {
+                    using (System.Windows.Forms.Form ownerForm = new System.Windows.Forms.Form
+                    {
+                        TopMost = true, // 置顶所有者 → 对话框浮在游戏之上
+                        ShowInTaskbar = false,
+                        WindowState = System.Windows.Forms.FormWindowState.Minimized // 不可见占位
+                    })
                     using (System.Windows.Forms.OpenFileDialog dialog = new System.Windows.Forms.OpenFileDialog
                     {
                         Title = "选择要导入的音频文件（仅支持 WAV / OGG）",
@@ -394,23 +422,22 @@ namespace PapapaAudio
                         Multiselect = true
                     })
                     {
-                        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                            picked = dialog.FileNames;
+                        if (dialog.ShowDialog(ownerForm) == System.Windows.Forms.DialogResult.OK)
+                            _pendingImport = dialog.FileNames;
                     }
-                });
-                picker.SetApartmentState(ApartmentState.STA);
-                picker.Start();
-                picker.Join();
-                if (picked != null && picked.Length > 0)
-                {
-                    int count = PapapaLibrary.ImportFiles(picked).Count;
-                    PapapaAudioPlugin.Log.LogMessage($"[Papapa] 已导入 {count} 个音频文件到 {PapapaLibrary.AudioDir}");
                 }
-            }
-            catch (Exception e)
-            {
-                PapapaAudioPlugin.Log.LogError($"[Papapa] 导入窗口异常：{e}");
-            }
+                catch (Exception e)
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] 文件选择框异常：{e}");
+                }
+                finally
+                {
+                    _pickerDone = true;
+                }
+            });
+            picker.SetApartmentState(ApartmentState.STA);
+            picker.IsBackground = true;
+            picker.Start();
             GUIUtility.ExitGUI();
         }
     }
