@@ -33,7 +33,7 @@ namespace PapapaAudio
             PapapaLibrary.Load();
 
             _harmony = new Harmony(GUID);
-            PapapaManager.InstallSeekSuppression(_harmony);
+            PapapaManager.InstallHarmonyPatches(_harmony);
 
             GameObject managerGo = new GameObject("PapapaAudioManager");
             DontDestroyOnLoad(managerGo);
