@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using Kf = Timeline.Keyframe;
 
 namespace PapapaAudio
@@ -32,6 +33,8 @@ namespace PapapaAudio
         private string _renameBuffer = "";
         private bool _posDirty;
         private float _nextPosSave;
+        private EventSystem _blockedEventSystem;
+        private bool _weDisabledEventSystem;
 
         private void Awake()
         {
@@ -48,13 +51,20 @@ namespace PapapaAudio
 
         private void OnApplicationQuit()
         {
+            RestoreEventSystem();
             SaveWindowPosition();
+        }
+
+        private void OnDestroy()
+        {
+            RestoreEventSystem();
         }
 
         private void Update()
         {
             try
             {
+                UpdateInputBlock();
                 // 窗口位置持久化（节流：拖动后 3 秒内落盘一次）
                 if (_posDirty && Time.realtimeSinceStartup >= _nextPosSave)
                     SaveWindowPosition();
@@ -85,6 +95,48 @@ namespace PapapaAudio
             {
                 PapapaAudioPlugin.Log.LogError($"[Papapa] 窗口轮询异常：{e}");
             }
+        }
+
+        /// <summary>
+        /// 输入焦点捕获：鼠标悬停在窗口上时阻断游戏输入，防止点击穿透到后面的 Timeline / Studio。
+        /// 1) 禁用 EventSystem —— 挡住 uGUI 输入（Timeline 关键帧点击、拖拽、缩放等）；
+        /// 2) 每帧 Input.ResetInputAxes() —— 挡住直接轮询 Input 的游戏输入（Studio 相机拖拽等）。
+        /// IMGUI 自身事件走独立管线，不受影响；鼠标离开窗口后立即恢复。
+        /// 只恢复自己禁用的实例，避免与其它插件的同类逻辑互相干扰。
+        /// </summary>
+        private void UpdateInputBlock()
+        {
+            bool block = false;
+            if (_open && _boundKeyframe != null)
+            {
+                Vector2 mouseGui = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+                block = _rect.Contains(mouseGui);
+            }
+
+            if (block)
+            {
+                EventSystem es = EventSystem.current;
+                if (es != null && es.enabled)
+                {
+                    es.enabled = false;
+                    _blockedEventSystem = es;
+                    _weDisabledEventSystem = true;
+                }
+                Input.ResetInputAxes();
+            }
+            else
+            {
+                RestoreEventSystem();
+            }
+        }
+
+        /// <summary>恢复被本窗口禁用的 EventSystem（仅限自己禁用的那个实例）。</summary>
+        private void RestoreEventSystem()
+        {
+            if (_weDisabledEventSystem && _blockedEventSystem != null && _blockedEventSystem.enabled == false)
+                _blockedEventSystem.enabled = true;
+            _blockedEventSystem = null;
+            _weDisabledEventSystem = false;
         }
 
         /// <summary>
