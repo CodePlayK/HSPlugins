@@ -10,6 +10,8 @@ namespace PapapaAudio
     /// （左值 = 区段起始关键帧配置，右值 = 区段结束关键帧配置）与插值因子。
     /// 当区段身份发生变化（引用改变）或因子回绕时，说明播放头刚刚越过一个打点关键帧，
     /// 此时应触发该关键帧（即新进入区段的左值）。该方式天然兼容循环播放、循环区与单打点轨道。
+    /// Papapa 是全局单实例轨（同 timeScale）：轨道已存在时，"可添加轨道"列表中的模型行会隐藏，
+    /// 需要多组不同音频的打点请放在同一条轨道上分别配置。
     /// </summary>
     public static class PapapaTrack
     {
@@ -33,12 +35,33 @@ namespace PapapaAudio
                 name: "Papapa",
                 interpolateBefore: Evaluate,
                 interpolateAfter: null,
-                isCompatibleWithTarget: (oci) => true,
+                isCompatibleWithTarget: (oci) => ShouldOfferAdd(),
                 getValue: (oci, parameter) => new PapapaKeyframeConfig(),
                 readValueFromXml: (parameter, node) => PapapaKeyframeConfig.ReadFromXml(node),
                 writeValueToXml: (parameter, writer, value) => PapapaKeyframeConfig.WriteToXml(writer, value),
                 getParameter: (oci) => new PapapaTriggerState(),
                 useOciInHash: false);
+        }
+
+        /// <summary>
+        /// "可添加轨道"列表的过滤谓词：轨道尚未创建时显示 Papapa 模型行，已创建时隐藏。
+        /// 否则添加一次之后列表里仍会显示第二个 "Papapa" 行，看起来像重复建了两条轨道。
+        /// </summary>
+        private static bool ShouldOfferAdd()
+        {
+            try
+            {
+                foreach (Timeline.Interpolable interpolable in Timeline.Timeline.GetAllInterpolables(false))
+                {
+                    if (interpolable.owner == OwnerId && interpolable.id == TrackId)
+                        return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return true; // Timeline 尚未就绪时保守显示
+            }
         }
 
         /// <summary>Timeline 每帧求值回调：仅在正常播放时做穿越检测，命中则触发播放。</summary>

@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using UnityEngine;
 using Kf = Timeline.Keyframe;
 
 namespace PapapaAudio
 {
     /// <summary>
-    /// Papapa 管理窗口：在 Timeline 中选中 Papapa 关键帧时自动弹出，
-    /// 鼠标点击窗口外部或按 ESC 自动关闭（选中其它 Papapa 关键帧会重新弹出并绑定）。
+    /// Papapa 管理窗口：Timeline 中选中（或再次选中）Papapa 关键帧时立即弹出；
+    /// 点击窗口外部、按 ESC、或选中内容不再包含 Papapa 关键帧时关闭。
+    /// 独立 IMGUI 窗口：整窗可拖动、自动置顶、窗口位置跨会话记忆（存 library.xml）。
     /// 上半区为当前关键帧的播放规则与条目配置，下半区为全局音频库管理。
     /// </summary>
     public class PapapaWindow : MonoBehaviour
@@ -16,28 +18,68 @@ namespace PapapaAudio
         private const int WindowId = 0x7ABA;
         private static readonly string[] RuleNames = { "固定", "随机", "随机防重", "顺序循环", "加权随机" };
 
+        /// <summary>单例（由插件入口创建）。</summary>
+        internal static PapapaWindow Instance { get; private set; }
+
         private Rect _rect;
         private bool _open;
         private Kf _boundKeyframe;
         private float _boundTime;
-        private readonly List<Kf> _lastSelection = new List<Kf>();
         private Vector2 _configScroll = Vector2.zero;
         private Vector2 _libraryScroll = Vector2.zero;
         private string _search = "";
         private string _renameId;
         private string _renameBuffer = "";
+        private bool _posDirty;
+        private float _nextPosSave;
 
         private void Awake()
         {
+            Instance = this;
             float x = Mathf.Max(10f, Screen.width - 580f);
-            _rect = new Rect(x, 90f, 560f, 660f);
+            float y = 90f;
+            if (float.IsNaN(PapapaLibrary.Data.winX) == false && float.IsNaN(PapapaLibrary.Data.winY) == false)
+            {
+                x = PapapaLibrary.Data.winX;
+                y = PapapaLibrary.Data.winY;
+            }
+            _rect = new Rect(x, y, 560f, 660f);
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveWindowPosition();
         }
 
         private void Update()
         {
             try
             {
-                WatchSelection();
+                // 窗口位置持久化（节流：拖动后 3 秒内落盘一次）
+                if (_posDirty && Time.realtimeSinceStartup >= _nextPosSave)
+                    SaveWindowPosition();
+
+                // 关闭条件轮询：Timeline 面板关闭、或当前选择已不含 Papapa 关键帧
+                // （覆盖不经 SelectKeyframes 的清选路径，如清空选择/删除关键帧/删除轨道）
+                if (_open)
+                {
+                    if (Timeline.Timeline.InterfaceVisible == false)
+                    {
+                        Close();
+                        return;
+                    }
+                    bool anyPapapa = false;
+                    foreach (KeyValuePair<float, Kf> pair in Timeline.Timeline.GetSelectedKeyframes())
+                    {
+                        if (IsPapapa(pair.Value))
+                        {
+                            anyPapapa = true;
+                            break;
+                        }
+                    }
+                    if (anyPapapa == false)
+                        Close();
+                }
             }
             catch (Exception e)
             {
@@ -45,49 +87,26 @@ namespace PapapaAudio
             }
         }
 
-        /// <summary>监视 Timeline 关键帧选择：Papapa 关键帧被选中时自动弹出，选择变化时重新绑定/关闭。</summary>
-        private void WatchSelection()
+        /// <summary>
+        /// 由 Harmony 补丁在 Timeline.SelectKeyframes 之后调用：
+        /// 选中结果里含 Papapa 关键帧时弹出（再次选中同一个也会重新弹出），否则关闭。
+        /// </summary>
+        internal static void NotifyKeyframeSelection(IEnumerable<KeyValuePair<float, Kf>> keyframes)
         {
-            if (Timeline.Timeline.InterfaceVisible == false)
-            {
-                if (_open)
-                    Close();
-                _lastSelection.Clear();
+            PapapaWindow self = Instance;
+            if (self == null || keyframes == null)
                 return;
-            }
-
-            List<Kf> current = new List<Kf>();
-            foreach (KeyValuePair<float, Kf> pair in Timeline.Timeline.GetSelectedKeyframes())
+            foreach (KeyValuePair<float, Kf> pair in keyframes)
             {
                 if (IsPapapa(pair.Value))
-                    current.Add(pair.Value);
-            }
-
-            bool changed = current.Count != _lastSelection.Count || current.Except(_lastSelection).Any();
-            if (changed == false)
-                return;
-
-            _lastSelection.Clear();
-            _lastSelection.AddRange(current);
-
-            if (current.Count > 0)
-            {
-                _boundKeyframe = current[0];
-                _boundTime = 0f;
-                foreach (KeyValuePair<float, Kf> pair in Timeline.Timeline.GetSelectedKeyframes())
                 {
-                    if (ReferenceEquals(pair.Value, current[0]))
-                    {
-                        _boundTime = pair.Key;
-                        break;
-                    }
+                    self._boundKeyframe = pair.Value;
+                    self._boundTime = pair.Key;
+                    self.Open();
+                    return;
                 }
-                Open();
             }
-            else
-            {
-                Close();
-            }
+            self.Close();
         }
 
         /// <summary>判断某个 Timeline 关键帧是否属于 Papapa 轨道。</summary>
@@ -129,14 +148,27 @@ namespace PapapaAudio
                     Close();
                     return;
                 }
+                Rect before = _rect;
                 _rect = GUILayout.Window(WindowId, _rect, DrawWindow, $"Papapa 音频 — 关键帧 @ {_boundTime:0.000}s");
-                _rect.x = Mathf.Clamp(_rect.x, -_rect.width + 60f, Screen.width - 60f);
-                _rect.y = Mathf.Clamp(_rect.y, 0f, Mathf.Max(0f, Screen.height - 80f));
+                if (Mathf.Abs(_rect.x - before.x) > 0.01f || Mathf.Abs(_rect.y - before.y) > 0.01f)
+                    _posDirty = true;
+                _rect.x = Mathf.Clamp(_rect.x, -_rect.width + 80f, Screen.width - 80f);
+                _rect.y = Mathf.Clamp(_rect.y, 0f, Mathf.Max(0f, Screen.height - 60f));
+                GUI.BringWindowToFront(WindowId);
             }
             catch (Exception e)
             {
                 PapapaAudioPlugin.Log.LogError($"[Papapa] 窗口绘制异常：{e}");
             }
+        }
+
+        private void SaveWindowPosition()
+        {
+            _posDirty = false;
+            _nextPosSave = Time.realtimeSinceStartup + 3f;
+            PapapaLibrary.Data.winX = _rect.x;
+            PapapaLibrary.Data.winY = _rect.y;
+            PapapaLibrary.Save();
         }
 
         private PapapaKeyframeConfig EnsureConfig()
@@ -156,14 +188,14 @@ namespace PapapaAudio
             if (config == null)
             {
                 GUILayout.Label("当前关键帧没有 Papapa 配置");
-                GUI.DragWindow(new Rect(0, 0, 100000, 22));
+                GUI.DragWindow();
                 return;
             }
 
             List<PapapaFile> files = FilteredFiles();
 
             // ---------------- 上半区：当前关键帧播放配置 ----------------
-            GUILayout.Label($"规则与条目仅作用于该打点（已选 {config.entries.Count} 个条目）");
+            GUILayout.Label($"规则与条目仅作用于该打点（已选 {config.entries.Count} 个条目）— 整窗可拖动");
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("播放规则", GUILayout.Width(56));
@@ -209,7 +241,8 @@ namespace PapapaAudio
                 DrawLibraryRow(file);
             GUILayout.EndScrollView();
 
-            GUI.DragWindow(new Rect(0, 0, 100000, 22));
+            // 整窗可拖动（按钮/滑条等控件自身会先消费鼠标事件，不受影响）
+            GUI.DragWindow();
         }
 
         /// <summary>关键帧条目行：勾选加入本打点，加入后可调权重/音量/音调并试听。</summary>
@@ -290,23 +323,36 @@ namespace PapapaAudio
             return files.ToList();
         }
 
-        /// <summary>打开系统文件选择框导入音频（阻塞式，仅支持 WAV/OGG 多选）。</summary>
+        /// <summary>
+        /// 打开系统文件选择框导入音频（Windows 原生对话框，WAV/OGG 多选）。
+        /// 在独立 STA 线程上运行：Unity 主线程不保证 STA，直接弹 WinForms 对话框可能无声失败；
+        /// 主线程阻塞等待期间游戏画面暂停，选完即恢复。
+        /// </summary>
         private void ImportDialog()
         {
+            string[] picked = null;
             try
             {
-                using (System.Windows.Forms.OpenFileDialog dialog = new System.Windows.Forms.OpenFileDialog
+                Thread picker = new Thread(() =>
                 {
-                    Title = "选择要导入的音频文件（仅支持 WAV / OGG）",
-                    Filter = "音频文件 (*.wav;*.ogg)|*.wav;*.ogg",
-                    Multiselect = true
-                })
-                {
-                    if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                    using (System.Windows.Forms.OpenFileDialog dialog = new System.Windows.Forms.OpenFileDialog
                     {
-                        int count = PapapaLibrary.ImportFiles(dialog.FileNames).Count;
-                        PapapaAudioPlugin.Log.LogMessage($"[Papapa] 已导入 {count} 个音频文件到 {PapapaLibrary.AudioDir}");
+                        Title = "选择要导入的音频文件（仅支持 WAV / OGG）",
+                        Filter = "音频文件 (*.wav;*.ogg)|*.wav;*.ogg",
+                        Multiselect = true
+                    })
+                    {
+                        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                            picked = dialog.FileNames;
                     }
+                });
+                picker.SetApartmentState(ApartmentState.STA);
+                picker.Start();
+                picker.Join();
+                if (picked != null && picked.Length > 0)
+                {
+                    int count = PapapaLibrary.ImportFiles(picked).Count;
+                    PapapaAudioPlugin.Log.LogMessage($"[Papapa] 已导入 {count} 个音频文件到 {PapapaLibrary.AudioDir}");
                 }
             }
             catch (Exception e)

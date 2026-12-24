@@ -129,6 +129,10 @@ namespace PapapaAudio
         public int maxSimultaneous = 8;
         /// <summary>库内文件列表。</summary>
         public List<PapapaFile> files = new List<PapapaFile>();
+        /// <summary>管理窗口记忆的屏幕位置 X（float.NaN 表示尚未保存过）。</summary>
+        public float winX = float.NaN;
+        /// <summary>管理窗口记忆的屏幕位置 Y。</summary>
+        public float winY = float.NaN;
     }
 
     /// <summary>

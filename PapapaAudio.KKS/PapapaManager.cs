@@ -11,6 +11,7 @@ namespace PapapaAudio
     /// <summary>
     /// 运行时播放器：负责加载/缓存 AudioClip，按打点配置挑选音频并通过 2D AudioSource 实时播放。
     /// 播放与 Timeline 时间轴彻底解耦：音频走 Unity 实时钟，不受 timescale / 暂停 / 停止影响，播完为止。
+    /// 同时承载全部 Harmony 运行时补丁（观察性钩子，不修改 Timeline 源码与行为）。
     /// </summary>
     public class PapapaManager : MonoBehaviour
     {
@@ -22,9 +23,6 @@ namespace PapapaAudio
         public static PapapaManager Instance { get; private set; }
 
         private static int _suppressedFrame = -1;
-        private static readonly FieldInfo _ociField = AccessTools.Field(typeof(Timeline.Interpolable), "oci");
-
-        private float _nextDetachScan;
 
         /// <summary>当前帧的求值是否为"非播放求值"（拖动/Stop 的同步求值），此类求值不得触发音频。</summary>
         internal static bool IsEvaluationSuppressed => Time.frameCount == _suppressedFrame;
@@ -34,44 +32,14 @@ namespace PapapaAudio
             Instance = this;
         }
 
-        private void Update()
-        {
-            // 低频自愈：把已绑定到工作区对象的 Papapa 轨道解绑为全局轨（删除对象不应连带删轨）
-            if (Time.realtimeSinceStartup >= _nextDetachScan)
-            {
-                _nextDetachScan = Time.realtimeSinceStartup + 5f;
-                try
-                {
-                    DetachFromObjects();
-                }
-                catch (Exception e)
-                {
-                    PapapaAudioPlugin.Log.LogError($"[Papapa] 轨道解绑扫描异常：{e}");
-                }
-            }
-        }
-
-        /// <summary>把所有 Papapa 轨道的 oci 引用清空：轨道变为全局轨，不再随对象删除而删除。</summary>
-        private static void DetachFromObjects()
-        {
-            if (_ociField == null)
-                return;
-            foreach (Timeline.Interpolable interpolable in Timeline.Timeline.GetAllInterpolables(false))
-            {
-                if (interpolable.oci != null
-                    && interpolable.owner == PapapaTrack.OwnerId
-                    && interpolable.id == PapapaTrack.TrackId)
-                    _ociField.SetValue(interpolable, null);
-            }
-        }
-
         #region Harmony 补丁
 
         /// <summary>
         /// 安装 Harmony 补丁：
         /// 1) Timeline.SeekPlaybackTime（拖动、逐帧、跳转）与 Timeline.Stop —— 在执行的帧打抑制标记。
         ///    这两个路径内部会临时把 isPlaying 置真并同步求值，不抑制的话拖动时间轴会误触发打点音频。
-        /// 2) Timeline.AddInterpolable —— 新建的 Papapa 轨道若绑定了当前选中对象，立即解绑为全局轨。
+        /// 2) Timeline.SelectKeyframes（所有关键帧选中的唯一入口）—— 选中/再次选中 Papapa 关键帧时
+        ///    通知管理窗口弹出。
         /// </summary>
         internal static void InstallHarmonyPatches(Harmony harmony)
         {
@@ -85,11 +53,12 @@ namespace PapapaAudio
             if (stop != null)
                 harmony.Patch(stop, prefix: new HarmonyMethod(typeof(PapapaManager), nameof(MarkSuppressed)));
 
-            MethodInfo addInterpolable = AccessTools.Method(typeof(Timeline.Timeline), "AddInterpolable");
-            if (addInterpolable != null)
-                harmony.Patch(addInterpolable, postfix: new HarmonyMethod(typeof(PapapaManager), nameof(AddInterpolablePostfix)));
+            MethodInfo selectKeyframes = AccessTools.Method(typeof(Timeline.Timeline), "SelectKeyframes",
+                new[] { typeof(IEnumerable<KeyValuePair<float, Timeline.Keyframe>>) });
+            if (selectKeyframes != null)
+                harmony.Patch(selectKeyframes, postfix: new HarmonyMethod(typeof(PapapaManager), nameof(SelectKeyframesPostfix)));
             else
-                PapapaAudioPlugin.Log.LogWarning("[Papapa] 未找到 Timeline.AddInterpolable，选中对象时添加的轨道最多 5 秒后由自愈扫描解绑");
+                PapapaAudioPlugin.Log.LogWarning("[Papapa] 未找到 Timeline.SelectKeyframes，选中关键帧时窗口不会自动弹出");
         }
 
         private static void MarkSuppressed()
@@ -97,20 +66,16 @@ namespace PapapaAudio
             _suppressedFrame = Time.frameCount;
         }
 
-        /// <summary>Timeline.AddInterpolable 后缀：Papapa 轨道新建时立即解除与选中对象的绑定。</summary>
-        private static void AddInterpolablePostfix(object __result)
+        /// <summary>Timeline.SelectKeyframes 后缀：把选中结果转告管理窗口（含再次选中同一关键帧的情况）。</summary>
+        private static void SelectKeyframesPostfix(IEnumerable<KeyValuePair<float, Timeline.Keyframe>> keyframes)
         {
             try
             {
-                if (__result is Timeline.Interpolable interpolable
-                    && interpolable.oci != null
-                    && interpolable.owner == PapapaTrack.OwnerId
-                    && interpolable.id == PapapaTrack.TrackId)
-                    DetachFromObjects();
+                PapapaWindow.NotifyKeyframeSelection(keyframes);
             }
             catch (Exception e)
             {
-                PapapaAudioPlugin.Log.LogError($"[Papapa] 新轨道解绑异常：{e}");
+                PapapaAudioPlugin.Log.LogError($"[Papapa] 关键帧选中回调异常：{e}");
             }
         }
 
