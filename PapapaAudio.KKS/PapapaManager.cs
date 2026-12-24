@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
+using System.Text;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -182,28 +184,190 @@ namespace PapapaAudio
             return count - 1;
         }
 
+        /// <summary>
+        /// 加载音频并播放。WAV 走自研 RIFF/PCM 解析（Unity 运行时解码器不支持 WAV，
+        /// 只认 OGG VORBIS）；OGG 走 UnityWebRequest 解码。
+        /// </summary>
         private IEnumerator LoadThenPlay(PapapaFile file, PapapaEntryRef entry, float volumeScale)
         {
             string path = PapapaLibrary.GetAudioPath(file);
-            if (string.IsNullOrEmpty(path))
-                yield break;
-            AudioType type = file.fileName.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase) ? AudioType.OGGVORBIS : AudioType.WAV;
-            using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip("file:///" + path.Replace('\\', '/'), type))
+            if (string.IsNullOrEmpty(path) || File.Exists(path) == false)
             {
-                yield return request.SendWebRequest();
-                if (request.isNetworkError || request.isHttpError)
+                PapapaAudioPlugin.Log.LogError($"[Papapa] 音频文件不存在：{path}");
+                yield break;
+            }
+
+            AudioClip clip;
+            if (file.fileName.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
+            {
+                clip = null;
+                using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip("file:///" + path.Replace('\\', '/'), AudioType.OGGVORBIS))
                 {
-                    PapapaAudioPlugin.Log.LogError($"[Papapa] 音频加载失败 {file.name}：{request.error}");
-                    yield break;
+                    yield return request.SendWebRequest();
+                    if (request.isNetworkError || request.isHttpError)
+                    {
+                        PapapaAudioPlugin.Log.LogError($"[Papapa] OGG 加载失败 {file.name}：{request.error}");
+                        yield break;
+                    }
+                    clip = DownloadHandlerAudioClip.GetContent(request);
                 }
-                AudioClip clip = DownloadHandlerAudioClip.GetContent(request);
                 if (clip == null)
                 {
-                    PapapaAudioPlugin.Log.LogError($"[Papapa] 音频解码失败 {file.name}（仅支持 WAV / OGG）");
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] OGG 解码失败 {file.name}");
                     yield break;
                 }
-                _clipCache[file.id] = clip;
-                PlayClip(clip, entry, volumeScale);
+            }
+            else
+            {
+                clip = LoadWavFile(file, path);
+                if (clip == null)
+                    yield break;
+            }
+
+            _clipCache[file.id] = clip;
+            PapapaAudioPlugin.Log.LogDebug($"[Papapa] 已加载 {file.name}：{clip.length:0.00}s / {clip.frequency}Hz / {clip.channels}ch");
+            PlayClip(clip, entry, volumeScale);
+        }
+
+        /// <summary>自研 WAV 解析器：支持 PCM 8/16/24/32-bit 与 IEEE float 32-bit，含 WAVE_FORMAT_EXTENSIBLE。</summary>
+        /// <param name="file">库条目（用于命名与日志）。</param>
+        /// <param name="path">音频文件完整路径。</param>
+        /// <returns>解析出的 AudioClip，失败时为 null。</returns>
+        private static AudioClip LoadWavFile(PapapaFile file, string path)
+        {
+            try
+            {
+                byte[] data = File.ReadAllBytes(path);
+                if (data.Length < 12
+                    || data[0] != (byte)'R' || data[1] != (byte)'I' || data[2] != (byte)'F' || data[3] != (byte)'F'
+                    || data[8] != (byte)'W' || data[9] != (byte)'A' || data[10] != (byte)'V' || data[11] != (byte)'E')
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] 不是有效的 WAV 文件：{file.name}");
+                    return null;
+                }
+
+                ushort format = 0, channels = 0, bits = 0;
+                int sampleRate = 0;
+                byte[] pcm = null;
+
+                int pos = 12; // 跳过 RIFF 头
+                while (pos + 8 <= data.Length)
+                {
+                    string chunkId = Encoding.ASCII.GetString(data, pos, 4);
+                    int size = BitConverter.ToInt32(data, pos + 4);
+                    int body = pos + 8;
+                    if (body + size > data.Length)
+                        size = data.Length - body; // 尾块截断容错
+
+                    if (chunkId == "fmt ")
+                    {
+                        format = BitConverter.ToUInt16(data, body);
+                        channels = BitConverter.ToUInt16(data, body + 2);
+                        sampleRate = BitConverter.ToInt32(data, body + 4);
+                        bits = BitConverter.ToUInt16(data, body + 14);
+                        if (format == 0xFFFE && size >= 40)
+                        {
+                            // WAVE_FORMAT_EXTENSIBLE：用 SubFormat GUID 前 2 字段判断（1=PCM, 3=IEEE float）
+                            ushort subFormat = BitConverter.ToUInt16(data, body + 24);
+                            if (subFormat == 0x0001 || subFormat == 0x0003)
+                                format = subFormat;
+                        }
+                    }
+                    else if (chunkId == "data")
+                    {
+                        pcm = new byte[size];
+                        Array.Copy(data, body, pcm, 0, size);
+                    }
+                    pos = body + size + (size & 1); // 奇数长度块有 1 字节对齐填充
+                }
+
+                if (pcm == null || format == 0 || channels == 0 || sampleRate == 0 || bits == 0)
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] WAV 结构不完整（format={format}, channels={channels}, bits={bits}）：{file.name}");
+                    return null;
+                }
+
+                int bytesPerSample = bits / 8;
+                int frameSize = bytesPerSample * channels;
+                if (frameSize == 0)
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] WAV 位宽不支持（{bits} bit）：{file.name}");
+                    return null;
+                }
+                int frames = pcm.Length / frameSize;
+                if (frames <= 0)
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] WAV 数据块为空：{file.name}");
+                    return null;
+                }
+
+                float[] samples = new float[frames * channels];
+                bool ok;
+                if (format == 1) // PCM 整数
+                    ok = ConvertPcm(pcm, samples, bits, frames * channels);
+                else if (format == 3 && bits == 32) // IEEE float 32
+                {
+                    for (int i = 0; i < samples.Length; i++)
+                        samples[i] = BitConverter.ToSingle(pcm, i * 4);
+                    ok = samples.Length * 4 <= pcm.Length;
+                }
+                else
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] WAV 编码不支持（format={format}, bits={bits}）：{file.name}");
+                    return null;
+                }
+                if (ok == false)
+                {
+                    PapapaAudioPlugin.Log.LogError($"[Papapa] WAV 数据长度异常：{file.name}");
+                    return null;
+                }
+
+                AudioClip clip = AudioClip.Create(file.name, frames, channels, sampleRate, false);
+                clip.SetData(samples, 0);
+                return clip;
+            }
+            catch (Exception e)
+            {
+                PapapaAudioPlugin.Log.LogError($"[Papapa] WAV 解析异常 {file.name}：{e}");
+                return null;
+            }
+        }
+
+        /// <summary>PCM 整数样本归一化为 [-1,1] 浮点。</summary>
+        private static bool ConvertPcm(byte[] pcm, float[] samples, int bits, int count)
+        {
+            int stride = bits / 8;
+            if (pcm.Length < (long)count * stride)
+                return false;
+            switch (bits)
+            {
+                case 8: // 无符号 8-bit
+                    for (int i = 0; i < count; i++)
+                        samples[i] = (pcm[i] - 128) / 128f;
+                    return true;
+                case 16:
+                    for (int i = 0; i < count; i++)
+                    {
+                        short v = (short)(pcm[i * 2] | (pcm[i * 2 + 1] << 8));
+                        samples[i] = v / 32768f;
+                    }
+                    return true;
+                case 24:
+                    for (int i = 0; i < count; i++)
+                    {
+                        int o = i * 3;
+                        int v = pcm[o] | (pcm[o + 1] << 8) | (pcm[o + 2] << 16);
+                        if (v >= 0x800000)
+                            v -= 0x1000000;
+                        samples[i] = v / 8388608f;
+                    }
+                    return true;
+                case 32:
+                    for (int i = 0; i < count; i++)
+                        samples[i] = BitConverter.ToInt32(pcm, i * 4) / 2147483648f;
+                    return true;
+                default:
+                    return false;
             }
         }
 
