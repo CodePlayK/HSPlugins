@@ -5372,14 +5372,10 @@ namespace Timeline
                         UpdateCurve();
                     }
                 };
-                display.pointerEnterHandler.onPointerEnter = (e) =>
-                {
-                    _tooltip.transform.parent.gameObject.SetActive(true);
-                    UnityEngine.Keyframe k = curve[i1];
-                    _tooltip.text = $"T: {k.time:0.000}, V: {k.value:0.###}\nIn: {Mathf.Atan(k.inTangent) * Mathf.Rad2Deg:0.#}, Out:{Mathf.Atan(k.outTangent) * Mathf.Rad2Deg:0.#}";
-                };
-                display.pointerEnterHandler.onPointerExit = (e) => { _tooltip.transform.parent.gameObject.SetActive(false); };
-
+                // Hover tooltip on curve keyframes removed for the same reason as the track one:
+                // the shared tooltip panel sits at the mouse cursor with raycastTarget enabled and
+                // UpdateCurve() recycles curve displays while hovered without firing OnPointerExit,
+                // leaving it stuck to the cursor everywhere. Tangent values remain in the Keyframe Window.
                 display.image.color = i == _selectedKeyframeCurvePointIndex ? Color.green : (Color)new Color32(44, 153, 160, 255);
                 display.gameObject.SetActive(true);
                 ((RectTransform)display.gameObject.transform).anchoredPosition = new Vector2(curveKeyframe.time * _curveContainer.rectTransform.rect.width, curveKeyframe.value * _curveContainer.rectTransform.rect.height);
