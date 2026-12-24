@@ -3807,14 +3807,11 @@ namespace Timeline
                                 display.gameObject.transform.localPosition = Vector3.zero;
                                 display.gameObject.transform.localScale = Vector3.one;
 
-                                PointerEnterHandler pointerEnter = display.gameObject.AddComponent<PointerEnterHandler>();
-                                pointerEnter.onPointerEnter = (e) =>
-                                {
-                                    _tooltip.transform.parent.gameObject.SetActive(true);
-                                    float t = display.keyframe.parent.keyframes.First(k => k.Value == display.keyframe).Key;
-                                    _tooltip.text = $"T: {Mathf.FloorToInt(t / 60):00}:{t % 60:00.########}\nV: {display.keyframe.value}";
-                                };
-                                pointerEnter.onPointerExit = (e) => { _tooltip.transform.parent.gameObject.SetActive(false); };
+                                // Hover tooltip on track keyframes is intentionally not attached.
+                                // The shared tooltip panel is positioned exactly at the mouse cursor and keeps
+                                // raycastTarget enabled, and keyframe displays are pooled/deactivated while hovered
+                                // (OnPointerExit may never fire on older Unity), which left it stuck on screen and
+                                // swallowing pointer events. Keyframe time/value is already shown in the Keyframe Window.
                                 PointerDownHandler pointerDown = display.gameObject.AddComponent<PointerDownHandler>();
                                 pointerDown.onPointerDown = (e) =>
                                 {
