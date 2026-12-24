@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Xml;
+using Timeline;
 
 namespace PapapaAudio
 {
@@ -141,14 +142,12 @@ namespace PapapaAudio
     /// </summary>
     public class PapapaTriggerState
     {
-        /// <summary>是否已记录过求值基线。</summary>
+        /// <summary>是否已建立播放时间基线。</summary>
         internal bool hasPrev;
-        /// <summary>上一次求值的左值引用（区段起始关键帧的配置）。</summary>
-        internal object prevLeft;
-        /// <summary>上一次求值的右值引用。</summary>
-        internal object prevRight;
-        /// <summary>上一次求值的插值因子。</summary>
-        internal float prevFactor;
+        /// <summary>上一次求值时的 Timeline 播放时间（秒，用于绝对时间区间检测）。</summary>
+        internal float lastTime;
+        /// <summary>本状态所属的 Timeline 轨道实例（按 parameter 引用惰性绑定）。</summary>
+        internal Interpolable interpolable;
 
         private readonly Dictionary<PapapaKeyframeConfig, PickerState> _pickers = new Dictionary<PapapaKeyframeConfig, PickerState>();
 

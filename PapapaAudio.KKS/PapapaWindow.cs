@@ -272,7 +272,24 @@ namespace PapapaAudio
             List<PapapaFile> files = FilteredFiles();
 
             // ---------------- 上半区：当前关键帧播放配置 ----------------
-            GUILayout.Label($"规则与条目仅作用于该打点（已选 {config.entries.Count} 个条目）— 整窗可拖动");
+            if (config.entries.Count == 0)
+            {
+                Color prevColor = GUI.color;
+                GUI.color = Color.yellow;
+                GUILayout.Label("⚠ 该打点未配置任何音频条目——播放经过时不会发声");
+                GUI.color = prevColor;
+            }
+            int totalKeyframes = 0, configuredKeyframes = 0;
+            if (_boundKeyframe.parent != null)
+            {
+                foreach (KeyValuePair<float, Kf> pair in _boundKeyframe.parent.keyframes)
+                {
+                    totalKeyframes++;
+                    if (pair.Value.value is PapapaKeyframeConfig c && c.entries.Count > 0)
+                        configuredKeyframes++;
+                }
+            }
+            GUILayout.Label($"规则与条目仅作用于该打点（已选 {config.entries.Count} 个条目）— 本轨道 {totalKeyframes} 个打点，其中 {configuredKeyframes} 个已配置");
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("播放规则", GUILayout.Width(56));
