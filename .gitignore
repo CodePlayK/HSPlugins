@@ -282,3 +282,4 @@ __pycache__/
 build/
 /.temp
 /测试音频
+/文件

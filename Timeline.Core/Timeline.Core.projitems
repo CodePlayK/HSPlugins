@@ -14,6 +14,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interpolable.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)InterpolableModel.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Keyframe.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MaterialEditorTimelineFix.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Timeline.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TimelineButton.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Tree.cs" />

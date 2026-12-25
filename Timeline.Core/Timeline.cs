@@ -197,6 +197,13 @@ namespace Timeline
         private Sprite _selectAllSprite;
 
         private RectTransform _timelineWindow;
+        private Text _toastText;
+        private float _toastHideAt;
+#if IPA
+        private static HarmonyInstance _harmony;
+#elif BEPINEX
+        private static Harmony _harmony;
+#endif
         private GameObject _helpPanel;
         private RectTransform _cursor;
         private RectTransform _grid;
@@ -357,8 +364,10 @@ namespace Timeline
             ExtensibleSaveFormat.ExtendedSave.SceneBeingSaved += OnSceneSave;
 #endif
             var harmonyInstance = HarmonyExtensions.CreateInstance(GUID);
+            _harmony = harmonyInstance;
             harmonyInstance.PatchAll(Assembly.GetExecutingAssembly());
             OCI_OnDelete_Patches.ManualPatch(harmonyInstance);
+            MaterialEditorTimelineFix.TryPatch(harmonyInstance);
         }
 
 #if HONEYSELECT
@@ -403,6 +412,13 @@ namespace Timeline
 
             _totalActiveExpressions = _allExpressions.Count(e => e.enabled && e.gameObject.activeInHierarchy);
             _currentExpressionIndex = 0;
+
+            if (_toastHideAt > 0f && Time.unscaledTime >= _toastHideAt)
+            {
+                _toastHideAt = 0f;
+                if (_toastText != null)
+                    _toastText.gameObject.SetActive(false);
+            }
 
             //This bullshit is obligatory because when a node is selected on an object that is not selected in the workspace, the selected object doesn't get switched.
             GuideObject guideObject = _selectedGuideObjects.FirstOrDefault();
@@ -812,6 +828,10 @@ namespace Timeline
 
         private void Init()
         {
+            // Plugins loaded after this one (MaterialEditor lives in a subfolder) may not have been
+            // available when Awake ran, so give the compatibility patch another chance here.
+            MaterialEditorTimelineFix.TryPatch(_harmony);
+
             UIUtility.Init();
 
             BuiltInInterpolables.Populate();
@@ -2845,8 +2865,8 @@ namespace Timeline
                                     onClick = p =>
                                     {
                                         float time = _playbackTime % _duration;
-                                        foreach (Interpolable selectedInterpolable in currentlySelectedInterpolables)
-                                            AddKeyframe(selectedInterpolable, time);
+                                        foreach (Interpolable selectedInterpolable in currentlySelectedInterpolables.ToArray())
+                                            TryAddKeyframe(selectedInterpolable, time);
                                         UpdateGrid();
                                     }
                                 });
@@ -3278,11 +3298,14 @@ namespace Timeline
                                     onClick = p =>
                                     {
                                         float time = _playbackTime % _duration;
+                                        List<Interpolable> leaves = new List<Interpolable>();
                                         _interpolablesTree.Recurse(display.group, (n, d) =>
                                         {
                                             if (n.type == INodeType.Leaf)
-                                                AddKeyframe(((LeafNode<Interpolable>)n).obj, time);
+                                                leaves.Add(((LeafNode<Interpolable>)n).obj);
                                         });
+                                        foreach (Interpolable leaf in leaves)
+                                            TryAddKeyframe(leaf, time);
                                         UpdateGrid();
                                     }
                                 });
@@ -4120,8 +4143,8 @@ namespace Timeline
                 }
                 if (Input.GetKey(KeyCode.LeftAlt) && _selectedInterpolables.Count != 0)
                 {
-                    foreach (Interpolable selectedInterpolable in _selectedInterpolables)
-                        AddKeyframe(selectedInterpolable, time);
+                    foreach (Interpolable selectedInterpolable in _selectedInterpolables.ToArray())
+                        TryAddKeyframe(selectedInterpolable, time);
                     UpdateGrid();
                 }
                 else
@@ -4162,7 +4185,7 @@ namespace Timeline
 
                         if (interpolable != null)
                         {
-                            AddKeyframe(interpolable, time);
+                            TryAddKeyframe(interpolable, time);
                             UpdateGrid();
                         }
                     }
@@ -4170,28 +4193,94 @@ namespace Timeline
             }
         }
 
+        // Kept with its original signature: other plugins (ShalltyUtils undo/auto-keyframe) bind to
+        // this method at compile time, so changing the return type would break them at runtime.
         private void AddKeyframe(Interpolable interpolable, float time)
+        {
+            AddKeyframeChecked(interpolable, time);
+        }
+
+        private bool AddKeyframeChecked(Interpolable interpolable, float time)
         {
             if (FindOccupant(interpolable, time, null) != null)
             {
                 Logger.LogMessage("A keyframe already exists at " + time);
-                return;
+                return false;
             }
             try
             {
                 Keyframe keyframe;
                 KeyValuePair<float, Keyframe> pair = interpolable.keyframes.LastOrDefault(k => k.Key < time);
+                object value = interpolable.GetValue();
                 if (pair.Value != null)
-                    keyframe = new Keyframe(interpolable.GetValue(), interpolable, new AnimationCurve(pair.Value.curve.keys));
+                    keyframe = new Keyframe(value, interpolable, new AnimationCurve(pair.Value.curve.keys));
                 else
-                    keyframe = new Keyframe(interpolable.GetValue(), interpolable, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+                    keyframe = new Keyframe(value, interpolable, AnimationCurve.Linear(0f, 0f, 1f, 1f));
                 interpolable.keyframes.Add(time, keyframe);
-                UpdateGrid();
             }
             catch (Exception e)
             {
                 Logger.LogError("couldn't add keyframe to interpolable with value:" + interpolable + "\n" + e);
+                return false;
             }
+            try
+            {
+                UpdateGrid();
+            }
+            catch (Exception e)
+            {
+                // The keyframe is already stored, a broken redraw must not turn this into a failure.
+                Logger.LogWarning("couldn't redraw the keyframe grid after adding a keyframe\n" + e);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Adds a keyframe and drops the track again when that failed on a track that has no
+        /// keyframes yet. Third party plugins (MaterialEditor for example) can throw while reading
+        /// the current value for the selected object; the leftover track cannot accept keyframes
+        /// and is skipped on save, so it would only vanish silently after reloading the scene.
+        /// </summary>
+        private void TryAddKeyframe(Interpolable interpolable, float time)
+        {
+            if (interpolable == null)
+                return;
+            if (FindOccupant(interpolable, time, null) != null)
+            {
+                Logger.LogMessage("A keyframe already exists at " + time);
+                return;
+            }
+            if (AddKeyframeChecked(interpolable, time))
+                return;
+            if (interpolable.keyframes.Count == 0)
+            {
+                string trackName = string.IsNullOrEmpty(interpolable.alias) ? interpolable.name : interpolable.alias;
+                RemoveInterpolable(interpolable);
+                ShowToast("Couldn't add keyframe, track removed: " + trackName + " (details in the log)");
+            }
+        }
+
+        private void ShowToast(string message)
+        {
+            if (_ui == null || _timelineWindow == null)
+                return;
+            if (_toastText == null)
+            {
+                _toastText = UIUtility.CreateText("Timeline Toast", _timelineWindow, "");
+                _toastText.alignment = TextAnchor.MiddleCenter;
+                _toastText.color = Color.white;
+                _toastText.raycastTarget = false;
+                RectTransform toastRect = _toastText.rectTransform;
+                toastRect.anchorMin = new Vector2(0.5f, 1f);
+                toastRect.anchorMax = new Vector2(0.5f, 1f);
+                toastRect.pivot = new Vector2(0.5f, 1f);
+                toastRect.anchoredPosition = new Vector2(0f, -8f);
+                toastRect.sizeDelta = new Vector2(560f, 26f);
+                UIUtility.AddOutlineToObject(_toastText.transform, Color.black);
+            }
+            _toastText.text = message;
+            _toastText.gameObject.SetActive(true);
+            _toastHideAt = Time.unscaledTime + 4f;
         }
 
         private void CopyKeyframes()
