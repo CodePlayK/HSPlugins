@@ -283,3 +283,5 @@ build/
 /.temp
 /测试音频
 /文件
+/mouth_split
+/wet_split
