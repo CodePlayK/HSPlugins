@@ -66,6 +66,7 @@ namespace BellyDeform
         private readonly int[] _hotVerts;     // 位移顶点索引
         private readonly int[] _triVerts;     // 受影响三角形的顶点索引（每 3 个一组）
         private readonly int[] _normalVerts;  // 法线需要重算的顶点索引
+        private readonly int[] _normalRep;    // 顶点 → 法线累加代表顶点（接缝合并，长度=顶点数）
 
         private readonly Vector3 _anchorBase; // bind 空间锚点（不含 OffsetY）
         private readonly Vector3 _up;
@@ -79,7 +80,7 @@ namespace BellyDeform
 
         private MeshDeformer(SkinnedMeshRenderer renderer, Mesh original, Mesh mesh,
             Vector3[] baseVerts, Vector3[] baseNormals, Vector4[] baseTangents,
-            int[] hotVerts, int[] triVerts, int[] normalVerts,
+            int[] hotVerts, int[] triVerts, int[] normalVerts, int[] normalRep,
             Vector3 anchor, Vector3 up, Vector3 fwd, Vector3 right)
         {
             _renderer = renderer;
@@ -95,6 +96,7 @@ namespace BellyDeform
             _hotVerts = hotVerts;
             _triVerts = triVerts;
             _normalVerts = normalVerts;
+            _normalRep = normalRep;
             _anchorBase = anchor;
             _up = up;
             _fwd = fwd;
@@ -258,10 +260,52 @@ namespace BellyDeform
                 if (hot[i])
                     hotIdx[hi++] = i;
 
+            // 接缝归并：UV 裂口兕同一位置有多个顶点（索引不同、原始法线一致）。
+            // 法线重算时让它们共用同一份累加结果，保证接缝两侧法线一致；
+            // 否则 TESS 细分 shader 沿法线位移时接缝会裂开（破皮）。
+            // 只归并原始法线朝向一致（dot>0.5）的重合顶点，硬边/双面不合并。
+            Vector3[] baseNormals = src.normals;
+            int[] repOf = new int[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+                repOf[i] = i;
+            Dictionary<long, List<int>> seamGroups = new Dictionary<long, List<int>>(normalList.Count);
+            for (int i = 0; i < normalList.Count; i++)
+            {
+                int v = normalList[i];
+                long key = PosKey(verts[v]);
+                List<int> group;
+                if (!seamGroups.TryGetValue(key, out group))
+                {
+                    group = new List<int>(1);
+                    seamGroups[key] = group;
+                }
+                int rep = v;
+                for (int k = 0; k < group.Count; k++)
+                {
+                    int u = group[k];
+                    if (Vector3.Dot(baseNormals[v], baseNormals[u]) > 0.5f)
+                    {
+                        rep = repOf[u];
+                        break;
+                    }
+                }
+                repOf[v] = rep;
+                group.Add(v);
+            }
+
             Mesh mesh = null;
 
-            return new MeshDeformer(renderer, src, mesh, verts, src.normals, src.tangents,
-                hotIdx, triList.ToArray(), normalList.ToArray(), anchor, up, fwd, right);
+            return new MeshDeformer(renderer, src, mesh, verts, baseNormals, src.tangents,
+                hotIdx, triList.ToArray(), normalList.ToArray(), repOf, anchor, up, fwd, right);
+        }
+
+        /// <summary>位置量化键（0.1mm 精度），用于识别接缝处重合顶点。</summary>
+        private static long PosKey(Vector3 p)
+        {
+            long x = (long)Mathf.RoundToInt(p.x * 10000f) + 100000L;
+            long y = (long)Mathf.RoundToInt(p.y * 10000f) + 100000L;
+            long z = (long)Mathf.RoundToInt(p.z * 10000f) + 100000L;
+            return (x << 40) | (y << 20) | z;
         }
 
         private static int FindBone(Transform[] bones, string[] candidates, out string matchedName)
@@ -353,15 +397,15 @@ namespace BellyDeform
                 Vector3 b = _workVerts[i1];
                 Vector3 c = _workVerts[i2];
                 Vector3 n = Vector3.Cross(b - a, c - a);
-                _accNormals[i0] += n;
-                _accNormals[i1] += n;
-                _accNormals[i2] += n;
+                _accNormals[_normalRep[i0]] += n;
+                _accNormals[_normalRep[i1]] += n;
+                _accNormals[_normalRep[i2]] += n;
             }
 
             for (int i = 0; i < _normalVerts.Length; i++)
             {
                 int v = _normalVerts[i];
-                Vector3 n = _accNormals[v];
+                Vector3 n = _accNormals[_normalRep[v]];
                 if (n.sqrMagnitude > 1e-12f)
                     n.Normalize();
                 else

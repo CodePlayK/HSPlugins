@@ -22,7 +22,7 @@ namespace BellyDeform
     {
         public const string PluginName = "KKS_BellyDeform";
         public const string GUID = "com.codeplayk.bellydeform";
-        public const string Version = "1.4.0";
+        public const string Version = "1.4.1";
 
         internal static ManualLogSource Log;
         internal static BellyDeformPlugin Instance;

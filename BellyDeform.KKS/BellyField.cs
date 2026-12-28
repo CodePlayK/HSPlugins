@@ -140,10 +140,11 @@ namespace BellyDeform
             return 0.6f * Mathf.Clamp01(blend);
         }
 
+        /// <summary>C2 连续的 smootherstep（6x⁵−15x⁴+10x³）：两端一阶、二阶导均为 0，比 smoothstep 少一道曲率折痕。</summary>
         private static float Smooth01(float x)
         {
             x = Mathf.Clamp01(x);
-            return x * x * (3f - 2f * x);
+            return x * x * x * (x * (x * 6f - 15f) + 10f);
         }
 
         /// <summary>归一距离 t(0=中心 1=平台边) 的权重：平台内恒 1，从 (1-band) 起按 smoothstep 降 0，外裙边 skirt 处归零。</summary>
