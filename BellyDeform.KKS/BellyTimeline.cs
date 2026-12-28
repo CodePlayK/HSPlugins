@@ -48,27 +48,27 @@ namespace BellyDeform
             {
                 foreach (BellyParam p in Enum.GetValues(typeof(BellyParam)))
                 {
-                    BellyParam param = p;
-                    string label = ParamLabel(param);
+                    // 注意：重载场景时 Timeline 只按 owner+id 取第一条模型（Amount）再用 XML 的 parameter 重建 Interpolable，
+                    // 所以回调必须按传入的 parameter 分派，不能捕获注册时的 p，否则重载后所有轨道都会退化为 Amount。
                     T.AddInterpolableModelStatic(
                         owner: OwnerId,
                         id: TrackId,
-                        parameter: (int)param,
-                        name: "Belly " + label,
+                        parameter: (int)p,
+                        name: "Belly " + ParamLabel(p),
                         interpolateBefore: (oci, parameter, leftValue, rightValue, factor) =>
                         {
                             BellyDeformer d = BellyDeformer.Find(oci as OCIChar);
                             if (d == null)
                                 return;
                             float v = Mathf.LerpUnclamped((float)leftValue, (float)rightValue, factor);
-                            d.SetParam(param, v, true);
+                            d.SetParam((BellyParam)Convert.ToInt32(parameter), v, true);
                         },
                         interpolateAfter: null,
                         isCompatibleWithTarget: oci => oci is OCIChar && BellyDeformer.Ensure((OCIChar)oci) != null,
                         getValue: (oci, parameter) =>
                         {
                             BellyDeformer d = BellyDeformer.Find((OCIChar)oci);
-                            return d != null ? d.GetParam(param) : 0f;
+                            return d != null ? d.GetParam((BellyParam)Convert.ToInt32(parameter)) : 0f;
                         },
                         readValueFromXml: (parameter, node) => XmlConvert.ToSingle(node.Attributes["value"].Value),
                         writeValueToXml: (parameter, writer, value) => writer.WriteAttributeString("value", XmlConvert.ToString((float)value)),
@@ -79,7 +79,7 @@ namespace BellyDeform
                             BellyDeformer d = BellyDeformer.Find(oci as OCIChar);
                             return d != null && d.Supported;
                         },
-                        getFinalName: (n, oci, parameter) => "Belly " + ParamLabel(param));
+                        getFinalName: (n, oci, parameter) => "Belly " + ParamLabel((BellyParam)Convert.ToInt32(parameter)));
                 }
                 _registered = true;
                 BellyDeformPlugin.Log.LogInfo($"[Belly] Timeline 轨道注册完成（{Enum.GetValues(typeof(BellyParam)).Length} 参数）");

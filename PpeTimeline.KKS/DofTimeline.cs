@@ -93,23 +93,25 @@ namespace PpeTimeline
             {
                 foreach (DofParam p in Enum.GetValues(typeof(DofParam)))
                 {
-                    DofParam param = p;
                     T.AddInterpolableModelStatic(
                         owner: OwnerId,
                         id: TrackId,
-                        parameter: (int)param,
-                        name: "PPE " + ParamLabel(param),
-                        interpolateBefore: (oci, parameter, leftValue, rightValue, factor) => OnInterpolate(param, leftValue, rightValue, factor),
+                        parameter: (int)p,
+                        name: "PPE " + ParamLabel(p),
+                        // 重载场景时 Timeline 只按 owner+id 取第一条模型（FocusDistance）再用 XML 的 parameter 重建 Interpolable，
+                        // 所以所有回调必须按传入的 parameter 分派，不能捕获注册时的 p，
+                        // 否则重载后所有轨道都会退化为 FocusDistance（函数和名字都错）。
+                        interpolateBefore: (oci, parameter, leftValue, rightValue, factor) => OnInterpolate(ParamOf(parameter), leftValue, rightValue, factor),
                         interpolateAfter: null,
                         isCompatibleWithTarget: oci => true,
-                        getValue: (oci, parameter) => GetValue(param),
-                        readValueFromXml: (parameter, node) => ReadValue(param, node),
-                        writeValueToXml: (parameter, writer, value) => WriteValue(param, writer, value),
+                        getValue: (oci, parameter) => GetValue(ParamOf(parameter)),
+                        readValueFromXml: (parameter, node) => ReadValue(ParamOf(parameter), node),
+                        writeValueToXml: (parameter, writer, value) => WriteValue(ParamOf(parameter), writer, value),
                         readParameterFromXml: (oci, node) => XmlConvert.ToInt32(node.Attributes["parameter"].Value),
-                        writeParameterToXml: (oci, writer, parameter) => writer.WriteAttributeString("parameter", XmlConvert.ToString(Convert.ToInt32(parameter))),
+                        writeParameterToXml: (oci, writer, parameter) => writer.WriteAttributeString("parameter", XmlConvert.ToString(ToInt(parameter))),
                         checkIntegrity: null,
                         useOciInHash: false,
-                        getFinalName: (n, oci, parameter) => n);
+                        getFinalName: (n, oci, parameter) => "PPE " + ParamLabel(ParamOf(parameter)));
                 }
                 _registered = true;
                 PpeTimelinePlugin.Log.LogInfo($"[PPETimeline] Timeline 轨道注册完成（{Enum.GetValues(typeof(DofParam)).Length} 条，owner={OwnerId}, id={TrackId}）");
@@ -423,6 +425,15 @@ namespace PpeTimeline
         private static int ToInt(object v)
         {
             return v == null ? 0 : Convert.ToInt32(v);
+        }
+
+        /// <summary>把 Timeline 回调传入的 parameter（注册时是 int，读档后来自 XML 的 parameter 属性）还原为轨道参数枚举。</summary>
+        private static DofParam ParamOf(object parameter)
+        {
+            int v = ToInt(parameter);
+            if (v < (int)DofParam.FocusDistance || v > (int)DofParam.FocusTarget)
+                return DofParam.FocusDistance;
+            return (DofParam)v;
         }
     }
 }
