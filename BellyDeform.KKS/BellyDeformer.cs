@@ -45,6 +45,7 @@ namespace BellyDeform
         {
             Cha = cha;
             Oci = oci;
+            FlipFront = BellyDeformPlugin.Instance.DefaultFlip.Value;
             Rebuild();
         }
 
@@ -114,6 +115,12 @@ namespace BellyDeform
         /// <summary>Timeline 是否正在驱动（最近 0.3 秒内有求值写参）。</summary>
         internal bool IsTimelineDriving => Time.time - LastTimelineWrite < 0.3f;
 
+        /// <summary>前后方向手动反转（凸到背面时打开；新角色取配置默认值）。</summary>
+        internal bool FlipFront { get; set; }
+
+        /// <summary>标记参数脏，下一帧重算顶点（供翻转开关等直接变更状态用）。</summary>
+        internal void MarkDirty() { _dirty = true; }
+
         /// <summary>当前注册的位移网格数量（body + 覆盖腹部的衣物）。</summary>
         internal int MeshCount => _deformers.Count;
 
@@ -164,7 +171,7 @@ namespace BellyDeform
                 MeshDeformer d = _deformers[i];
                 if (d == null || d.Owner == null)
                     continue;
-                d.Apply(_settings);
+                d.Apply(_settings, FlipFront);
             }
             _dirty = false;
         }

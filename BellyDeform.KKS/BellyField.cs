@@ -98,7 +98,8 @@ namespace BellyDeform
         /// anchor/up/fwd/right 为该网格的 bind 空间基准（由骨骼 bindpose 反推）。
         /// 位移在 bind 空间表达，skinning 阶段会随骨骼与体型缩放一起变换。
         /// </summary>
-        public static Vector3 Displacement(Vector3 p, Vector3 anchor, Vector3 up, Vector3 fwd, Vector3 right, BellySettings s)
+        /// <summary>计算 bind 空间顶点 p 的位移。flip=true 时前后方向反转（用户手动纠正镜像网格）。</summary>
+        public static Vector3 Displacement(Vector3 p, Vector3 anchor, Vector3 up, Vector3 fwd, Vector3 right, BellySettings s, bool flip)
         {
             if (s.Amount <= 0.0001f)
                 return Vector3.zero;
@@ -128,11 +129,13 @@ namespace BellyDeform
             if (Exponent != 1f)
                 w = Mathf.Pow(w, Exponent);
 
-            // 方向角：绕 up 旋转 fwd（平面旋转，保持平推语义）
+            // 方向角：绕 up 旋转 fwd（平面旋转，保持平推语义）；flip 时整向取反
             float rad = s.Dir * Mathf.Deg2Rad;
             float cos = Mathf.Cos(rad);
             float sin = Mathf.Sin(rad);
             Vector3 dir = fwd * cos + right * sin;
+            if (flip)
+                dir = -dir;
 
             Vector3 disp = dir * (s.Amount * w);
 

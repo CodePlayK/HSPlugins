@@ -172,14 +172,23 @@ namespace BellyDeform
             if (active != d.DeformActive)
                 d.SetDeformActive(active);
 
-            GUILayout.Space(4f);
-            GUILayout.Label(T("主参数（单位 cm）"), SectionLabel());
-
             bool timelineDriving = d.IsTimelineDriving;
             if (timelineDriving)
                 GUILayout.Label(T("● Timeline 驱动中（只读）— 在时间轴关键帧上修改数值"), drivingLabel());
 
             bool prevEnabled = GUI.enabled;
+
+            // 正反开关：不属于 Timeline 参数，任何时候可手动翻转
+            bool flip = GUILayout.Toggle(d.FlipFront, T("  方向反转（若凸到背面请勾选）"));
+            if (flip != d.FlipFront)
+            {
+                d.FlipFront = flip;
+                d.MarkDirty();
+            }
+
+            GUILayout.Space(4f);
+            GUILayout.Label(T("主参数（单位 cm）"), SectionLabel());
+
             if (timelineDriving)
                 GUI.enabled = false;
 

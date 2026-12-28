@@ -25,6 +25,8 @@ namespace BellyDeform
         private static readonly string[] AnchorBones = { "cf_s_spine01", "cf_s_spine02", "cf_s_waist01", "cf_s_waist02", "cf_j_spine01", "cf_j_waist01", "cf_j_waist02" };
         private static readonly string[] UpBones = { "cf_s_neck", "cf_s_spine03", "cf_s_spine02", "cf_j_neck", "cf_j_head" };
         private static readonly string[] FrontBones = { "cf_j_kokan", "cf_j_ana", "cf_d_kokan" };
+        /// <summary>臀骨：在脊柱后方 6~7cm（实测 z=-0.0666），是辨别正反面的强信号（kokan 前后差仅 3mm，太弱）。</summary>
+        private static readonly string[] BackBones = { "cf_s_siri_L", "cf_s_siri_R" };
 
         /// <summary>锚点骨相对 cf_s_spine01 的竖直偏移（米，来自 oo_base 实测 bind 位置）。</summary>
         private static float AnchorDelta(string boneName)
@@ -156,20 +158,42 @@ namespace BellyDeform
             // 把锚点归一化到 cf_s_spine01 高度（部分配件只挂 spine02/waist 等部分骨）
             Vector3 anchor = kosi + up * (BellyField.AnchorHeight - AnchorDelta(anchorName));
 
-            // 正面方向：bind 空间 +Z 即身体前方（实测 cf_j_kokan z=+0.003 在 cf_s_ana z=-0.052 之前）。
-            // 不能用 kokan-spine 差向量投影（两者竖直差 0.21m、前后差仅 3.4mm，残差是噪声、
-            // 方向随 mesh 的 bindpose 抖动——这导致了 body 凸到背面而衣服却正确）。
+            // 正面方向：bind 空间 +Z 为候选（实测 cf_s_siri 臀骨 z=-0.0666 在脊髓后方，+Z 为前）。
+            // 再用强/弱信号校验符号：优先臀骨（6.7cm 偏移，抗噪）；fallback kokan（3mm，需投影后判定）。
+            // modded/uncensor 网格可能是镜像 bind 空间，符号必需逐网格判定。
             Vector3 fwd = Vector3.ProjectOnPlane(Vector3.forward, up);
             if (fwd.sqrMagnitude < 1e-6f)
                 fwd = Vector3.ProjectOnPlane(Vector3.right, up);
             fwd.Normalize();
-            // kokan 存在时做符号校验：若它在 -Z 侧则翻转（异常网格保险）
-            if (iFront >= 0)
+            string signSource = "+Z";
+            int iSiri = FindBone(bones, BackBones, out _);
+            if (iSiri >= 0)
+            {
+                Vector3 siriPos = bindposes[iSiri].inverse.MultiplyPoint3x4(Vector3.zero);
+                Vector3 relP = Vector3.ProjectOnPlane(siriPos - kosi, up);
+                if (relP.sqrMagnitude > 1e-6f)
+                {
+                    signSource = "siri";
+                    if (Vector3.Dot(relP, fwd) > 0f)
+                    {
+                        fwd = -fwd; // 臀骨跑到 +Z 侧 -> +Z 是背面，翻转
+                        signSource = "siri(flip)";
+                    }
+                }
+            }
+            else if (iFront >= 0)
             {
                 Vector3 fp = bindposes[iFront].inverse.MultiplyPoint3x4(Vector3.zero);
-                Vector3 rel = fp - kosi;
-                if (Vector3.Dot(rel, fwd) < 0f)
-                    fwd = -fwd;
+                Vector3 relP = Vector3.ProjectOnPlane(fp - kosi, up);
+                if (relP.sqrMagnitude > 1e-6f)
+                {
+                    signSource = "kokan";
+                    if (Vector3.Dot(relP, fwd) < 0f)
+                    {
+                        fwd = -fwd;
+                        signSource = "kokan(flip)";
+                    }
+                }
             }
             Vector3 right = Vector3.Cross(up, fwd).normalized;
             fwd = Vector3.Cross(right, up).normalized;
@@ -198,6 +222,8 @@ namespace BellyDeform
                 failReason = $"热区顶点不足({hotCount})";
                 return null;
             }
+
+            BellyDeformPlugin.Log.LogInfo($"[Belly] Bake {renderer.name}: anchor={anchorName} 正反判定={signSource} fwd=({fwd.x:0.000},{fwd.y:0.000},{fwd.z:0.000}) hot={hotCount}/{verts.Length}");
 
             // 收集受影响三角形：含任一热区顶点的三角形整体参与法线重建
             int[] tris = src.triangles;
@@ -296,8 +322,8 @@ namespace BellyDeform
                 Object.Destroy(_mesh);
         }
 
-        /// <summary>按当前参数重算热区顶点/法线/切线并上传。</summary>
-        public void Apply(BellySettings s)
+        /// <summary>按当前参数重算热区顶点/法线/切线并上传。flip=true 时前后方向反转。</summary>
+        public void Apply(BellySettings s, bool flip)
         {
             if (_renderer == null)
                 return;
@@ -310,7 +336,7 @@ namespace BellyDeform
             for (int k = 0; k < _hotVerts.Length; k++)
             {
                 int i = _hotVerts[k];
-                Vector3 disp = BellyField.Displacement(_baseVerts[i], anchor, _up, _fwd, _right, s);
+                Vector3 disp = BellyField.Displacement(_baseVerts[i], anchor, _up, _fwd, _right, s, flip);
                 _workVerts[i] = disp == Vector3.zero ? _baseVerts[i] : _baseVerts[i] + disp;
             }
 

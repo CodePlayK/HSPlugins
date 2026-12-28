@@ -31,6 +31,7 @@ namespace BellyDeform
         internal ConfigEntry<bool> ShowAtStart;
         internal ConfigEntry<bool> SuppressPregnancyPlus;
         internal ConfigEntry<string> SuppressPatterns;
+        internal ConfigEntry<bool> DefaultFlip;
         internal ConfigEntry<float> WinX;
         internal ConfigEntry<float> WinY;
 
@@ -52,6 +53,8 @@ namespace BellyDeform
                 new ConfigDescription("启用形变的角色上自动禁用 Pregnant+ 等同类组件，关闭形变后恢复原状"));
             SuppressPatterns = Config.Bind("Compatibility", "Suppression patterns", "PregnancyPlus,Pregnancy",
                 new ConfigDescription("组件类型全名匹配关键字，逗号分隔，不区分大小写"));
+            DefaultFlip = Config.Bind("Compatibility", "Flip direction by default", false,
+                new ConfigDescription("默认反转凸起方向：自动判定失误、凸到背面时打开（也可在面板里逐角色勾选）"));
             WinX = Config.Bind("UI", "Window X", -1f, "面板窗口 X（-1 = 默认位置）");
             WinY = Config.Bind("UI", "Window Y", -1f, "面板窗口 Y（-1 = 默认位置）");
 
