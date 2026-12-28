@@ -25,8 +25,10 @@ namespace BellyDeform
         Roundness = 6,
         /// <summary>凸起带的下缘到锚点的距离（米），0.25~0.45 可让下缘到达大腿根部。</summary>
         Drop = 7,
-        /// <summary>根部收缩 0..1：凸起与正常身体连接的一圈向内收紧（“挤出”凹槽）的强度，相对 Amount 的比例。</summary>
+        /// <summary>根部收缩 0..1：凸起与身体交界的一圈朝凸起横截面圆心径向收紧（挤出感），幅度 = Tuck × Amount。</summary>
         Tuck = 8,
+        /// <summary>过渡平滑 0..1：凸起外侧向正常身体渐隐的裙边宽度（0 = 到边即止，1 = 最缓的过渡坡）。</summary>
+        Blend = 9,
     }
 
     /// <summary>一组形变参数（值语义）。</summary>
@@ -41,6 +43,7 @@ namespace BellyDeform
         public float Roundness;
         public float Drop;
         public float Tuck;
+        public float Blend;
 
         public static BellySettings Default()
         {
@@ -55,6 +58,7 @@ namespace BellyDeform
                 Roundness = 0.40f,
                 Drop = 0.20f,
                 Tuck = 0f,
+                Blend = 0.25f,
             };
         }
 
@@ -77,6 +81,7 @@ namespace BellyDeform
                 case BellyParam.Roundness: return Roundness;
                 case BellyParam.Drop: return Drop;
                 case BellyParam.Tuck: return Tuck;
+                case BellyParam.Blend: return Blend;
                 default: return 0f;
             }
         }
@@ -94,6 +99,7 @@ namespace BellyDeform
                 case BellyParam.Roundness: Roundness = v; break;
                 case BellyParam.Drop: Drop = v; break;
                 case BellyParam.Tuck: Tuck = v; break;
+                case BellyParam.Blend: Blend = v; break;
             }
         }
     }
@@ -103,13 +109,17 @@ namespace BellyDeform
     ///
     /// 形状 = 圆角矩形平台：整个凸起带占据竖向区间 [anchor-Drop, anchor+Height]、横向
     /// |sd| &lt;= Width。带的内部是权重恒为 1 的平台（等幅前推 → 圆柱顶面，不尖），
-    /// 只有靠近外缘的一圈按 smoothstep 平滑降到 0（圆滑度控制这一圈占半轴的比例）。
+    /// 靠近外缘按 smoothstep 平滑降到 0：
+    ///   - 圆滑度 Roundness 决定平台自身的边缘圆角（过渡带占半轴的比例，内侧）；
+    ///   - 过渡平滑 Blend 决定外缘之外再拖出多宽的裙边渐渐融进正常身体（外侧）。
     /// 位移方向沿固定轴向平推而不是沿顶点法线外推（法线外推得到的是球）。
     /// 竖向两段独立：下缘 Drop 可拉长到 0.45m 直达大腿根部/耻骨区，上缘 Height 保持较短不推胸口。
     ///
-    /// 根部收缩 Tuck：在平台外缘再套一圈“环”（外缘 t = 1 + bandR，bandR = min(band, 0.5)），
-    /// 环内的权重 = 外轮廓 g - 平台 f，位移取负值（-fwd，向内），强度 = Tuck × Amount。
-    /// 于是凸起边缘之外的一圈被反向推入，形成“凸起被挤出、根部被勒紧”的凹槽过渡。
+    /// 根部收缩 Tuck：只作用于凸起自身（权重 w 从 1 过渡到 0 的交界圈，不受影响的平台顶部与
+    /// 正常身体都保持原位）。交界圈上取 rim = 4·w·(1-w)（在 w=0.5 处峰值为 1），q = Tuck·rim：
+    ///   - 前凸分量乘 (1-q) 回缩；
+    ///   - 再把顶点沿横截面平面 (up/right) 朝凸起圆心轴 (u=vc, sd=0) 推 q·Amount。
+    /// 效果相当于把半圆横截面的根部朝圆心捏进去，形成挤出式凹槽；幅度随 Amount 等比缩放。
     ///
     /// 纯函数、无状态，body 与衣物共用同一函数，接缝天然对齐。
     /// </summary>
@@ -124,8 +134,11 @@ namespace BellyDeform
             return 0.08f + 0.92f * Mathf.Clamp01(roundness);
         }
 
-        /// <summary>根部收缩环的径向宽度占半轴的最大比例。</summary>
-        internal const float MaxRingBand = 0.5f;
+        /// <summary>过渡平滑 → 外裙边占半轴的比例：0 → 无裙边，1 → 0.6。</summary>
+        internal static float Skirt(float blend)
+        {
+            return 0.6f * Mathf.Clamp01(blend);
+        }
 
         private static float Smooth01(float x)
         {
@@ -133,13 +146,13 @@ namespace BellyDeform
             return x * x * (3f - 2f * x);
         }
 
-        /// <summary>归一距离 t(0=中心 1=边缘) 在过渡带 band 内的平台化权重：内侧恒 1，外缘平滑降到 0。</summary>
-        private static float Plateau(float t, float band)
+        /// <summary>归一距离 t(0=中心 1=平台边) 的权重：平台内恒 1，从 (1-band) 起按 smoothstep 降 0，外裙边 skirt 处归零。</summary>
+        private static float Fade(float t, float band, float skirt)
         {
             float start = 1f - band;
             if (t <= start)
                 return 1f;
-            return 1f - Smooth01((t - start) / band);
+            return 1f - Smooth01((t - start) / (band + skirt));
         }
 
         /// <summary>计算 bind 空间顶点 p 的位移。flip=true 时前后方向反转（用户手动纠正镜像网格）。</summary>
@@ -164,35 +177,20 @@ namespace BellyDeform
             float th = Mathf.Abs(sd) / width;
 
             float band = EdgeBand(s.Roundness);
-            float tuck = Mathf.Clamp01(s.Tuck);
-            float bandR = tuck > 0.0001f ? Mathf.Min(band, MaxRingBand) : 0f;
-            float tEnd = 1f + bandR;
+            float skirt = Skirt(s.Blend);
+            float tEnd = 1f + skirt;
             if (tv >= tEnd || th >= tEnd)
                 return Vector3.zero;
 
-            // 圆角矩形平台：内平台恒 1，边缘过渡带按圆滑度平滑收口
-            float fv = Plateau(tv, band);
-            float fh = Plateau(th, band);
-            float w = fv * fh;
-
-            // 根部收缩：平台外一圈环形区权重 = 外轮廓 g - 平台 f，取负向（向内收）
-            float wDisp = w;
-            if (tuck > 0.0001f)
-            {
-                float gv = tv <= 1f ? 1f : 1f - Smooth01((tv - 1f) / bandR);
-                float gh = th <= 1f ? 1f : 1f - Smooth01((th - 1f) / bandR);
-                float ring = gv * gh - w;
-                if (ring > 0f)
-                    wDisp = w - tuck * ring;
-            }
-            if (Mathf.Abs(wDisp) <= 0.0001f)
+            float w = Fade(tv, band, skirt) * Fade(th, band, skirt);
+            if (w <= 0.0001f)
                 return Vector3.zero;
 
             // 前面门限：腹部区域顶点在躯干中轴之前才推；背部同高度顶点不推
             float gate = Smooth01((d + 0.06f) / 0.12f);
             if (gate <= 0.0001f)
                 return Vector3.zero;
-            wDisp *= gate;
+            w *= gate;
 
             // 方向角：绕 up 旋转 fwd（平面旋转，保持平推语义）；flip 时整向取反
             float rad = s.Dir * Mathf.Deg2Rad;
@@ -202,11 +200,25 @@ namespace BellyDeform
             if (flip)
                 dir = -dir;
 
-            Vector3 disp = dir * (s.Amount * wDisp);
+            Vector3 disp = dir * (s.Amount * w);
+
+            // 根部收缩：只捏凸起自身的交界圈（w=0.5 处最强），不动平台顶部与正常身体
+            float tuck = Mathf.Clamp01(s.Tuck);
+            if (tuck > 0.0001f)
+            {
+                float rim = 4f * w * (1f - w); // 0..1，峰值 1 在交界圈
+                float q = tuck * rim;
+                disp *= 1f - q;                 // 前凸分量回缩（朝身体表面）
+                // 横截面内朝圆心轴 (u=vc, sd=0) 径向收缩
+                Vector3 radial = up * (u - vc) + right * sd;
+                float r = radial.magnitude;
+                if (r > 1e-6f)
+                    disp -= radial * (q * s.Amount / r);
+            }
 
             // 下坠：锚点以下的顶点额外获得向下分量，模拟软组织被挑起后的下坠（只作用于凸起本体）
             float sagW = 0.5f + 0.5f * Mathf.Clamp01(-u / downH);
-            disp -= up * (s.Amount * s.Sag * 0.6f * w * gate * sagW);
+            disp -= up * (s.Amount * s.Sag * 0.6f * w * sagW);
             return disp;
         }
     }

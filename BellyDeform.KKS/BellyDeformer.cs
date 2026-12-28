@@ -137,6 +137,7 @@ namespace BellyDeform
                 case BellyParam.Roundness: return Mathf.Clamp(v, 0f, 1f);
                 case BellyParam.Drop: return Mathf.Clamp(v, 0.02f, 0.45f);
                 case BellyParam.Tuck: return Mathf.Clamp(v, 0f, 1f);
+                case BellyParam.Blend: return Mathf.Clamp(v, 0f, 1f);
                 default: return v;
             }
         }

@@ -198,6 +198,7 @@ namespace BellyDeform
             SliderRow(d, BellyParam.Drop, T("下延范围"), 0.02f, 0.45f);
             SliderRow(d, BellyParam.Roundness, T("圆滑度"), 0f, 1f, false);
             SliderRow(d, BellyParam.Tuck, T("根部收缩"), 0f, 1f, false);
+            SliderRow(d, BellyParam.Blend, T("过渡平滑"), 0f, 1f, false);
 
             // 参数没被滑条改动时 SetParam 内部会因值相同而跳过，不产生多余重算
             GUI.enabled = prevEnabled;
@@ -224,11 +225,11 @@ namespace BellyDeform
             GUILayout.Label(T("预设"), SectionLabel());
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(T("微凸")))
-                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.45f, 0.20f, 0.25f);
+                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.45f, 0.25f, 0.30f, 0.20f);
             if (GUILayout.Button(T("中等")))
-                ApplyPreset(d, 0.035f, 0.075f, 0.13f, 0.24f, 0.40f, 0.25f, 0.35f);
+                ApplyPreset(d, 0.035f, 0.075f, 0.13f, 0.24f, 0.40f, 0.35f, 0.30f, 0.25f);
             if (GUILayout.Button(T("明显")))
-                ApplyPreset(d, 0.055f, 0.085f, 0.16f, 0.30f, 0.35f, 0.30f, 0.45f);
+                ApplyPreset(d, 0.055f, 0.085f, 0.16f, 0.30f, 0.35f, 0.45f, 0.25f, 0.30f);
             if (GUILayout.Button(T("复位")))
             {
                 BellySettings s = BellySettings.Default();
@@ -239,10 +240,10 @@ namespace BellyDeform
             GUILayout.Space(4f);
             string status = timelineDriving ? "状态：Timeline 驱动中" : (d.DeformActive ? "状态：手动模式" : "状态：未启用");
             GUILayout.Label(T(status + $"　|　作用网格 {d.MeshCount} 件"), SmallLabel());
-            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount/Width/Height/Drop/\nRoundness/Tuck/OffsetY/Sag/Dir 共 9 条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
+            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount/Width/Height/Drop/\nRoundness/Tuck/Blend/OffsetY/Sag/Dir 共 10 条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
         }
 
-        private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float drop, float roundness, float sag, float tuck)
+        private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float drop, float roundness, float tuck, float blend, float sag)
         {
             BellySettings s = d.Settings;
             s.Amount = amount;
@@ -250,8 +251,9 @@ namespace BellyDeform
             s.Height = height;
             s.Drop = drop;
             s.Roundness = roundness;
-            s.Sag = sag;
             s.Tuck = tuck;
+            s.Blend = blend;
+            s.Sag = sag;
             d.ApplySettings(s);
         }
 
