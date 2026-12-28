@@ -196,8 +196,12 @@ namespace BellyDeform
             d.SetParam(BellyParam.Amount, amount, false);
             float width = SliderRow(T("横向宽度"), d.GetParam(BellyParam.Width), 0.01f, 0.20f);
             d.SetParam(BellyParam.Width, width, false);
-            float height = SliderRow(T("纵向高度"), d.GetParam(BellyParam.Height), 0.02f, 0.30f);
+            float height = SliderRow(T("上缘高度"), d.GetParam(BellyParam.Height), 0.02f, 0.30f);
             d.SetParam(BellyParam.Height, height, false);
+            float drop = SliderRow(T("下延范围"), d.GetParam(BellyParam.Drop), 0.02f, 0.45f);
+            d.SetParam(BellyParam.Drop, drop, false);
+            float roundness = SliderRow(T("圆滑度"), d.GetParam(BellyParam.Roundness), 0f, 1f, false);
+            d.SetParam(BellyParam.Roundness, roundness, false);
 
             // 参数没被滑条改动时 SetParam 内部会因值相同而跳过，不产生多余重算
             GUI.enabled = prevEnabled;
@@ -228,11 +232,11 @@ namespace BellyDeform
             GUILayout.Label(T("预设"), SectionLabel());
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(T("微凸")))
-                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.20f);
+                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.50f, 0.20f);
             if (GUILayout.Button(T("中等")))
-                ApplyPreset(d, 0.035f, 0.07f, 0.12f, 0.25f);
+                ApplyPreset(d, 0.035f, 0.07f, 0.12f, 0.22f, 0.50f, 0.25f);
             if (GUILayout.Button(T("明显")))
-                ApplyPreset(d, 0.055f, 0.08f, 0.15f, 0.30f);
+                ApplyPreset(d, 0.055f, 0.08f, 0.15f, 0.28f, 0.45f, 0.30f);
             if (GUILayout.Button(T("复位")))
             {
                 BellySettings s = BellySettings.Default();
@@ -243,15 +247,17 @@ namespace BellyDeform
             GUILayout.Space(4f);
             string status = timelineDriving ? "状态：Timeline 驱动中" : (d.DeformActive ? "状态：手动模式" : "状态：未启用");
             GUILayout.Label(T(status + $"　|　作用网格 {d.MeshCount} 件"), SmallLabel());
-            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount 等六条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
+            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount/Width/Height/\nDrop/Roundness/OffsetY/Sag/Dir 共 8 条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
         }
 
-        private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float sag)
+        private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float drop, float roundness, float sag)
         {
             BellySettings s = d.Settings;
             s.Amount = amount;
             s.Width = width;
             s.Height = height;
+            s.Drop = drop;
+            s.Roundness = roundness;
             s.Sag = sag;
             d.ApplySettings(s);
         }

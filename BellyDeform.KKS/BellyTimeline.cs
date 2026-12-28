@@ -31,6 +31,8 @@ namespace BellyDeform
                 case BellyParam.OffsetY: return "OffsetY";
                 case BellyParam.Sag: return "Sag";
                 case BellyParam.Dir: return "Dir";
+                case BellyParam.Roundness: return "Roundness";
+                case BellyParam.Drop: return "Drop";
                 default: return p.ToString();
             }
         }
@@ -78,7 +80,7 @@ namespace BellyDeform
                         getFinalName: (n, oci, parameter) => "Belly " + ParamLabel(param));
                 }
                 _registered = true;
-                BellyDeformPlugin.Log.LogInfo("[Belly] Timeline 轨道注册完成（6 参数）");
+                BellyDeformPlugin.Log.LogInfo($"[Belly] Timeline 轨道注册完成（{Enum.GetValues(typeof(BellyParam)).Length} 参数）");
             }
             catch (Exception e)
             {
