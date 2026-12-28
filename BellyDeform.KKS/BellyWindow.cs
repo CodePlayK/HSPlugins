@@ -147,7 +147,7 @@ namespace BellyDeform
                 if (d == null)
                 {
                     GUILayout.Label($"角色不支持：{CharName(oci)}", BoldLabel());
-                    GUILayout.Label("未在 body 网格上找到腹部基准骨骼\n（cf_J_Kosi01 / cf_J_Neck / cf_J_Kokan），\n或腹部区域顶点数不足。", SmallLabel());
+                    GUILayout.Label("未在 body 网格上找到腹部基准骨骼\n（cf_j_spine01 / cf_j_neck / cf_j_kokan），\n或腹部区域顶点数不足。", SmallLabel());
                 }
                 else
                 {

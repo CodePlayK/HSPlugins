@@ -7,7 +7,7 @@ namespace BellyDeform
     /// 单个 SkinnedMeshRenderer 的顶点位移器。
     ///
     /// 全部计算在 bind 空间进行：
-    /// - 锚点与轴向由 cf_J_Kosi01 / cf_J_Neck / cf_J_Kokan 的 bindpose 逆矩阵平移量反推，
+    /// - 锚点与轴向由 cf_j_spine01 / cf_j_neck / cf_j_kokan 的 bindpose 逆矩阵平移量反推，
     ///   与骨架当前姿势、体型滑块无关（skinning 时位移随骨骼一起变换）；
     /// - 热区顶点（位置场覆盖范围内）与受影响三角形在 Bake 时一次性筛出；
     /// - 每帧只更新热区顶点位置，并仅在受影响三角形上以面积加权重建法线、
@@ -18,9 +18,12 @@ namespace BellyDeform
     /// </summary>
     internal sealed class MeshDeformer
     {
-        private static readonly string[] KosiBones = { "cf_J_Kosi01", "cf_J_Kosi" };
-        private static readonly string[] UpBones = { "cf_J_Neck", "cf_J_Head", "cf_J_Spine03" };
-        private static readonly string[] FrontBones = { "cf_J_Kokan", "cf_J_Ana" };
+        // KKS 女体骨骼为小写 j 命名（实测 oo_base.unity3d）：cf_j_hips → cf_j_waist01 →
+        // cf_j_waist02 → cf_j_spine01 → spine02 → spine03 → cf_j_neck → cf_j_head。
+        // 配布卡 / ABMX / UncensorSelector 不改骨架名，兼容所有官方骨架的角色卡。
+        private static readonly string[] AnchorBones = { "cf_j_spine01", "cf_j_waist02", "cf_j_waist01" };
+        private static readonly string[] UpBones = { "cf_j_neck", "cf_j_head" };
+        private static readonly string[] FrontBones = { "cf_j_kokan", "cf_j_ana" };
 
         // 热区筛选的宽松边界（米），需覆盖各参数的最大取值范围
         private const float HotSide = 0.28f;
@@ -96,7 +99,7 @@ namespace BellyDeform
             if (bones == null || bindposes == null || bones.Length != bindposes.Length)
                 return null;
 
-            int iKosi = FindBone(bones, KosiBones);
+            int iKosi = FindBone(bones, AnchorBones);
             if (iKosi < 0)
                 return null;
             int iUp = FindBone(bones, UpBones);
