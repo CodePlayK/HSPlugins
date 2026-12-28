@@ -192,16 +192,12 @@ namespace BellyDeform
             if (timelineDriving)
                 GUI.enabled = false;
 
-            float amount = SliderRow(T("前凸幅度"), d.GetParam(BellyParam.Amount), 0f, 0.15f);
-            d.SetParam(BellyParam.Amount, amount, false);
-            float width = SliderRow(T("横向宽度"), d.GetParam(BellyParam.Width), 0.01f, 0.20f);
-            d.SetParam(BellyParam.Width, width, false);
-            float height = SliderRow(T("上缘高度"), d.GetParam(BellyParam.Height), 0.02f, 0.30f);
-            d.SetParam(BellyParam.Height, height, false);
-            float drop = SliderRow(T("下延范围"), d.GetParam(BellyParam.Drop), 0.02f, 0.45f);
-            d.SetParam(BellyParam.Drop, drop, false);
-            float roundness = SliderRow(T("圆滑度"), d.GetParam(BellyParam.Roundness), 0f, 1f, false);
-            d.SetParam(BellyParam.Roundness, roundness, false);
+            SliderRow(d, BellyParam.Amount, T("前凸幅度"), 0f, 0.15f);
+            SliderRow(d, BellyParam.Width, T("横向宽度"), 0.01f, 0.20f);
+            SliderRow(d, BellyParam.Height, T("上缘高度"), 0.02f, 0.30f);
+            SliderRow(d, BellyParam.Drop, T("下延范围"), 0.02f, 0.45f);
+            SliderRow(d, BellyParam.Roundness, T("圆滑度"), 0f, 1f, false);
+            SliderRow(d, BellyParam.Tuck, T("根部收缩"), 0f, 1f, false);
 
             // 参数没被滑条改动时 SetParam 内部会因值相同而跳过，不产生多余重算
             GUI.enabled = prevEnabled;
@@ -209,14 +205,10 @@ namespace BellyDeform
             GUILayout.Space(4f);
             if (_advanced = GUILayout.Toggle(_advanced, T("  高级参数")))
             {
-                if (!timelineDriving)
-                    GUI.enabled = prevEnabled;
-                float offsetY = SliderRow(T("锚点高度"), d.GetParam(BellyParam.OffsetY), -0.30f, 0.25f);
-                d.SetParam(BellyParam.OffsetY, offsetY, false);
-                float sag = SliderRow(T("下坠程度"), d.GetParam(BellyParam.Sag), 0f, 1f, false);
-                d.SetParam(BellyParam.Sag, sag, false);
-                float dir = SliderRow(T("方向角 °"), d.GetParam(BellyParam.Dir), -45f, 45f, false);
-                d.SetParam(BellyParam.Dir, dir, false);
+                GUI.enabled = timelineDriving ? false : prevEnabled;
+                SliderRow(d, BellyParam.OffsetY, T("锚点高度"), -0.30f, 0.25f);
+                SliderRow(d, BellyParam.Sag, T("下坠程度"), 0f, 1f, false);
+                SliderRow(d, BellyParam.Dir, T("方向角 °"), -45f, 45f, false);
                 GUI.enabled = prevEnabled;
 
                 bool suppress = GUILayout.Toggle(BellyDeformPlugin.Instance.SuppressPregnancyPlus.Value, T("  启用时抑制 Pregnant+（关闭后恢复）"));
@@ -232,11 +224,11 @@ namespace BellyDeform
             GUILayout.Label(T("预设"), SectionLabel());
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(T("微凸")))
-                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.45f, 0.20f);
+                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.45f, 0.20f, 0.25f);
             if (GUILayout.Button(T("中等")))
-                ApplyPreset(d, 0.035f, 0.075f, 0.13f, 0.24f, 0.40f, 0.25f);
+                ApplyPreset(d, 0.035f, 0.075f, 0.13f, 0.24f, 0.40f, 0.25f, 0.35f);
             if (GUILayout.Button(T("明显")))
-                ApplyPreset(d, 0.055f, 0.085f, 0.16f, 0.30f, 0.35f, 0.30f);
+                ApplyPreset(d, 0.055f, 0.085f, 0.16f, 0.30f, 0.35f, 0.30f, 0.45f);
             if (GUILayout.Button(T("复位")))
             {
                 BellySettings s = BellySettings.Default();
@@ -247,10 +239,10 @@ namespace BellyDeform
             GUILayout.Space(4f);
             string status = timelineDriving ? "状态：Timeline 驱动中" : (d.DeformActive ? "状态：手动模式" : "状态：未启用");
             GUILayout.Label(T(status + $"　|　作用网格 {d.MeshCount} 件"), SmallLabel());
-            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount/Width/Height/\nDrop/Roundness/OffsetY/Sag/Dir 共 8 条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
+            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount/Width/Height/Drop/\nRoundness/Tuck/OffsetY/Sag/Dir 共 9 条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
         }
 
-        private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float drop, float roundness, float sag)
+        private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float drop, float roundness, float sag, float tuck)
         {
             BellySettings s = d.Settings;
             s.Amount = amount;
@@ -259,17 +251,21 @@ namespace BellyDeform
             s.Drop = drop;
             s.Roundness = roundness;
             s.Sag = sag;
+            s.Tuck = tuck;
             d.ApplySettings(s);
         }
 
-        private float SliderRow(string label, float value, float min, float max, bool cm = true)
+        /// <summary>一行滑条：标签 + 滑条 + 数值 + 单项复位按钮（恢复该参数默认值）。</summary>
+        private void SliderRow(BellyDeformer d, BellyParam p, string label, float min, float max, bool cm = true)
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(label, GUILayout.Width(70f));
-            float v = GUILayout.HorizontalSlider(value, min, max, GUILayout.MinWidth(140f));
+            float v = GUILayout.HorizontalSlider(d.GetParam(p), min, max, GUILayout.MinWidth(100f));
             GUILayout.Label(cm ? $"{v * 100f:0.0} cm" : $"{v:0.00}", GUILayout.Width(55f));
+            if (GUILayout.Button(T("复位"), GUILayout.Width(48f)))
+                v = BellySettings.DefaultValue(p);
             GUILayout.EndHorizontal();
-            return v;
+            d.SetParam(p, v, false);
         }
 
         #endregion

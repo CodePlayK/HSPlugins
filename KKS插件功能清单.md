@@ -338,7 +338,7 @@
 | 项目 | 状态与说明 |
 | --- | --- |
 | Timeline.dll | 你本地的修改版（移除轨道关键帧 hover tooltip 等），已编译安装到游戏 |
-| KKS_PapapaAudio.dll / KKS_BellyDeform.dll | 本自研插件（HSPlugins 仓库 PapapaAudio.KKS / BellyDeform.KKS 工程编译）。BellyDeform：小腹凸起顶点形变（bind 空间圆柱位置场，body+衣物同步，圆角矩形平台轮廓=圆柱平顶撑起，上缘高度/下延范围独立可调，下延最远 45cm 可到大腿根部，圆滑度控制边缘过渡带 0 硬圆柱~1 缓坡圆顶，锚点高度 -30~+25cm，Timeline 八参数轨道 Belly Amount/Width/Height/Drop/Roundness/OffsetY/Sag/Dir，B 键面板，启用时自动抑制 Pregnant+ 并在关闭后恢复） |
+| KKS_PapapaAudio.dll / KKS_BellyDeform.dll | 本自研插件（HSPlugins 仓库 PapapaAudio.KKS / BellyDeform.KKS 工程编译）。BellyDeform：小腹凸起顶点形变（bind 空间圆柱位置场，body+衣物同步，圆角矩形平台轮廓=圆柱平顶撑起，上缘高度/下延范围独立可调，下延最远 45cm 可到大腿根部，圆滑度控制边缘过渡带 0 硬圆柱~1 缓坡圆顶，根部收缩 Tuck 让凸起外圈向内收紧成“挤出”凹槽，锚点高度 -30~+25cm，Timeline 九参数轨道 Belly Amount/Width/Height/Drop/Roundness/Tuck/OffsetY/Sag/Dir，每条滑条带单项复位按钮，B 键面板，启用时自动抑制 Pregnant+ 并在关闭后恢复） |
 | Timeline.dll.bak-20261224 | 原版 Timeline 备份（2026-12-24 改动前的原始文件） |
 | Timeline.dll.重叠跳过 / Timeline.dllbk / Timeline.dllbk1 | 更早的备份文件，非生效文件，可择机清理 |
 | BoxSelect.KKS.dll.disabled | 已禁用。它是 Studio 主视口 Alt+左键框选角色/道具骨骼的插件，与 Timeline 的 Alt 划选/加关键帧全局冲突，会导致已有选中被取消，故重命名禁用 |

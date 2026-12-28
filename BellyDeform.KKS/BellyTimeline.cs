@@ -33,6 +33,7 @@ namespace BellyDeform
                 case BellyParam.Dir: return "Dir";
                 case BellyParam.Roundness: return "Roundness";
                 case BellyParam.Drop: return "Drop";
+                case BellyParam.Tuck: return "Tuck";
                 default: return p.ToString();
             }
         }
