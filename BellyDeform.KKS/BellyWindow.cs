@@ -211,7 +211,7 @@ namespace BellyDeform
             {
                 if (!timelineDriving)
                     GUI.enabled = prevEnabled;
-                float offsetY = SliderRow(T("锚点高度"), d.GetParam(BellyParam.OffsetY), -0.10f, 0.25f);
+                float offsetY = SliderRow(T("锚点高度"), d.GetParam(BellyParam.OffsetY), -0.30f, 0.25f);
                 d.SetParam(BellyParam.OffsetY, offsetY, false);
                 float sag = SliderRow(T("下坠程度"), d.GetParam(BellyParam.Sag), 0f, 1f, false);
                 d.SetParam(BellyParam.Sag, sag, false);
@@ -232,11 +232,11 @@ namespace BellyDeform
             GUILayout.Label(T("预设"), SectionLabel());
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(T("微凸")))
-                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.50f, 0.20f);
+                ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.16f, 0.45f, 0.20f);
             if (GUILayout.Button(T("中等")))
-                ApplyPreset(d, 0.035f, 0.07f, 0.12f, 0.22f, 0.50f, 0.25f);
+                ApplyPreset(d, 0.035f, 0.075f, 0.13f, 0.24f, 0.40f, 0.25f);
             if (GUILayout.Button(T("明显")))
-                ApplyPreset(d, 0.055f, 0.08f, 0.15f, 0.28f, 0.45f, 0.30f);
+                ApplyPreset(d, 0.055f, 0.085f, 0.16f, 0.30f, 0.35f, 0.30f);
             if (GUILayout.Button(T("复位")))
             {
                 BellySettings s = BellySettings.Default();

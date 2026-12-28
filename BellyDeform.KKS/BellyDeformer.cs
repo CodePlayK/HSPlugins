@@ -131,7 +131,7 @@ namespace BellyDeform
                 case BellyParam.Amount: return Mathf.Clamp(v, 0f, 0.15f);
                 case BellyParam.Width: return Mathf.Clamp(v, 0.01f, 0.20f);
                 case BellyParam.Height: return Mathf.Clamp(v, 0.02f, 0.30f);
-                case BellyParam.OffsetY: return Mathf.Clamp(v, -0.10f, 0.25f);
+                case BellyParam.OffsetY: return Mathf.Clamp(v, -0.30f, 0.25f);
                 case BellyParam.Sag: return Mathf.Clamp(v, 0f, 1f);
                 case BellyParam.Dir: return Mathf.Clamp(v, -45f, 45f);
                 case BellyParam.Roundness: return Mathf.Clamp(v, 0f, 1f);

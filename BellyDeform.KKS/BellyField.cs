@@ -11,9 +11,9 @@ namespace BellyDeform
     {
         /// <summary>前凸幅度（米）。</summary>
         Amount = 0,
-        /// <summary>横向半径（米）。</summary>
+        /// <summary>横向半宽（米）。</summary>
         Width = 1,
-        /// <summary>锚点以上的纵向高度（米）。</summary>
+        /// <summary>凸起带的上缘到锚点的距离（米）。</summary>
         Height = 2,
         /// <summary>锚点高度偏移（米，基于腹部基准锚点）。</summary>
         OffsetY = 3,
@@ -21,9 +21,9 @@ namespace BellyDeform
         Sag = 4,
         /// <summary>方向角（度，绕竖直轴，0 = 角色正前）。</summary>
         Dir = 5,
-        /// <summary>圆滑度 0..1：0 = 硬圆柱（平顶陡边），1 = 圆润包状。</summary>
+        /// <summary>圆滑度 0..1：0 = 平台宽、边缘窄（硬圆柱），1 = 全区间缓坡（圆顶）。</summary>
         Roundness = 6,
-        /// <summary>锚点以下的纵向延伸（米），调到 0.25~0.40 可让凸起下缘到达大腿根部。</summary>
+        /// <summary>凸起带的下缘到锚点的距离（米），0.25~0.45 可让下缘到达大腿根部。</summary>
         Drop = 7,
     }
 
@@ -49,7 +49,7 @@ namespace BellyDeform
                 OffsetY = 0f,
                 Sag = 0.25f,
                 Dir = 0f,
-                Roundness = 0.45f,
+                Roundness = 0.40f,
                 Drop = 0.20f,
             };
         }
@@ -87,12 +87,13 @@ namespace BellyDeform
     }
 
     /// <summary>
-    /// 位置场：bind 空间中的圆柱形（矩形化衰减）顶起位移。
-    /// 关键点：位移方向沿固定轴向平推而不是沿顶点法线外推（法线外推得到的是球），
-    /// 横向半径收窄，形成“被硬物顶起的圆柱”轮廓。
-    /// 竖向以上缘 Height / 下缘 Drop 两段独立衰减：下缘 Drop 可以拉长到 0.45m，
-    /// 让凸起一路延伸到大腿根部/耻骨区，而上缘保持较短不推胸口。
-    /// 轮廓指数由圆滑度 Roundness 控制：低值平顶陡边（硬圆柱），高值缓坡圆包。
+    /// 位置场：bind 空间中的“圆柱撑起”位移。
+    ///
+    /// 形状 = 圆角矩形平台：整个凸起带占据竖向区间 [anchor-Drop, anchor+Height]、横向
+    /// |sd| &lt;= Width。带的内部是权重恒为 1 的平台（等幅前推 → 圆柱顶面，不尖），
+    /// 只有靠近外缘的一圈按 smoothstep 平滑降到 0（圆滑度控制这一圈占半轴的比例）。
+    /// 位移方向沿固定轴向平推而不是沿顶点法线外推（法线外推得到的是球）。
+    /// 竖向两段独立：下缘 Drop 可拉长到 0.45m 直达大腿根部/耻骨区，上缘 Height 保持较短不推胸口。
     /// 纯函数、无状态，body 与衣物共用同一函数，接缝天然对齐。
     /// </summary>
     internal static class BellyField
@@ -100,16 +101,25 @@ namespace BellyDeform
         /// <summary>锚点在 cf_s_spine01 之上额外抬升的高度（实测 spine01 就在肚脐高度，0 即可，可调 OffsetY）。</summary>
         internal const float AnchorHeight = 0f;
 
-        /// <summary>圆滑度 0..1 映射到轮廓指数：0 → 0.6（平顶陡边），1 → 2.4（圆润包状）；0.45 ≈ 1.4。</summary>
-        internal static float RoundnessToExponent(float roundness)
+        /// <summary>圆滑度 → 边缘过渡带占半轴的比例：0 → 0.08（平台占 92%，硬圆柱），1 → 1（全区间缓坡圆顶）。</summary>
+        internal static float EdgeBand(float roundness)
         {
-            return 0.6f + 1.8f * Mathf.Clamp01(roundness);
+            return 0.08f + 0.92f * Mathf.Clamp01(roundness);
         }
 
         private static float Smooth01(float x)
         {
             x = Mathf.Clamp01(x);
             return x * x * (3f - 2f * x);
+        }
+
+        /// <summary>归一距离 t(0=中心 1=边缘) 在过渡带 band 内的平台化权重：内侧恒 1，外缘平滑降到 0。</summary>
+        private static float Plateau(float t, float band)
+        {
+            float start = 1f - band;
+            if (t <= start)
+                return 1f;
+            return 1f - Smooth01((t - start) / band);
         }
 
         /// <summary>计算 bind 空间顶点 p 的位移。flip=true 时前后方向反转（用户手动纠正镜像网格）。</summary>
@@ -127,13 +137,19 @@ namespace BellyDeform
             float upH = Mathf.Max(0.01f, s.Height);
             float downH = Mathf.Max(0.01f, s.Drop);
 
-            // 竖向衰减：锚点以上用 Height、以下用 Drop，两段各自独立控制
-            float hn = (u < 0f) ? (-u / downH) : (u / upH);
-            if (hn >= 1f)
+            // 竖向：凸起带 [anchor-Drop, anchor+Height]，中心 vc、半高 vh，归一距离 tv
+            float vh = 0.5f * (upH + downH);
+            float vc = 0.5f * (upH - downH);
+            float tv = Mathf.Abs(u - vc) / vh;
+            if (tv >= 1f)
                 return Vector3.zero;
-            float wUp = 1f - Smooth01(hn);
-            float wSide = 1f - Smooth01(Mathf.Abs(sd) / width);
-            float w = wSide * wUp;
+            float th = Mathf.Abs(sd) / width;
+            if (th >= 1f)
+                return Vector3.zero;
+
+            // 圆角矩形平台：内平台恒 1，边缘过渡带按圆滑度平滑收口
+            float band = EdgeBand(s.Roundness);
+            float w = Plateau(tv, band) * Plateau(th, band);
             if (w <= 0.0001f)
                 return Vector3.zero;
 
@@ -142,11 +158,6 @@ namespace BellyDeform
             if (gate <= 0.0001f)
                 return Vector3.zero;
             w *= gate;
-
-            // 轮廓指数：>1 更圆润（峰值集中、边缘缓坡），<1 更硬朗（平顶、边缘陡降）
-            float exponent = RoundnessToExponent(s.Roundness);
-            if (exponent != 1f)
-                w = Mathf.Pow(w, exponent);
 
             // 方向角：绕 up 旋转 fwd（平面旋转，保持平推语义）；flip 时整向取反
             float rad = s.Dir * Mathf.Deg2Rad;
