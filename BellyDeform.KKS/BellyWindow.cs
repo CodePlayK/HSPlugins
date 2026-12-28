@@ -25,6 +25,8 @@ namespace BellyDeform
         private Rect _rect;
         private Vector2 _scroll;
         private bool _advanced;
+        private string _presetName = "";
+        private string _presetMsg = "";
         internal bool Visible { get; private set; }
 
         private EventSystem _es;
@@ -236,6 +238,58 @@ namespace BellyDeform
                 d.ApplySettings(s);
             }
             GUILayout.EndHorizontal();
+
+            GUILayout.Space(4f);
+            GUILayout.Label(T("自定义预设（保存当前角色参数）"), SectionLabel());
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(T("名称"), GUILayout.Width(42f));
+            _presetName = GUILayout.TextField(_presetName, GUILayout.MinWidth(120f));
+            if (GUILayout.Button(T("保存"), GUILayout.Width(48f)))
+            {
+                string nm;
+                if (BellyPresetStore.IsValidName(_presetName, out nm))
+                {
+                    bool existed = BellyPresetStore.Exists(nm);
+                    BellyPresetStore.Save(nm, d.Settings);
+                    _presetMsg = (existed ? "已覆盖：" : "已保存：") + nm;
+                }
+                else
+                {
+                    _presetMsg = "请输入预设名称";
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            List<string> presetNames = BellyPresetStore.List();
+            if (presetNames.Count == 0)
+                GUILayout.Label(T("（还没有自定义预设）"), SmallLabel());
+            for (int i = 0; i < presetNames.Count; i++)
+            {
+                string nm = presetNames[i];
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(T(nm), GUILayout.MinWidth(110f));
+                if (GUILayout.Button(T("读取"), GUILayout.Width(48f)))
+                {
+                    BellySettings loaded;
+                    if (BellyPresetStore.Load(nm, out loaded))
+                    {
+                        d.ApplySettings(loaded);
+                        _presetMsg = "已读取：" + nm;
+                    }
+                    else
+                    {
+                        _presetMsg = "读取失败：" + nm;
+                    }
+                }
+                if (GUILayout.Button(T("删除"), GUILayout.Width(48f)))
+                {
+                    BellyPresetStore.Delete(nm);
+                    _presetMsg = "已删除：" + nm;
+                }
+                GUILayout.EndHorizontal();
+            }
+            if (!string.IsNullOrEmpty(_presetMsg))
+                GUILayout.Label(T(_presetMsg), SmallLabel());
 
             GUILayout.Space(4f);
             string status = timelineDriving ? "状态：Timeline 驱动中" : (d.DeformActive ? "状态：手动模式" : "状态：未启用");
