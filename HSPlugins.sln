@@ -87,6 +87,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BellyDeform.KKS", "BellyDef
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StartupWindowSize.KKS", "StartupWindowSize.KKS\StartupWindowSize.KKS.csproj", "{A3C1F2E4-5B6D-4E7F-9A0B-1C2D3E4F5A6B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PpeTimeline.KKS", "PpeTimeline.KKS\PpeTimeline.KKS.csproj", "{822F742B-5BE6-415B-995E-EBEA28935241}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -397,6 +399,18 @@ Global
 		{A3C1F2E4-5B6D-4E7F-9A0B-1C2D3E4F5A6B}.Release|x64.Build.0 = Release|Any CPU
 		{A3C1F2E4-5B6D-4E7F-9A0B-1C2D3E4F5A6B}.Release|x86.ActiveCfg = Release|Any CPU
 		{A3C1F2E4-5B6D-4E7F-9A0B-1C2D3E4F5A6B}.Release|x86.Build.0 = Release|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Debug|x64.Build.0 = Debug|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Debug|x86.Build.0 = Debug|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Release|Any CPU.Build.0 = Release|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Release|x64.ActiveCfg = Release|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Release|x64.Build.0 = Release|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Release|x86.ActiveCfg = Release|Any CPU
+		{822F742B-5BE6-415B-995E-EBEA28935241}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

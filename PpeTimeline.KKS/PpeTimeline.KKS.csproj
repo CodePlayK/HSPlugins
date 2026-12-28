@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net46</TargetFramework>
+		<RootNamespace>PpeTimeline</RootNamespace>
+		<AssemblyName>KKS_PpeTimeline</AssemblyName>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Timeline.KKS\Timeline.KKS.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<Reference Include="System.Xml" />
+	</ItemGroup>
+</Project>
