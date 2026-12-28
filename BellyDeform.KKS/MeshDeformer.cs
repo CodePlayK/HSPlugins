@@ -156,28 +156,22 @@ namespace BellyDeform
             // 把锚点归一化到 cf_s_spine01 高度（部分配件只挂 spine02/waist 等部分骨）
             Vector3 anchor = kosi + up * (BellyField.AnchorHeight - AnchorDelta(anchorName));
 
-            // 从前后参考骨差向量中剔除竖直分量，得到 mesh 空间的“正面”方向；
-            // 少数小配件不含 kokan 骨，退而用 mesh 空间 +Z（KKS 角色前向）投影
-            Vector3 fwd;
+            // 正面方向：bind 空间 +Z 即身体前方（实测 cf_j_kokan z=+0.003 在 cf_s_ana z=-0.052 之前）。
+            // 不能用 kokan-spine 差向量投影（两者竖直差 0.21m、前后差仅 3.4mm，残差是噪声、
+            // 方向随 mesh 的 bindpose 抖动——这导致了 body 凸到背面而衣服却正确）。
+            Vector3 fwd = Vector3.ProjectOnPlane(Vector3.forward, up);
+            if (fwd.sqrMagnitude < 1e-6f)
+                fwd = Vector3.ProjectOnPlane(Vector3.right, up);
+            fwd.Normalize();
+            // kokan 存在时做符号校验：若它在 -Z 侧则翻转（异常网格保险）
             if (iFront >= 0)
             {
-                Vector3 frontPos = bindposes[iFront].inverse.MultiplyPoint3x4(Vector3.zero);
-                fwd = frontPos - kosi;
-                fwd -= up * Vector3.Dot(fwd, up);
-                if (fwd.sqrMagnitude < 1e-8f)
-                    fwd = Vector3.forward - up * Vector3.Dot(Vector3.forward, up);
+                Vector3 fp = bindposes[iFront].inverse.MultiplyPoint3x4(Vector3.zero);
+                Vector3 rel = fp - kosi;
+                if (Vector3.Dot(rel, fwd) < 0f)
+                    fwd = -fwd;
             }
-            else
-            {
-                fwd = Vector3.forward - up * Vector3.Dot(Vector3.forward, up);
-            }
-            if (fwd.sqrMagnitude < 1e-8f)
-            {
-                failReason = "front 向量为零";
-                return null;
-            }
-            Vector3 fwdNorm = fwd.normalized;
-            Vector3 right = Vector3.Cross(up, fwdNorm).normalized;
+            Vector3 right = Vector3.Cross(up, fwd).normalized;
             fwd = Vector3.Cross(right, up).normalized;
 
             Vector3[] verts = src.vertices;

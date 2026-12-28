@@ -19,6 +19,9 @@ namespace BellyDeform
     {
         private const int WindowId = 0xBE11;
 
+        /// <summary>AutoTranslator 的忽略前缀：以此开头的 IMGUI 文本直接判为不可翻译，免疫翻译覆盖。</summary>
+        private static string T(string s) { return "\u180e" + s; }
+
         private Rect _rect;
         private Vector2 _scroll;
         private bool _advanced;
@@ -120,7 +123,7 @@ namespace BellyDeform
             GUI.skin = IMGUIUtils.SolidBackgroundGuiSkin;
             try
             {
-                _rect = GUILayout.Window(WindowId, _rect, DrawWindow, "Belly Deform v" + BellyDeformPlugin.Version);
+                _rect = GUILayout.Window(WindowId, _rect, DrawWindow, T("Belly Deform v" + BellyDeformPlugin.Version));
             }
             finally
             {
@@ -138,16 +141,16 @@ namespace BellyDeform
 
             if (oci == null)
             {
-                GUILayout.Label("未选择角色", BoldLabel());
-                GUILayout.Label("请在 Studio Workspace 面板选中一个角色。\n快捷键可在 BepInEx 配置中修改。", SmallLabel());
+                GUILayout.Label(T("未选择角色"), BoldLabel());
+                GUILayout.Label(T("请在 Studio Workspace 面板选中一个角色。\n快捷键可在 BepInEx 配置中修改。"), SmallLabel());
             }
             else
             {
                 BellyDeformer d = BellyDeformer.Ensure(oci);
                 if (d == null)
                 {
-                    GUILayout.Label($"角色不支持：{CharName(oci)}", BoldLabel());
-                    GUILayout.Label("未在 body 网格上找到腹部基准骨骼\n（cf_s_spine01 / cf_s_neck / cf_j_kokan），\n或腹部区域顶点数不足。", SmallLabel());
+                    GUILayout.Label(T($"角色不支持：{CharName(oci)}"), BoldLabel());
+                    GUILayout.Label(T("未在 body 网格上找到腹部基准骨骼\n（cf_s_spine01 / cf_s_neck / cf_j_kokan），\n或腹部区域顶点数不足。"), SmallLabel());
                 }
                 else
                 {
@@ -162,66 +165,66 @@ namespace BellyDeform
 
         private void DrawControls(OCIChar oci, BellyDeformer d)
         {
-            GUILayout.Label($"角色：{CharName(oci)}", BoldLabel());
+            GUILayout.Label(T($"角色：{CharName(oci)}"), BoldLabel());
 
             // 启用开关
-            bool active = GUILayout.Toggle(d.DeformActive, "  启用小腹形变");
+            bool active = GUILayout.Toggle(d.DeformActive, T("  启用小腹形变"));
             if (active != d.DeformActive)
                 d.SetDeformActive(active);
 
             GUILayout.Space(4f);
-            GUILayout.Label("主参数（单位 cm）", SectionLabel());
+            GUILayout.Label(T("主参数（单位 cm）"), SectionLabel());
 
             bool timelineDriving = d.IsTimelineDriving;
             if (timelineDriving)
-                GUILayout.Label("● Timeline 驱动中（只读）— 在时间轴关键帧上修改数值", drivingLabel());
+                GUILayout.Label(T("● Timeline 驱动中（只读）— 在时间轴关键帧上修改数值"), drivingLabel());
 
             bool prevEnabled = GUI.enabled;
             if (timelineDriving)
                 GUI.enabled = false;
 
-            float amount = SliderRow("前凸幅度", d.GetParam(BellyParam.Amount), 0f, 0.15f);
+            float amount = SliderRow(T("前凸幅度"), d.GetParam(BellyParam.Amount), 0f, 0.15f);
             d.SetParam(BellyParam.Amount, amount, false);
-            float width = SliderRow("横向宽度", d.GetParam(BellyParam.Width), 0.01f, 0.20f);
+            float width = SliderRow(T("横向宽度"), d.GetParam(BellyParam.Width), 0.01f, 0.20f);
             d.SetParam(BellyParam.Width, width, false);
-            float height = SliderRow("纵向高度", d.GetParam(BellyParam.Height), 0.02f, 0.30f);
+            float height = SliderRow(T("纵向高度"), d.GetParam(BellyParam.Height), 0.02f, 0.30f);
             d.SetParam(BellyParam.Height, height, false);
 
             // 参数没被滑条改动时 SetParam 内部会因值相同而跳过，不产生多余重算
             GUI.enabled = prevEnabled;
 
             GUILayout.Space(4f);
-            if (_advanced = GUILayout.Toggle(_advanced, "  高级参数"))
+            if (_advanced = GUILayout.Toggle(_advanced, T("  高级参数")))
             {
                 if (!timelineDriving)
                     GUI.enabled = prevEnabled;
-                float offsetY = SliderRow("锚点高度", d.GetParam(BellyParam.OffsetY), -0.10f, 0.25f);
+                float offsetY = SliderRow(T("锚点高度"), d.GetParam(BellyParam.OffsetY), -0.10f, 0.25f);
                 d.SetParam(BellyParam.OffsetY, offsetY, false);
-                float sag = SliderRow("下坠程度", d.GetParam(BellyParam.Sag), 0f, 1f, false);
+                float sag = SliderRow(T("下坠程度"), d.GetParam(BellyParam.Sag), 0f, 1f, false);
                 d.SetParam(BellyParam.Sag, sag, false);
-                float dir = SliderRow("方向角 °", d.GetParam(BellyParam.Dir), -45f, 45f, false);
+                float dir = SliderRow(T("方向角 °"), d.GetParam(BellyParam.Dir), -45f, 45f, false);
                 d.SetParam(BellyParam.Dir, dir, false);
                 GUI.enabled = prevEnabled;
 
-                bool suppress = GUILayout.Toggle(BellyDeformPlugin.Instance.SuppressPregnancyPlus.Value, "  启用时抑制 Pregnant+（关闭后恢复）");
+                bool suppress = GUILayout.Toggle(BellyDeformPlugin.Instance.SuppressPregnancyPlus.Value, T("  启用时抑制 Pregnant+（关闭后恢复）"));
                 if (suppress != BellyDeformPlugin.Instance.SuppressPregnancyPlus.Value)
                     BellyDeformPlugin.Instance.SuppressPregnancyPlus.Value = suppress;
-                GUILayout.Label("抑制关键字（逗号分隔）", SmallLabel());
+                GUILayout.Label(T("抑制关键字（逗号分隔）"), SmallLabel());
                 string patterns = GUILayout.TextField(BellyDeformPlugin.Instance.SuppressPatterns.Value);
                 if (patterns != BellyDeformPlugin.Instance.SuppressPatterns.Value)
                     BellyDeformPlugin.Instance.SuppressPatterns.Value = patterns;
             }
 
             GUILayout.Space(4f);
-            GUILayout.Label("预设", SectionLabel());
+            GUILayout.Label(T("预设"), SectionLabel());
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("微凸"))
+            if (GUILayout.Button(T("微凸")))
                 ApplyPreset(d, 0.02f, 0.06f, 0.10f, 0.20f);
-            if (GUILayout.Button("中等"))
+            if (GUILayout.Button(T("中等")))
                 ApplyPreset(d, 0.035f, 0.07f, 0.12f, 0.25f);
-            if (GUILayout.Button("明显"))
+            if (GUILayout.Button(T("明显")))
                 ApplyPreset(d, 0.055f, 0.08f, 0.15f, 0.30f);
-            if (GUILayout.Button("复位"))
+            if (GUILayout.Button(T("复位")))
             {
                 BellySettings s = BellySettings.Default();
                 d.ApplySettings(s);
@@ -230,8 +233,8 @@ namespace BellyDeform
 
             GUILayout.Space(4f);
             string status = timelineDriving ? "状态：Timeline 驱动中" : (d.DeformActive ? "状态：手动模式" : "状态：未启用");
-            GUILayout.Label(status + $"　|　作用网格 {d.MeshCount} 件", SmallLabel());
-            GUILayout.Label("Timeline 用法：选中角色后添加 Belly 轨道（Amount 等六条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。", SmallLabel());
+            GUILayout.Label(T(status + $"　|　作用网格 {d.MeshCount} 件"), SmallLabel());
+            GUILayout.Label(T("Timeline 用法：选中角色后添加 Belly 轨道（Amount 等六条），\n即可在时间轴上 K 关键帧驱动本面板全部参数。"), SmallLabel());
         }
 
         private static void ApplyPreset(BellyDeformer d, float amount, float width, float height, float sag)
