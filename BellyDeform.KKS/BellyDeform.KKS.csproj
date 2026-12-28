@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net46</TargetFramework>
+		<RootNamespace>BellyDeform</RootNamespace>
+		<AssemblyName>KKS_BellyDeform</AssemblyName>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="IllusionModdingAPI.KKSAPI" Version="1.43.0" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Timeline.KKS\Timeline.KKS.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<Reference Include="System.Xml" />
+	</ItemGroup>
+</Project>
