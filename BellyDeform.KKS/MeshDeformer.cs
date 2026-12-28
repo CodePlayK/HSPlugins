@@ -18,12 +18,29 @@ namespace BellyDeform
     /// </summary>
     internal sealed class MeshDeformer
     {
-        // KKS 女体骨骼为小写 j 命名（实测 oo_base.unity3d）：cf_j_hips → cf_j_waist01 →
-        // cf_j_waist02 → cf_j_spine01 → spine02 → spine03 → cf_j_neck → cf_j_head。
-        // 配布卡 / ABMX / UncensorSelector 不改骨架名，兼容所有官方骨架的角色卡。
-        private static readonly string[] AnchorBones = { "cf_j_spine01", "cf_j_waist02", "cf_j_waist01" };
-        private static readonly string[] UpBones = { "cf_j_neck", "cf_j_head" };
-        private static readonly string[] FrontBones = { "cf_j_kokan", "cf_j_ana" };
+        // KKS 女体 body/衣物 SMR 实际绑的是 cf_s_* 蒙皮骨（实测 oo_base.unity3d o_body_a 的
+        // 100 根 bones）：cf_s_waist01/02 → cf_s_spine01/02/03 → cf_s_neck，另有 cf_j_kokan/ana。
+        // cf_j_* 解剖骨不在 body SMR 的 bones 列表里，只能作后备。
+        // 少量小配件只挂部分骨，用 AnchorDelta 归一回到 cf_s_spine01 高度。
+        private static readonly string[] AnchorBones = { "cf_s_spine01", "cf_s_spine02", "cf_s_waist01", "cf_s_waist02", "cf_j_spine01", "cf_j_waist01", "cf_j_waist02" };
+        private static readonly string[] UpBones = { "cf_s_neck", "cf_s_spine03", "cf_s_spine02", "cf_j_neck", "cf_j_head" };
+        private static readonly string[] FrontBones = { "cf_j_kokan", "cf_j_ana", "cf_d_kokan" };
+
+        /// <summary>锚点骨相对 cf_s_spine01 的竖直偏移（米，来自 oo_base 实测 bind 位置）。</summary>
+        private static float AnchorDelta(string boneName)
+        {
+            switch (boneName)
+            {
+                case "cf_s_spine02": return 0.09f;
+                case "cf_s_spine03": return 0.18f;
+                case "cf_s_neck": return 0.30f;
+                case "cf_s_waist01": return -0.01f;
+                case "cf_s_waist02": return -0.145f;
+                case "cf_j_waist01": return -0.01f;
+                case "cf_j_waist02": return -0.145f;
+                default: return 0f;
+            }
+        }
 
         // 热区筛选的宽松边界（米），需覆盖各参数的最大取值范围
         private const float HotSide = 0.28f;
@@ -86,48 +103,82 @@ namespace BellyDeform
         /// <summary>
         /// 从 renderer 构建位移器。找不到基准骨骼、或腹部区域顶点数不足以成形时返回 null。
         /// </summary>
-        public static MeshDeformer TryCreate(GameObject owner, SkinnedMeshRenderer renderer)
+        public static MeshDeformer TryCreate(GameObject owner, SkinnedMeshRenderer renderer, out string failReason)
         {
+            failReason = null;
             if (owner == null || renderer == null)
+            {
+                failReason = "owner/renderer 为空";
                 return null;
+            }
             Mesh src = renderer.sharedMesh;
             if (src == null || src.vertexCount == 0)
+            {
+                failReason = "mesh 为空";
                 return null;
+            }
 
             Transform[] bones = renderer.bones;
             Matrix4x4[] bindposes = src.bindposes;
             if (bones == null || bindposes == null || bones.Length != bindposes.Length)
+            {
+                failReason = $"bones({(bones == null ? 0 : bones.Length)})/bindposes({(bindposes == null ? 0 : bindposes.Length)}) 数量不一致";
                 return null;
+            }
 
-            int iKosi = FindBone(bones, AnchorBones);
+            string anchorName;
+            int iKosi = FindBone(bones, AnchorBones, out anchorName);
             if (iKosi < 0)
+            {
+                failReason = "未找到锚点骨 cf_s_spine01/02/waist01/02";
                 return null;
-            int iUp = FindBone(bones, UpBones);
-            int iFront = FindBone(bones, FrontBones);
-            if (iUp < 0 || iFront < 0)
+            }
+            int iUp = FindBone(bones, UpBones, out _);
+            int iFront = FindBone(bones, FrontBones, out _);
+            if (iUp < 0)
+            {
+                failReason = "未找到 up 参考骨 cf_s_neck/spine03/spine02";
                 return null;
+            }
 
             // bindpose 逆矩阵的零点变换 = 该骨骼 bind 位置在 mesh 空间中的坐标
             Vector3 kosi = bindposes[iKosi].inverse.MultiplyPoint3x4(Vector3.zero);
             Vector3 upPos = bindposes[iUp].inverse.MultiplyPoint3x4(Vector3.zero);
-            Vector3 frontPos = bindposes[iFront].inverse.MultiplyPoint3x4(Vector3.zero);
 
             Vector3 up = (upPos - kosi);
             if (up.sqrMagnitude < 1e-8f)
+            {
+                failReason = "up 向量为零";
                 return null;
+            }
             up.Normalize();
 
-            // 从前后参考骨差向量中剔除竖直分量，得到 mesh 空间的“正面”方向
-            Vector3 front = frontPos - kosi;
-            front -= up * Vector3.Dot(front, up);
-            if (front.sqrMagnitude < 1e-8f)
-                return null;
-            Vector3 fwd = front.normalized;
-            Vector3 right = Vector3.Cross(up, fwd).normalized;
-            // 正交化 fwd
-            fwd = Vector3.Cross(right, up).normalized;
+            // 把锚点归一化到 cf_s_spine01 高度（部分配件只挂 spine02/waist 等部分骨）
+            Vector3 anchor = kosi + up * (BellyField.AnchorHeight - AnchorDelta(anchorName));
 
-            Vector3 anchor = kosi + up * BellyField.AnchorHeight;
+            // 从前后参考骨差向量中剔除竖直分量，得到 mesh 空间的“正面”方向；
+            // 少数小配件不含 kokan 骨，退而用 mesh 空间 +Z（KKS 角色前向）投影
+            Vector3 fwd;
+            if (iFront >= 0)
+            {
+                Vector3 frontPos = bindposes[iFront].inverse.MultiplyPoint3x4(Vector3.zero);
+                fwd = frontPos - kosi;
+                fwd -= up * Vector3.Dot(fwd, up);
+                if (fwd.sqrMagnitude < 1e-8f)
+                    fwd = Vector3.forward - up * Vector3.Dot(Vector3.forward, up);
+            }
+            else
+            {
+                fwd = Vector3.forward - up * Vector3.Dot(Vector3.forward, up);
+            }
+            if (fwd.sqrMagnitude < 1e-8f)
+            {
+                failReason = "front 向量为零";
+                return null;
+            }
+            Vector3 fwdNorm = fwd.normalized;
+            Vector3 right = Vector3.Cross(up, fwdNorm).normalized;
+            fwd = Vector3.Cross(right, up).normalized;
 
             Vector3[] verts = src.vertices;
             bool[] hot = new bool[verts.Length];
@@ -149,7 +200,10 @@ namespace BellyDeform
                 hotCount++;
             }
             if (hotCount < MinHotVerts)
+            {
+                failReason = $"热区顶点不足({hotCount})";
                 return null;
+            }
 
             // 收集受影响三角形：含任一热区顶点的三角形整体参与法线重建
             int[] tris = src.triangles;
@@ -190,14 +244,18 @@ namespace BellyDeform
                 hotIdx, triList.ToArray(), normalList.ToArray(), anchor, up, fwd, right);
         }
 
-        private static int FindBone(Transform[] bones, string[] candidates)
+        private static int FindBone(Transform[] bones, string[] candidates, out string matchedName)
         {
+            matchedName = null;
             for (int c = 0; c < candidates.Length; c++)
             {
                 for (int i = 0; i < bones.Length; i++)
                 {
                     if (bones[i] != null && bones[i].name == candidates[c])
+                    {
+                        matchedName = candidates[c];
                         return i;
+                    }
                 }
             }
             return -1;

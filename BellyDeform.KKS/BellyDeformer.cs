@@ -328,9 +328,12 @@ namespace BellyDeform
                 SkinnedMeshRenderer[] renderers = go.GetComponentsInChildren<SkinnedMeshRenderer>(true);
                 for (int i = 0; i < renderers.Length; i++)
                 {
-                    MeshDeformer d = MeshDeformer.TryCreate(go, renderers[i]);
+                    string reason;
+                    MeshDeformer d = MeshDeformer.TryCreate(go, renderers[i], out reason);
                     if (d != null)
                         _deformers.Add(d);
+                    else if (go == Cha.objBody)
+                        BellyDeformPlugin.Log.LogWarning($"[Belly] body 网格 {renderers[i].name} 未注册：{reason}");
                 }
             }
             catch (Exception e)

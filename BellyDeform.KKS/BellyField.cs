@@ -81,8 +81,8 @@ namespace BellyDeform
     /// </summary>
     internal static class BellyField
     {
-        /// <summary>锚点在 cf_j_spine01 上方的高度（锚点约在肚脐略上方，可用 OffsetY 微调）。</summary>
-        internal const float AnchorHeight = 0.05f;
+        /// <summary>锚点在 cf_s_spine01 之上额外抬升的高度（实测 spine01 就在肚脐高度，0 即可，可调 OffsetY）。</summary>
+        internal const float AnchorHeight = 0f;
 
         /// <summary>边缘锐度指数：>1 更接近圆柱硬边，&lt;1 更圆润。</summary>
         private const float Exponent = 1.4f;
