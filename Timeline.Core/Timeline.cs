@@ -2123,9 +2123,7 @@ namespace Timeline
         {
             Dictionary<string, TagLoopRegion> regions = BuildTagLoopRegions();
             int index = 0;
-            float gridWidth = _baseGridWidth * _zoomLevel;
-            if (_grid != null)
-                gridWidth = _grid.rect.width;
+            float gridWidth = _baseGridWidth * _zoomLevel * _duration / 10f;
 
             foreach (KeyValuePair<string, TagLoopRegion> pair in regions)
             {
