@@ -536,11 +536,19 @@ namespace Timeline
             return time >= start - BakeTimeEpsilon && time <= end + BakeTimeEpsilon;
         }
 
-        /// <summary>统计某组在 [start,end] 内的烘焙帧数量。</summary>
+        // 循环源区间 [from, to] 内的关键帧是循环内容本身, 烘焙不得覆盖, 清除烘焙也不得删除
+        private static bool IsInLoopSourceRange(TagLoopRegion region, float time)
+        {
+            return region != null && region.valid && time >= region.from - BakeTimeEpsilon && time <= region.to + BakeTimeEpsilon;
+        }
+
+        /// <summary>统计某组在 [start,end] 内的烘焙帧数量 (循环源区间内的帧不计)。</summary>
         internal int CountBakedKeyframes(string tag, float start, float end)
         {
             if (string.IsNullOrEmpty(tag))
                 return 0;
+            TagLoopRegion region;
+            BuildTagLoopRegions().TryGetValue(tag, out region);
             int count = 0;
             foreach (Interpolable interp in _interpolables.Values)
             {
@@ -548,6 +556,8 @@ namespace Timeline
                     continue;
                 foreach (KeyValuePair<float, Keyframe> kv in interp.keyframes)
                 {
+                    if (IsInLoopSourceRange(region, kv.Key))
+                        continue;
                     if (IsBakedInWindow(kv.Value, tag, start, end, kv.Key))
                         count++;
                 }
@@ -555,11 +565,13 @@ namespace Timeline
             return count;
         }
 
-        /// <summary>删除某组在 [start,end] 内的烘焙帧 (baked==true 且 bakedTag==tag)。返回删除数量。</summary>
+        /// <summary>删除某组在 [start,end] 内的烘焙帧 (baked==true 且 bakedTag==tag; 循环源区间内的帧不删)。返回删除数量。</summary>
         internal int DeleteBakedKeyframes(string tag, float start, float end)
         {
             if (string.IsNullOrEmpty(tag))
                 return 0;
+            TagLoopRegion region;
+            BuildTagLoopRegions().TryGetValue(tag, out region);
             var doomed = new List<KeyValuePair<Interpolable, float>>();
             foreach (Interpolable interp in _interpolables.Values.ToList())
             {
@@ -567,6 +579,8 @@ namespace Timeline
                     continue;
                 foreach (KeyValuePair<float, Keyframe> kv in interp.keyframes)
                 {
+                    if (IsInLoopSourceRange(region, kv.Key))
+                        continue;
                     if (IsBakedInWindow(kv.Value, tag, start, end, kv.Key))
                         doomed.Add(new KeyValuePair<Interpolable, float>(interp, kv.Key));
                 }
@@ -630,6 +644,8 @@ namespace Timeline
                 float f = markers.First(m => m.kind == "from").time;
                 float t = markers.First(m => m.kind == "to").time;
                 if (t <= f) errors.Add("To 时间必须大于 From 时间");
+                else if (markers.Any(m => m.kind == "stat" && m.time >= f - 1e-4f && m.time <= t + 1e-4f))
+                    warnings.Add("激活标记位于循环区间 [From~To] 内: 烘焙会跳过循环区间本身的帧");
             }
             if (sc == 0) errors.Add("缺少 Stat 标记 (从何时进入循环)");
             if (CountGroupMembersAll(g.id) == 0) errors.Add("没有业务轨加入该组");

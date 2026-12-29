@@ -1949,6 +1949,9 @@ namespace Timeline
                                 continue;
                             if (T < stat - BakeTimeEpsilon || T > end + BakeTimeEpsilon)
                                 continue;
+                            // 保护循环源区间 [from,to] 内的原始帧 (例如 Start==To 时的 To 边界帧), 不覆盖也不打烘焙标记
+                            if (T >= region.from - BakeTimeEpsilon && T <= region.to + BakeTimeEpsilon)
+                                continue;
 
                             if (trackPlan == null)
                             {
