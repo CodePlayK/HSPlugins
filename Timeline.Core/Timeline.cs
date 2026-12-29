@@ -978,7 +978,10 @@ namespace Timeline
                 loopButton.onClick.AddListener(ToggleLoopGroupEditor);
                 Text loopLabel = loopGo.GetComponentInChildren<Text>(true);
                 if (loopLabel != null)
+                {
+                    loopLabel.gameObject.name += "(XUAIGNORE)";
                     loopLabel.text = XuaSafe("循环组");
+                }
                 gameObject.AddComponent<LoopGroupEditorUpdater>();
             }
 
@@ -4214,17 +4217,23 @@ namespace Timeline
                 return;
             if (_toastText == null)
             {
-                _toastText = UIUtility.CreateText("Timeline Toast", _timelineWindow, "");
-                _toastText.gameObject.name = "Timeline Toast(XUAIGNORE)";
+                GameObject toastRoot = new GameObject("Timeline Toast Root(XUAIGNORETREE)", typeof(RectTransform));
+                toastRoot.transform.SetParent(_timelineWindow, false);
+                RectTransform toastRootRt = (RectTransform)toastRoot.transform;
+                toastRootRt.anchorMin = new Vector2(0.5f, 1f);
+                toastRootRt.anchorMax = new Vector2(0.5f, 1f);
+                toastRootRt.pivot = new Vector2(0.5f, 1f);
+                toastRootRt.anchoredPosition = new Vector2(0f, -8f);
+                toastRootRt.sizeDelta = new Vector2(560f, 26f);
+                _toastText = UIUtility.CreateText("Timeline Toast", toastRoot.transform, "");
                 _toastText.alignment = TextAnchor.MiddleCenter;
                 _toastText.color = Color.white;
                 _toastText.raycastTarget = false;
                 RectTransform toastRect = _toastText.rectTransform;
-                toastRect.anchorMin = new Vector2(0.5f, 1f);
-                toastRect.anchorMax = new Vector2(0.5f, 1f);
-                toastRect.pivot = new Vector2(0.5f, 1f);
-                toastRect.anchoredPosition = new Vector2(0f, -8f);
-                toastRect.sizeDelta = new Vector2(560f, 26f);
+                toastRect.anchorMin = Vector2.zero;
+                toastRect.anchorMax = Vector2.one;
+                toastRect.offsetMin = Vector2.zero;
+                toastRect.offsetMax = Vector2.zero;
                 UIUtility.AddOutlineToObject(_toastText.transform, Color.black);
             }
             _toastText.text = "\u180E" + message;

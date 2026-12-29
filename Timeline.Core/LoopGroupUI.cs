@@ -90,6 +90,7 @@ namespace Timeline
 
         private static void GrpEdStyleText(Text t, int size, Color c, TextAnchor align = TextAnchor.MiddleLeft)
         {
+            t.text = XuaSafe(t.text);
             t.fontSize = size;
             t.resizeTextForBestFit = false;
             t.color = c;
@@ -139,6 +140,7 @@ namespace Timeline
             Text lbl = b.GetComponentInChildren<Text>(true);
             if (lbl != null)
             {
+                lbl.text = XuaSafe(lbl.text);
                 lbl.color = txt;
                 lbl.fontSize = fontSize;
                 lbl.resizeTextForBestFit = false;
@@ -165,6 +167,7 @@ namespace Timeline
             Text label = t.GetComponentInChildren<Text>(true);
             if (label != null)
             {
+                label.text = XuaSafe(label.text);
                 label.fontSize = 13;
                 label.resizeTextForBestFit = false;
                 label.color = UiTextMain;
@@ -210,6 +213,7 @@ namespace Timeline
                 Text ph = f.placeholder.GetComponent<Text>();
                 if (ph != null)
                 {
+                    ph.text = XuaSafe(ph.text);
                     ph.color = UiTextSub;
                     ph.fontSize = 12;
                 }
@@ -443,7 +447,7 @@ namespace Timeline
 
         private void BuildLoopGroupEditorWindow()
         {
-            GameObject windowGo = new GameObject("Loop Group Window", typeof(RectTransform), typeof(Image));
+            GameObject windowGo = new GameObject("Loop Group Window(XUAIGNORETREE)", typeof(RectTransform), typeof(Image));
             _grpEdWindow = windowGo;
             RectTransform rt = (RectTransform)windowGo.transform;
             rt.SetParent(_ui.transform, false);
@@ -479,7 +483,7 @@ namespace Timeline
             topRt.sizeDelta = new Vector2(0f, 30f);
             topGo.GetComponent<Image>().color = UiBarBg;
 
-            Text title = UIUtility.CreateText("Title", topGo.transform, "循环组  Loop Groups");
+            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("循环组  Loop Groups"));
             GrpEdPlace(title.rectTransform, 12f, 3f, 320f, 24f);
             GrpEdStyleText(title, 15, UiTextMain);
             title.fontStyle = FontStyle.Bold;
@@ -513,12 +517,12 @@ namespace Timeline
             leftRt.sizeDelta = new Vector2(GrpEdLeftW, 0f);
             leftGo.GetComponent<Image>().color = UiPanelBg;
 
-            Text leftTitle = UIUtility.CreateText("LeftTitle", leftGo.transform, "循环组");
+            Text leftTitle = UIUtility.CreateText("LeftTitle", leftGo.transform, XuaSafe("循环组"));
             GrpEdPlace(leftTitle.rectTransform, 10f, 8f, 100f, 18f);
             GrpEdStyleText(leftTitle, 12, UiTextSub);
             leftTitle.text = XuaSafe(leftTitle.text);
 
-            Button newBtn = UIUtility.CreateButton("NewGroup", leftGo.transform, "＋ 新建");
+            Button newBtn = UIUtility.CreateButton("NewGroup", leftGo.transform, XuaSafe("＋ 新建"));
             GrpEdPlaceTopRight((RectTransform)newBtn.transform, 6f, 5f, 72f, 24f);
             GrpEdStyleButton(newBtn, GrpEdBtnKind.Primary, 12);
             newBtn.onClick.AddListener(() =>
@@ -531,7 +535,7 @@ namespace Timeline
             var groupScroll = GrpEdMakeScroll(leftGo.transform, "GroupScroll", 4f, 36f, GrpEdLeftW - 8f, GrpEdBodyH - 40f);
             _grpEdGroupContent = groupScroll.content;
 
-            _grpEdGroupEmpty = UIUtility.CreateText("Empty", _grpEdGroupContent, "还没有循环组\n点右上「＋ 新建」创建");
+            _grpEdGroupEmpty = UIUtility.CreateText("Empty", _grpEdGroupContent, XuaSafe("还没有循环组\n点右上「＋ 新建」创建"));
             GrpEdStyleText(_grpEdGroupEmpty, 12, UiTextSub, TextAnchor.MiddleCenter);
             LayoutElement emptyLe = _grpEdGroupEmpty.gameObject.AddComponent<LayoutElement>();
             emptyLe.minHeight = 56f;
@@ -553,32 +557,32 @@ namespace Timeline
             GrpEdPlace(_grpEdSwatch.rectTransform, 2f, 6f, 22f, 22f);
             GrpEdAddBorder(_grpEdSwatch.gameObject, UiControlBorder);
 
-            _grpEdNameBtn = UIUtility.CreateButton("Name", rightGo.transform, "(未选择)");
+            _grpEdNameBtn = UIUtility.CreateButton("Name", rightGo.transform, XuaSafe("(未选择)"));
             GrpEdPlace((RectTransform)_grpEdNameBtn.transform, 30f, 2f, 190f, 28f);
             GrpEdStyleButton(_grpEdNameBtn, GrpEdBtnKind.Normal, 14);
             _grpEdNameText = _grpEdNameBtn.GetComponentInChildren<Text>();
 
-            _grpEdDeleteBtn = UIUtility.CreateButton("Delete", rightGo.transform, "删除");
+            _grpEdDeleteBtn = UIUtility.CreateButton("Delete", rightGo.transform, XuaSafe("删除"));
             GrpEdPlaceTopRight((RectTransform)_grpEdDeleteBtn.transform, 4f, 3f, 50f, 26f);
             GrpEdStyleButton(_grpEdDeleteBtn, GrpEdBtnKind.Danger, 12);
 
-            _grpEdBakeBtn = UIUtility.CreateButton("Bake", rightGo.transform, "烘焙");
+            _grpEdBakeBtn = UIUtility.CreateButton("Bake", rightGo.transform, XuaSafe("烘焙"));
             GrpEdPlaceTopRight((RectTransform)_grpEdBakeBtn.transform, 58f, 3f, 50f, 26f);
             GrpEdStyleButton(_grpEdBakeBtn, GrpEdBtnKind.Normal, 12);
 
-            _grpEdJumpBtn = UIUtility.CreateButton("Jump", rightGo.transform, "跳转");
+            _grpEdJumpBtn = UIUtility.CreateButton("Jump", rightGo.transform, XuaSafe("跳转"));
             GrpEdPlaceTopRight((RectTransform)_grpEdJumpBtn.transform, 112f, 3f, 50f, 26f);
             GrpEdStyleButton(_grpEdJumpBtn, GrpEdBtnKind.Normal, 12);
 
-            _grpEdMembersBtn = UIUtility.CreateButton("Members", rightGo.transform, "成员");
+            _grpEdMembersBtn = UIUtility.CreateButton("Members", rightGo.transform, XuaSafe("成员"));
             GrpEdPlaceTopRight((RectTransform)_grpEdMembersBtn.transform, 166f, 3f, 50f, 26f);
             GrpEdStyleButton(_grpEdMembersBtn, GrpEdBtnKind.Normal, 12);
 
-            _grpEdColorBtn = UIUtility.CreateButton("Color", rightGo.transform, "配色");
+            _grpEdColorBtn = UIUtility.CreateButton("Color", rightGo.transform, XuaSafe("配色"));
             GrpEdPlaceTopRight((RectTransform)_grpEdColorBtn.transform, 220f, 3f, 50f, 26f);
             GrpEdStyleButton(_grpEdColorBtn, GrpEdBtnKind.Normal, 12);
 
-            _grpEdEnableToggle = UIUtility.CreateToggle("Enable", rightGo.transform, "启用");
+            _grpEdEnableToggle = UIUtility.CreateToggle("Enable", rightGo.transform, XuaSafe("启用"));
             GrpEdPlaceTopRight((RectTransform)_grpEdEnableToggle.transform, 278f, 4f, 90f, 24f);
             GrpEdStyleToggle(_grpEdEnableToggle);
 
@@ -606,7 +610,7 @@ namespace Timeline
             GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 172f, 84f, 52f, 24f);
             GrpEdStyleButton(_grpEdMkEnd, GrpEdBtnKind.Normal, 12);
 
-            Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, "按钮 = 在播放头处放置/移动标记");
+            Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("按钮 = 在播放头处放置/移动标记"));
             GrpEdPlace(mkHint.rectTransform, 232f, 84f, rw - 238f, 24f);
             GrpEdStyleText(mkHint, 11, UiTextSub);
             mkHint.text = XuaSafe(mkHint.text);
@@ -615,7 +619,7 @@ namespace Timeline
             float markersH = GrpEdBodyH - 114f - 216f;
             var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 114f, rw - 8f, markersH);
             _grpEdMarkerContent = markerScroll.content;
-            _grpEdMarkerEmpty = UIUtility.CreateText("Empty", _grpEdMarkerContent, "该组暂无标记 — 用上方按钮在播放头处添加");
+            _grpEdMarkerEmpty = UIUtility.CreateText("Empty", _grpEdMarkerContent, XuaSafe("该组暂无标记 — 用上方按钮在播放头处添加"));
             GrpEdStyleText(_grpEdMarkerEmpty, 12, UiTextSub, TextAnchor.MiddleCenter);
             LayoutElement mEmptyLe = _grpEdMarkerEmpty.gameObject.AddComponent<LayoutElement>();
             mEmptyLe.minHeight = 48f;
@@ -633,35 +637,35 @@ namespace Timeline
             membersRt.sizeDelta = new Vector2(0f, 208f);
             membersGo.GetComponent<Image>().color = UiPanelBg;
 
-            _grpEdMembersHeader = UIUtility.CreateText("Header", membersGo.transform, "成员业务轨");
+            _grpEdMembersHeader = UIUtility.CreateText("Header", membersGo.transform, XuaSafe("成员业务轨"));
             GrpEdPlace(_grpEdMembersHeader.rectTransform, 10f, 7f, 300f, 18f);
             GrpEdStyleText(_grpEdMembersHeader, 12, UiTextSub);
 
-            _grpEdMemberBackBtn = UIUtility.CreateButton("Back", membersGo.transform, "✕ 完成");
+            _grpEdMemberBackBtn = UIUtility.CreateButton("Back", membersGo.transform, XuaSafe("✕ 完成"));
             GrpEdPlaceTopRight((RectTransform)_grpEdMemberBackBtn.transform, 6f, 4f, 62f, 24f);
             GrpEdStyleButton(_grpEdMemberBackBtn, GrpEdBtnKind.Normal, 12);
             _grpEdMemberBackBtn.onClick.AddListener(() => { _grpEdAddMode = false; LoopGroupEditorRefresh(); });
 
-            _grpEdMemberAddBtn = UIUtility.CreateButton("Add", membersGo.transform, "＋ 添加成员");
+            _grpEdMemberAddBtn = UIUtility.CreateButton("Add", membersGo.transform, XuaSafe("＋ 添加成员"));
             GrpEdPlaceTopRight((RectTransform)_grpEdMemberAddBtn.transform, 6f, 4f, 90f, 24f);
             GrpEdStyleButton(_grpEdMemberAddBtn, GrpEdBtnKind.Normal, 12);
             _grpEdMemberAddBtn.onClick.AddListener(() => { _grpEdAddMode = true; LoopGroupEditorRefresh(); });
 
-            _grpEdSearchField = UIUtility.CreateInputField("Search", membersGo.transform, "搜索轨道名...");
+            _grpEdSearchField = UIUtility.CreateInputField("Search", membersGo.transform, XuaSafe("搜索轨道名..."));
             GrpEdPlaceTopRight((RectTransform)_grpEdSearchField.transform, 74f, 4f, 160f, 24f);
             GrpEdStyleInput(_grpEdSearchField);
             _grpEdSearchField.onValueChanged.AddListener(s => { _grpEdSearch = s; LoopGroupEditorRefresh(); });
 
             var memberScroll = GrpEdMakeScroll(membersGo.transform, "MemberScroll", 4f, 32f, rw - 8f, 172f);
             _grpEdMemberContent = memberScroll.content;
-            _grpEdMemberEmpty = UIUtility.CreateText("Empty", _grpEdMemberContent, "无成员");
+            _grpEdMemberEmpty = UIUtility.CreateText("Empty", _grpEdMemberContent, XuaSafe("无成员"));
             GrpEdStyleText(_grpEdMemberEmpty, 12, UiTextSub, TextAnchor.MiddleCenter);
             LayoutElement memEmptyLe = _grpEdMemberEmpty.gameObject.AddComponent<LayoutElement>();
             memEmptyLe.minHeight = 40f;
             memEmptyLe.preferredHeight = 40f;
 
             // Shared rename field (hidden until used)
-            _grpEdRenameField = UIUtility.CreateInputField("Rename", rightGo.transform, "组名");
+            _grpEdRenameField = UIUtility.CreateInputField("Rename", rightGo.transform, XuaSafe("组名"));
             GrpEdPlace((RectTransform)_grpEdRenameField.transform, 30f, 2f, 190f, 28f);
             GrpEdStyleInput(_grpEdRenameField);
             _grpEdRenameField.gameObject.SetActive(false);
@@ -1157,7 +1161,7 @@ namespace Timeline
         {
             if (_kfPickerWindow != null)
                 return;
-            GameObject windowGo = new GameObject("Loop Group Picker", typeof(RectTransform), typeof(Image));
+            GameObject windowGo = new GameObject("Loop Group Picker(XUAIGNORETREE)", typeof(RectTransform), typeof(Image));
             _kfPickerWindow = windowGo;
             RectTransform rt = (RectTransform)windowGo.transform;
             rt.SetParent(_ui.transform, false);
@@ -1181,7 +1185,7 @@ namespace Timeline
             topRt.sizeDelta = new Vector2(0f, 30f);
             topGo.GetComponent<Image>().color = UiBarBg;
 
-            Text title = UIUtility.CreateText("Title", topGo.transform, "标记分组  Loop Groups");
+            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("标记分组  Loop Groups"));
             GrpEdPlace(title.rectTransform, 10f, 3f, 220f, 24f);
             GrpEdStyleText(title, 14, UiTextMain);
             title.fontStyle = FontStyle.Bold;
@@ -1209,12 +1213,12 @@ namespace Timeline
             GrpEdStyleText(_kfPickerBlockText, 12, UiTextSub);
 
             // buttons
-            _kfPickerApply = UIUtility.CreateButton("Apply", rt, "应用组");
+            _kfPickerApply = UIUtility.CreateButton("Apply", rt, XuaSafe("应用组"));
             GrpEdPlace((RectTransform)_kfPickerApply.transform, 10f, 332f, 208f, 30f);
             GrpEdStyleButton(_kfPickerApply, GrpEdBtnKind.Primary, 14);
             _kfPickerApply.onClick.AddListener(ApplyKeyframeGroups);
 
-            _kfPickerClear = UIUtility.CreateButton("Clear", rt, "清空");
+            _kfPickerClear = UIUtility.CreateButton("Clear", rt, XuaSafe("清空"));
             GrpEdPlace((RectTransform)_kfPickerClear.transform, 226f, 332f, 100f, 30f);
             GrpEdStyleButton(_kfPickerClear, GrpEdBtnKind.Normal, 13);
             _kfPickerClear.onClick.AddListener(ClearKeyframeGroupSelection);
