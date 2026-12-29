@@ -314,6 +314,7 @@ namespace Timeline
             public Image bg;
             public Outline outline;
             public Color normalColor = new Color(0f, 0f, 0f, 0f);
+            public Color normalBorder = new Color(0f, 0f, 0f, 0f);
             private bool _hovered;
 
             public void SetNormal(Color c)
@@ -328,10 +329,31 @@ namespace Timeline
             private void Apply()
             {
                 if (outline != null)
-                    outline.effectColor = _hovered ? UiAccent : Color.clear;
+                    outline.effectColor = _hovered ? UiAccent : normalBorder;
                 if (bg != null)
                     bg.color = _hovered ? Color.Lerp(normalColor, UiAccent, normalColor.a > 0.01f ? 0.18f : 0.12f) : normalColor;
             }
+        }
+
+        // hover 高亮: 保留控件自带边框色, 仅悬停时改为强调色
+        private static void GrpEdAddToggleHover(Toggle t)
+        {
+            if (t == null)
+                return;
+            Image bg = t.targetGraphic as Image;
+            if (bg == null)
+                return;
+            Outline o = bg.gameObject.GetComponent<Outline>();
+            if (o == null)
+            {
+                o = bg.gameObject.AddComponent<Outline>();
+                o.effectDistance = new Vector2(1f, -1f);
+            }
+            o.effectColor = UiControlBorder;
+            GrpHoverBorder hb = t.gameObject.AddComponent<GrpHoverBorder>();
+            hb.bg = null;
+            hb.outline = o;
+            hb.normalBorder = UiControlBorder;
         }
 
         private static ScrollRect GrpEdMakeScroll(Transform parent, string name, float x, float y, float w, float h)
@@ -482,7 +504,7 @@ namespace Timeline
         private RectTransform _grpEdMarkerScrollRt;
         private RectTransform _grpEdMembersPanelRt;
         private RectTransform _grpEdMemberScrollRt;
-        private float _grpEdMarkerBottom = 158f;
+        private float _grpEdMarkerBottom = 126f;
 
         private const float GrpEdWinW = 780f;
         private const float GrpEdWinH = 470f;
@@ -639,44 +661,47 @@ namespace Timeline
             GrpEdPlaceTopRight((RectTransform)_grpEdEnableToggle.transform, 278f, 4f, 90f, 24f);
             GrpEdStyleToggle(_grpEdEnableToggle);
 
-            // Info text
+            // Info text (单行不换行, 过长时自动缩字号)
             _grpEdInfoText = UIUtility.CreateText("Info", rightGo.transform, "");
-            GrpEdPlace(_grpEdInfoText.rectTransform, 4f, 34f, rw - 8f, 50f);
-            GrpEdStyleText(_grpEdInfoText, 12, UiTextSub, TextAnchor.UpperLeft);
-            _grpEdInfoText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _grpEdInfoText.lineSpacing = 1.1f;
+            GrpEdPlace(_grpEdInfoText.rectTransform, 4f, 34f, rw - 8f, 18f);
+            GrpEdStyleText(_grpEdInfoText, 12, UiTextSub, TextAnchor.MiddleLeft);
+            _grpEdInfoText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _grpEdInfoText.verticalOverflow = VerticalWrapMode.Overflow;
+            _grpEdInfoText.resizeTextForBestFit = true;
+            _grpEdInfoText.resizeTextMinSize = 8;
+            _grpEdInfoText.resizeTextMaxSize = 12;
 
             // Marker placement row
             _grpEdMkFrom = UIUtility.CreateButton("MkFrom", rightGo.transform, XuaSafe("起点"));
-            GrpEdPlace((RectTransform)_grpEdMkFrom.transform, 4f, 86f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkFrom.transform, 4f, 54f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkFrom, GrpEdBtnKind.Normal, 12);
 
             _grpEdMkTo = UIUtility.CreateButton("MkTo", rightGo.transform, XuaSafe("终点"));
-            GrpEdPlace((RectTransform)_grpEdMkTo.transform, 58f, 86f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkTo.transform, 58f, 54f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkTo, GrpEdBtnKind.Normal, 12);
 
             _grpEdMkStat = UIUtility.CreateButton("MkStat", rightGo.transform, XuaSafe("激活"));
-            GrpEdPlace((RectTransform)_grpEdMkStat.transform, 112f, 86f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkStat.transform, 112f, 54f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkStat, GrpEdBtnKind.Normal, 12);
 
             _grpEdMkEnd = UIUtility.CreateButton("MkEnd", rightGo.transform, XuaSafe("结束"));
-            GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 166f, 86f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 166f, 54f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkEnd, GrpEdBtnKind.Normal, 12);
 
             Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("在播放头处放置/移动标记 (对应 From/To/Stat/End 轨)"));
-            GrpEdPlace(mkHint.rectTransform, 226f, 86f, rw - 230f, 24f);
+            GrpEdPlace(mkHint.rectTransform, 226f, 54f, rw - 230f, 24f);
             GrpEdStyleText(mkHint, 11, UiTextSub);
             mkHint.text = XuaSafe(mkHint.text);
 
             // Markers list
-            var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 114f, rw - 8f, 52f);
+            var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 82f, rw - 8f, 52f);
             _grpEdMarkerScrollRt = (RectTransform)markerScroll.transform;
             _grpEdMarkerContent = markerScroll.content;
             _grpEdMarkerEmpty = UIUtility.CreateText("Empty", _grpEdMarkerContent, XuaSafe("该组暂无标记 — 用上方按钮在播放头处添加"));
             GrpEdStyleText(_grpEdMarkerEmpty, 12, UiTextSub, TextAnchor.MiddleCenter);
             LayoutElement mEmptyLe = _grpEdMarkerEmpty.gameObject.AddComponent<LayoutElement>();
-            mEmptyLe.minHeight = 48f;
-            mEmptyLe.preferredHeight = 48f;
+            mEmptyLe.minHeight = 40f;
+            mEmptyLe.preferredHeight = 40f;
             _grpEdMarkerEmpty.text = XuaSafe(_grpEdMarkerEmpty.text);
 
             // Members section
@@ -923,7 +948,7 @@ namespace Timeline
 
             r.del = UIUtility.CreateButton("Del", rowRt, XuaSafe("删除"));
             GrpEdPlaceRowRight((RectTransform)r.del.transform, 4f, 46f, 22f);
-            GrpEdStyleButton(r.del, GrpEdBtnKind.Normal, 12);
+            GrpEdStyleButton(r.del, GrpEdBtnKind.Danger, 12);
 
             r.select = UIUtility.CreateButton("Select", rowRt, XuaSafe("选中"));
             GrpEdPlaceRowRight((RectTransform)r.select.transform, 54f, 46f, 22f);
@@ -970,7 +995,7 @@ namespace Timeline
 
             r.removeBtn = UIUtility.CreateButton("Remove", rowRt, XuaSafe("移除"));
             GrpEdPlaceRowRight((RectTransform)r.removeBtn.transform, 4f, 50f, 22f);
-            GrpEdStyleButton(r.removeBtn, GrpEdBtnKind.Normal, 12);
+            GrpEdStyleButton(r.removeBtn, GrpEdBtnKind.Danger, 12);
             return r;
         }
 
@@ -995,8 +1020,8 @@ namespace Timeline
             if (_grpEdMarkerScrollRt != null)
             {
                 float mh = Mathf.Clamp(markers.Count * 30f + 8f, 44f, 120f);
-                _grpEdMarkerBottom = 114f + mh;
-                GrpEdPlace(_grpEdMarkerScrollRt, 4f, 114f, GrpEdRightW - 8f, mh);
+                _grpEdMarkerBottom = 82f + mh;
+                GrpEdPlace(_grpEdMarkerScrollRt, 4f, 82f, GrpEdRightW - 8f, mh);
             }
             List<string> errs = new List<string>();
             List<string> warns = new List<string>();
@@ -1023,23 +1048,23 @@ namespace Timeline
                 _grpEdSuppressEnableEvent = false;
                 GrpEdUpdateToggleVisual(_grpEdEnableToggle);
 
-                var lines = new List<string>();
+                var parts = new List<string>();
                 if (errs.Count > 0)
                 {
                     foreach (string e in errs)
-                        lines.Add("✕ " + e);
+                        parts.Add("✕ " + e);
                     _grpEdInfoText.color = UiErrorText;
                 }
                 else
                 {
                     float f = markers.First(m => m.kind == "from").time;
                     float t = markers.First(m => m.kind == "to").time;
-                    lines.Add("✓ 区间 " + f.ToString("0.###") + " ~ " + t.ToString("0.###") + "s  |  成员 " + CountGroupMembersAll(g.id) + " 轨  |  激活 " + markers.Count(m => m.kind == "stat") + " / 结束 " + markers.Count(m => m.kind == "end"));
+                    parts.Add("✓ 区间 " + f.ToString("0.###") + " ~ " + t.ToString("0.###") + "s | 成员 " + CountGroupMembersAll(g.id) + " 轨 | 激活 " + markers.Count(m => m.kind == "stat") + " / 结束 " + markers.Count(m => m.kind == "end"));
                     _grpEdInfoText.color = UiTextSub;
                 }
                 foreach (string w in warns)
-                    lines.Add("· " + w);
-                _grpEdInfoText.text = XuaSafe(string.Join("\n", lines.ToArray()));
+                    parts.Add("! " + w);
+                _grpEdInfoText.text = XuaSafe(string.Join(" · ", parts.ToArray()));
             }
 
             // markers
@@ -1067,7 +1092,16 @@ namespace Timeline
                     r.select.onClick.RemoveAllListeners();
                     r.select.onClick.AddListener(() => SelectKeyframes(new KeyValuePair<float, Keyframe>(m.time, m.kf)));
                     r.del.onClick.RemoveAllListeners();
-                    r.del.onClick.AddListener(() => { DeleteLoopMarker(m); LoopGroupEditorRefresh(); });
+                    r.del.onClick.AddListener(() =>
+                    {
+                        UIUtility.DisplayConfirmationDialog(result =>
+                        {
+                            if (result == false)
+                                return;
+                            DeleteLoopMarker(m);
+                            LoopGroupEditorRefresh();
+                        }, "删除「" + MarkerKindLabel(m.kind) + "」标记 @ " + m.time.ToString("0.###") + "s ?");
+                    });
                     i++;
                 }
             }
@@ -1154,7 +1188,16 @@ namespace Timeline
 
                 r.removeBtn.gameObject.SetActive(!addMode);
                 r.removeBtn.onClick.RemoveAllListeners();
-                r.removeBtn.onClick.AddListener(() => { SetTrackGroup(interpCopy, gCopy, false); LoopGroupEditorRefresh(); });
+                r.removeBtn.onClick.AddListener(() =>
+                {
+                    UIUtility.DisplayConfirmationDialog(result =>
+                    {
+                        if (result == false)
+                            return;
+                        SetTrackGroup(interpCopy, gCopy, false);
+                        LoopGroupEditorRefresh();
+                    }, "将轨道「" + (string.IsNullOrEmpty(interpCopy.alias) ? interpCopy.name : interpCopy.alias) + "」从循环组「" + gCopy.name + "」移出 ?");
+                });
                 i++;
             }
             for (; i < _grpEdMemberRows.Count; i++)
@@ -1197,6 +1240,7 @@ namespace Timeline
                 if (_self == null)
                     return;
                 _self.TickKfPickerVisibility();
+                _self.TickWindowOutsideClicks();
                 if ((Time.frameCount % 12) != 0)
                     return;
                 if (_self._grpEdWindow == null || _self._grpEdWindow.activeInHierarchy == false)
@@ -1233,6 +1277,8 @@ namespace Timeline
         private string _pendingKfSeedKey;
         private bool _kfGroupsApplyBlocked;
         private string _kfGroupsBlockMsg;
+        private int _kfPickerOpenFrame = -1;
+        private int _kfWindowOpenFrame = -1;
 
         private void EnsureKfPickerWindow()
         {
@@ -1348,8 +1394,38 @@ namespace Timeline
             }
             EnsureKfPickerWindow();
             if (_kfPickerWindow.activeSelf == false)
+            {
                 _kfPickerWindow.SetActive(true);
+                _kfPickerOpenFrame = Time.frameCount;
+            }
             RefreshKfPicker();
+        }
+
+        private static bool GrpEdPointerInWindow(RectTransform rt)
+        {
+            if (rt == null)
+                return false;
+            Canvas canvas = rt.GetComponentInParent<Canvas>();
+            Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            return RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, cam);
+        }
+
+        // 点击窗口外部即关闭「标记分组」弹窗与 Timeline 原生帧弹窗(Keyframe Window)
+        private void TickWindowOutsideClicks()
+        {
+            bool down = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1);
+            if (down == false)
+                return;
+            bool inPicker = _kfPickerWindow != null && _kfPickerWindow.activeInHierarchy && GrpEdPointerInWindow(_kfPickerRt);
+            if (inPicker == false && _kfPickerWindow != null && _kfPickerWindow.activeInHierarchy && Time.frameCount > _kfPickerOpenFrame)
+                _kfPickerWindow.SetActive(false);
+            if (_keyframeWindow != null && _keyframeWindow.activeInHierarchy && Time.frameCount > _kfWindowOpenFrame)
+            {
+                if (inPicker)
+                    return;
+                if (GrpEdPointerInWindow((RectTransform)_keyframeWindow.transform) == false)
+                    CloseKeyframeWindow();
+            }
         }
 
         private void RefreshKfPicker()
@@ -1415,6 +1491,7 @@ namespace Timeline
                 le.preferredHeight = 28f;
                 le.flexibleWidth = 1f;
                 GrpEdStyleToggle(t);
+                GrpEdAddToggleHover(t);
                 _kfPickerToggles.Add(t);
             }
 

@@ -4525,7 +4525,11 @@ namespace Timeline
         #region Keyframe Window
         private void OpenKeyframeWindow()
         {
-            _keyframeWindow.gameObject.SetActive(true);
+            if (_keyframeWindow.activeSelf == false)
+            {
+                _keyframeWindow.gameObject.SetActive(true);
+                _kfWindowOpenFrame = Time.frameCount;
+            }
         }
 
         private void CloseKeyframeWindow()
