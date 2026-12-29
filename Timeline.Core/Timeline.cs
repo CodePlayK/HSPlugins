@@ -1174,25 +1174,30 @@ namespace Timeline
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Hermite").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_hermitePreset));
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Stairs").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_stairsPreset));
 
-            // Curve random jitter button: clone the Stairs preset button in the Presets row
+            // Curve random jitter button: add a 6th slot to the Presets row
+            // (the prefab's preset buttons are icon buttons laid out by anchor fractions: 0-0.2, 0.2-0.4, ...)
             {
                 Transform presetsTf = _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets");
-                Button stairsBtn = presetsTf.Find("Stairs").GetComponent<Button>();
-                GameObject jitterGo = Instantiate(stairsBtn.gameObject, presetsTf);
-                jitterGo.name = "Jitter";
-                RectTransform srt = (RectTransform)stairsBtn.transform;
-                RectTransform jrt = (RectTransform)jitterGo.transform;
-                jrt.anchoredPosition = srt.anchoredPosition + new Vector2(srt.rect.width + 2f, 0f);
-                jrt.SetSiblingIndex(stairsBtn.transform.GetSiblingIndex() + 1);
-                Button jitterBtn = jitterGo.GetComponent<Button>();
-                jitterBtn.onClick = new Button.ButtonClickedEvent();
-                jitterBtn.onClick.AddListener(ToggleCurveJitterPanel);
-                Text jitterLabel = jitterGo.GetComponentInChildren<Text>(true);
-                if (jitterLabel != null)
+                int existing = presetsTf.childCount;
+                float slot = 1f / (existing + 1);
+                for (int pi = 0; pi < existing; pi++)
                 {
-                    jitterLabel.gameObject.name += "(XUAIGNORE)";
-                    jitterLabel.text = XuaSafe("抖动");
+                    RectTransform crt = presetsTf.GetChild(pi) as RectTransform;
+                    if (crt == null)
+                        continue;
+                    crt.anchorMin = new Vector2(pi * slot, 0f);
+                    crt.anchorMax = new Vector2((pi + 1) * slot, 1f);
+                    crt.offsetMin = Vector2.zero;
+                    crt.offsetMax = Vector2.zero;
                 }
+                Button jitterBtn = UIUtility.CreateButton("Jitter", presetsTf, XuaSafe("抖动"));
+                RectTransform jrt = (RectTransform)jitterBtn.transform;
+                jrt.anchorMin = new Vector2(existing * slot, 0f);
+                jrt.anchorMax = new Vector2(1f, 1f);
+                jrt.offsetMin = new Vector2(2f, 0f);
+                jrt.offsetMax = new Vector2(-2f, 0f);
+                GrpEdStyleButton(jitterBtn, GrpEdBtnKind.Normal, 11);
+                jitterBtn.onClick.AddListener(ToggleCurveJitterPanel);
             }
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Copy").GetComponent<Button>().onClick.AddListener(CopyKeyframeCurve);
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Paste").GetComponent<Button>().onClick.AddListener(PasteKeyframeCurve);
