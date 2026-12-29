@@ -968,13 +968,46 @@ namespace Timeline
                 Transform buttonsRowTf = _ui.transform.Find("Timeline Window/Buttons");
                 Button helpButton = _ui.transform.Find("Timeline Window/Buttons/Help").GetComponent<Button>();
                 Button loopGroupsButton = UIUtility.CreateButton("Loop Groups", buttonsRowTf, "Loop 组");
-                Text loopGroupsLabel = loopGroupsButton.GetComponentInChildren<Text>(true);
-                if (loopGroupsLabel != null && loopGroupsLabel.gameObject.name.Contains("XUAIGNORE") == false)
-                    loopGroupsLabel.gameObject.name += "(XUAIGNORE)";
-                LayoutElement loopGroupsLe = loopGroupsButton.gameObject.AddComponent<LayoutElement>();
-                loopGroupsLe.preferredWidth = 66f;
-                loopGroupsLe.minWidth = 66f;
                 loopGroupsButton.transform.SetSiblingIndex(helpButton.transform.GetSiblingIndex() + 1);
+
+                // Match the Help button's font and layout so the entry isn't a tiny stub
+                Text helpLabel = helpButton.GetComponentInChildren<Text>(true);
+                Text loopGroupsLabel = loopGroupsButton.GetComponentInChildren<Text>(true);
+                if (loopGroupsLabel != null)
+                {
+                    if (loopGroupsLabel.gameObject.name.Contains("XUAIGNORE") == false)
+                        loopGroupsLabel.gameObject.name += "(XUAIGNORE)";
+                    if (helpLabel != null)
+                    {
+                        loopGroupsLabel.fontSize = Mathf.Max(helpLabel.fontSize, 14);
+                        loopGroupsLabel.resizeTextForBestFit = helpLabel.resizeTextForBestFit;
+                        loopGroupsLabel.color = helpLabel.color;
+                    }
+                    else
+                    {
+                        loopGroupsLabel.fontSize = 14;
+                    }
+                }
+
+                LayoutElement helpLe = helpButton.GetComponent<LayoutElement>();
+                LayoutElement loopGroupsLe = loopGroupsButton.GetComponent<LayoutElement>();
+                if (loopGroupsLe == null)
+                    loopGroupsLe = loopGroupsButton.gameObject.AddComponent<LayoutElement>();
+                if (helpLe != null)
+                {
+                    loopGroupsLe.minWidth = Mathf.Max(helpLe.minWidth, 88f);
+                    loopGroupsLe.preferredWidth = Mathf.Max(helpLe.preferredWidth, 88f);
+                    loopGroupsLe.minHeight = helpLe.minHeight;
+                    loopGroupsLe.preferredHeight = helpLe.preferredHeight;
+                    loopGroupsLe.flexibleWidth = helpLe.flexibleWidth;
+                }
+                else
+                {
+                    loopGroupsLe.minWidth = 88f;
+                    loopGroupsLe.preferredWidth = 88f;
+                    loopGroupsLe.minHeight = 26f;
+                    loopGroupsLe.preferredHeight = 26f;
+                }
                 loopGroupsButton.onClick.AddListener(ToggleLoopGroupEditor);
             }
 
@@ -1094,6 +1127,8 @@ namespace Timeline
             _keyframeTimeTextField = _keyframeWindow.transform.Find("Main Container/Main Fields/Time/InputField").GetComponent<InputField>();
             _keyframeUseCurrentTimeButton = _keyframeWindow.transform.Find("Main Container/Main Fields/Use Current Time").GetComponent<Button>();
             _keyframeValueText = _keyframeWindow.transform.Find("Main Container/Main Fields/Value/Background/Text").GetComponent<Text>();
+            if (_keyframeValueText.gameObject.name.Contains("XUAIGNORE") == false)
+                _keyframeValueText.gameObject.name += "(XUAIGNORE)";
             _keyframeUseCurrentValueButton = _keyframeWindow.transform.Find("Main Container/Main Fields/Use Current").GetComponent<Button>();
             // Tag picker: 2-column grid under Value (avoids clipping by curve panel)
             {

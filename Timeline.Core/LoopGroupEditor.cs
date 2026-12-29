@@ -1048,6 +1048,7 @@ namespace Timeline
         internal int _grpEdSelectedId;
         private bool _grpEdAddMode;
         private string _grpEdSearch = "";
+        private bool _grpEdSuppressEnableEvent;
 
         private RectTransform _grpEdGroupContent;
         private Text _grpEdGroupEmpty;
@@ -1089,6 +1090,101 @@ namespace Timeline
         private static readonly Color GrpEdTextColor = new Color(0.91f, 0.92f, 0.94f, 1f);
         private static readonly Color GrpEdSubTextColor = new Color(0.58f, 0.63f, 0.69f, 1f);
         private static readonly Color GrpErrColor = new Color(0.93f, 0.36f, 0.36f, 1f);
+
+        // High-contrast checkbox palette (user's dark UI spec: control #323c4a, selection teal, text #e8ecf2)
+        private static readonly Color GrpEdToggleBgColor = new Color(0.196f, 0.235f, 0.290f, 1f);    // #323c4a
+        private static readonly Color GrpEdToggleBorderColor = new Color(0.310f, 0.373f, 0.443f, 1f); // #4f5f71
+        private static readonly Color GrpEdToggleOnBgColor = new Color(0.184f, 0.353f, 0.329f, 1f);
+        private static readonly Color GrpEdToggleCheckColor = new Color(0.447f, 0.847f, 0.776f, 1f); // #72d8c6
+        private static readonly Color GrpEdBrightTextColor = new Color(0.910f, 0.922f, 0.941f, 1f);  // #e8ecf2
+
+        private static Color GrpEdBrighten(Color c)
+        {
+            float h, s, v;
+            Color.RGBToHSV(c, out h, out s, out v);
+            if (v < 0.85f)
+                v = 0.85f;
+            if (s > 0.55f)
+                s = 0.55f;
+            return Color.HSVToRGB(h, s, v);
+        }
+
+        /// <summary>High-contrast checkbox styling: bordered #323c4a box, bright teal check, clear label.</summary>
+        private static void GrpEdStyleToggle(Toggle t)
+        {
+            Image bg = t.targetGraphic as Image;
+            if (bg != null)
+            {
+                bg.color = GrpEdToggleBgColor;
+                Outline o = bg.gameObject.GetComponent<Outline>();
+                if (o == null)
+                    o = bg.gameObject.AddComponent<Outline>();
+                o.effectColor = GrpEdToggleBorderColor;
+                o.effectDistance = new Vector2(1f, -1f);
+                bg.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 22f);
+                bg.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 22f);
+            }
+            Image checkImage = t.graphic as Image;
+            if (checkImage != null)
+            {
+                checkImage.color = GrpEdToggleCheckColor;
+                checkImage.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 16f);
+                checkImage.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 16f);
+            }
+            Text label = t.GetComponentInChildren<Text>(true);
+            if (label != null)
+            {
+                if (label.gameObject.name.Contains("XUAIGNORE") == false)
+                    label.gameObject.name += "(XUAIGNORE)";
+                label.fontSize = 13;
+                label.resizeTextForBestFit = false;
+                label.color = GrpEdBrightTextColor;
+                label.rectTransform.offsetMin = new Vector2(26f, 1f);
+                label.rectTransform.offsetMax = new Vector2(-4f, -2f);
+            }
+            GrpEdUpdateToggleVisual(t);
+        }
+
+        private static void GrpEdUpdateToggleVisual(Toggle t)
+        {
+            if (t == null)
+                return;
+            Image bg = t.targetGraphic as Image;
+            if (bg != null)
+                bg.color = t.isOn ? GrpEdToggleOnBgColor : GrpEdToggleBgColor;
+        }
+
+        private void StartGrpEdRename()
+        {
+            LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+            if (g == null)
+                return;
+            _grpEdRenameField.gameObject.SetActive(true);
+            _grpEdRenameField.text = g.name;
+            _grpEdRenameField.ActivateInputField();
+            _grpEdRenameField.Select();
+        }
+
+        private void CycleGrpEdColor(LoopGroupDefinition g)
+        {
+            if (g == null)
+                return;
+            string cur = (g.colorHex ?? "").ToLowerInvariant();
+            int idx = Array.IndexOf(GrpEdPalette, cur);
+            int next = (idx + 1) % (GrpEdPalette.Length + 1);
+            g.colorHex = next == GrpEdPalette.Length ? "" : GrpEdPalette[next];
+            LoopGroupEditorRefresh();
+        }
+
+        internal void GrpEdPlaceMarker(string kind)
+        {
+            LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+            if (g == null)
+                return;
+            float t = _playbackTime % _duration;
+            if (PlaceLoopMarker(kind, g, t))
+                ShowToast(MarkerKindLabel(kind) + " 标记已放在 " + t.ToString("0.###") + "s (" + g.name + ")");
+        }
 
         private static void GrpEdPlace(RectTransform rt, float x, float y, float w, float h)
         {
@@ -1300,6 +1396,7 @@ namespace Timeline
             _grpEdColorBtn = PlaceH("Color", "配色", 52f);
             _grpEdEnableToggle = UIUtility.CreateToggle("Enable", rightGo.transform, "启用");
             GrpEdPlace((RectTransform)_grpEdEnableToggle.transform, bx - 100f, 3f, 96f, 26f);
+            GrpEdStyleToggle(_grpEdEnableToggle);
 
             // Info text
             _grpEdInfoText = UIUtility.CreateText("Info", rightGo.transform, "");
@@ -1372,6 +1469,81 @@ namespace Timeline
             _grpEdRenameField = UIUtility.CreateInputField("Rename", rightGo.transform, "组名");
             GrpEdPlace((RectTransform)_grpEdRenameField.transform, 34f, 3f, 170f, 28f);
             _grpEdRenameField.gameObject.SetActive(false);
+            _grpEdRenameField.onEndEdit.AddListener(s =>
+            {
+                _grpEdRenameField.gameObject.SetActive(false);
+                LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+                if (g == null)
+                    return;
+                RenameLoopGroup(g, s);
+                LoopGroupEditorRefresh();
+            });
+
+            // Wire the header actions (group is resolved at click time from the current selection)
+            _grpEdNameBtn.onClick.AddListener(StartGrpEdRename);
+            _grpEdEnableToggle.onValueChanged.AddListener(v =>
+            {
+                if (_grpEdSuppressEnableEvent)
+                    return;
+                LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+                if (g == null)
+                    return;
+                g.enabled = v;
+                GrpEdUpdateToggleVisual(_grpEdEnableToggle);
+                LoopGroupEditorRefresh();
+            });
+            _grpEdColorBtn.onClick.AddListener(() => CycleGrpEdColor(GetLoopGroup(_grpEdSelectedId)));
+            _grpEdMembersBtn.onClick.AddListener(() =>
+            {
+                LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+                if (g == null)
+                    return;
+                SelectInterpolable(GetGroupMembers(g.id).ToArray());
+                ShowToast("已选中组成员轨: " + g.name);
+            });
+            _grpEdJumpBtn.onClick.AddListener(() =>
+            {
+                LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+                if (g == null)
+                    return;
+                List<LoopMarkerRef> markers = CollectGroupMarkers(g.id);
+                LoopMarkerRef from = markers.FirstOrDefault(m => m.kind == "from");
+                if (from == null)
+                    from = markers.FirstOrDefault(m => m.kind == "stat");
+                if (from != null)
+                {
+                    SeekPlaybackTime(from.time);
+                    ShowToast("跳转到 " + g.name + " @" + from.time.ToString("0.###") + "s");
+                }
+                else
+                    ShowToast("该组还没有可跳转的标记");
+            });
+            _grpEdBakeBtn.onClick.AddListener(() =>
+            {
+                LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+                if (g == null)
+                    return;
+                BakeLoopTag(GroupAlias(g));
+            });
+            _grpEdDeleteBtn.onClick.AddListener(() =>
+            {
+                LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
+                if (g == null)
+                    return;
+                UIUtility.DisplayConfirmationDialog(result =>
+                {
+                    if (result == false)
+                        return;
+                    DeleteLoopGroup(g);
+                    LoopGroupEditorRefresh();
+                }, "删除循环组 \"" + g.name + "\"? (成员标记同步移除)");
+            });
+            _grpEdMkFrom.onClick.AddListener(() => GrpEdPlaceMarker("from"));
+            _grpEdMkTo.onClick.AddListener(() => GrpEdPlaceMarker("to"));
+            _grpEdMkStat.onClick.AddListener(() => GrpEdPlaceMarker("stat"));
+            _grpEdMkEnd.onClick.AddListener(() => GrpEdPlaceMarker("end"));
+
+            GrpEdMarkNoTranslate(rt);
         }
 
         private static RectTransform MakeRect(float x, float y, float w, float h)
@@ -1525,6 +1697,7 @@ namespace Timeline
 
             r.bind = UIUtility.CreateToggle("Bind", rowRt, "");
             GrpEdPlace((RectTransform)r.bind.transform, 2f, 2f, 24f, 22f);
+            GrpEdStyleToggle(r.bind);
 
             r.name = UIUtility.CreateText("Name", rowRt, "");
             GrpEdPlace(r.name.rectTransform, 30f, 4f, 560f, 20f);
@@ -1570,6 +1743,10 @@ namespace Timeline
             {
                 _grpEdNameText.text = g.name + (g.enabled ? "" : "  (已停用)");
                 _grpEdSwatch.color = GetLoopGroupColor(g);
+                _grpEdSuppressEnableEvent = true;
+                _grpEdEnableToggle.isOn = g.enabled;
+                _grpEdSuppressEnableEvent = false;
+                GrpEdUpdateToggleVisual(_grpEdEnableToggle);
 
                 var lines = new List<string>();
                 if (errs.Count > 0)
@@ -1674,7 +1851,9 @@ namespace Timeline
 
                 r.bind.onValueChanged.RemoveAllListeners();
                 r.bind.isOn = member;
+                GrpEdUpdateToggleVisual(r.bind);
                 Interpolable interpCopy = interp;
+                GrpEdMemberRow rowCopy = r;
                 LoopGroupDefinition gCopy = g;
                 if (addMode)
                 {
@@ -1682,6 +1861,7 @@ namespace Timeline
                     r.bind.onValueChanged.AddListener(v =>
                     {
                         SetTrackGroup(interpCopy, gCopy, v);
+                        GrpEdUpdateToggleVisual(rowCopy.bind);
                         LoopGroupEditorRefreshGroupList();
                         LoopGroupEditorRefreshDetail();
                     });
@@ -1692,7 +1872,9 @@ namespace Timeline
                     r.bind.onValueChanged.AddListener(v =>
                     {
                         SetTrackGroup(interpCopy, gCopy, v);
-                        LoopGroupEditorRefresh();
+                        GrpEdUpdateToggleVisual(rowCopy.bind);
+                        LoopGroupEditorRefreshGroupList();
+                        LoopGroupEditorRefreshDetail();
                     });
                 }
 
@@ -1802,8 +1984,8 @@ namespace Timeline
             }
 
             GridLayoutGroup grid = _keyframeTagSelectRoot.GetComponent<GridLayoutGroup>();
-            if (grid != null && grid.cellSize.x < 140f)
-                grid.cellSize = new Vector2(150f, 24f);
+            if (grid != null && (grid.cellSize.x < 140f || grid.cellSize.y < 28f))
+                grid.cellSize = new Vector2(150f, 28f);
 
             if (groups.Count == 0)
             {
@@ -1821,21 +2003,7 @@ namespace Timeline
             while (_keyframeGroupToggles.Count < groups.Count)
             {
                 Toggle t = UIUtility.CreateToggle("GrpToggle" + _keyframeGroupToggles.Count, _keyframeTagSelectRoot, "");
-                t.toggleTransition = Toggle.ToggleTransition.Fade;
-                Text label = t.GetComponentInChildren<Text>(true);
-                if (label != null)
-                {
-                    if (label.gameObject.name.Contains("XUAIGNORE") == false)
-                        label.gameObject.name += "(XUAIGNORE)";
-                    label.alignment = TextAnchor.MiddleLeft;
-                    label.fontSize = 13;
-                    label.resizeTextForBestFit = false;
-                    label.rectTransform.offsetMin = new Vector2(22f, 1f);
-                    label.rectTransform.offsetMax = new Vector2(-4f, -2f);
-                }
-                Image tbg = t.targetGraphic as Image;
-                if (tbg != null)
-                    tbg.color = new Color(0.2f, 0.2f, 0.25f, 0.95f);
+                GrpEdStyleToggle(t);
                 _keyframeGroupToggles.Add(t);
             }
 
@@ -1856,18 +2024,21 @@ namespace Timeline
                 if (label != null)
                 {
                     label.text = g.name;
-                    label.color = g.enabled ? Color.white : new Color(0.55f, 0.55f, 0.55f, 1f);
+                    label.color = g.enabled ? GrpEdBrightTextColor : new Color(0.55f, 0.55f, 0.55f, 1f);
                 }
                 Image check = t.graphic as Image;
                 if (check != null)
-                    check.color = GetLoopGroupColor(g);
+                    check.color = GrpEdBrighten(GetLoopGroupColor(g));
 
                 t.onValueChanged.RemoveAllListeners();
                 t.isOn = pending;
+                GrpEdUpdateToggleVisual(t);
+                Toggle toggleCopy = t;
                 LoopGroupDefinition gCopy = g;
                 t.onValueChanged.AddListener(v =>
                 {
                     _pendingKfGroups[gCopy.id] = v;
+                    GrpEdUpdateToggleVisual(toggleCopy);
                     EvaluateKeyframeGroupApply();
                 });
             }
@@ -1877,7 +2048,7 @@ namespace Timeline
             // resize the grid area like the original implementation
             int cols = 2;
             int rows = Mathf.Max(1, (groups.Count + cols - 1) / cols);
-            float height = rows * 24f + (rows - 1) * 4f + 8f;
+            float height = rows * 28f + (rows - 1) * 4f + 8f;
             LayoutElement rootLe = _keyframeTagSelectRoot.GetComponent<LayoutElement>();
             if (rootLe != null)
             {
@@ -1992,6 +2163,7 @@ namespace Timeline
                 Toggle t = _keyframeGroupToggles[i];
                 t.onValueChanged.RemoveAllListeners();
                 t.isOn = false;
+                GrpEdUpdateToggleVisual(t);
             }
             _pendingKfGroups.Clear();
             EvaluateKeyframeGroupApply();
