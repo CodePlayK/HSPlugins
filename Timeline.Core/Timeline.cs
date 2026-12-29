@@ -1173,6 +1173,27 @@ namespace Timeline
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Bottom").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_bottomPreset));
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Hermite").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_hermitePreset));
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Stairs").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_stairsPreset));
+
+            // Curve random jitter button: clone the Stairs preset button in the Presets row
+            {
+                Transform presetsTf = _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets");
+                Button stairsBtn = presetsTf.Find("Stairs").GetComponent<Button>();
+                GameObject jitterGo = Instantiate(stairsBtn.gameObject, presetsTf);
+                jitterGo.name = "Jitter";
+                RectTransform srt = (RectTransform)stairsBtn.transform;
+                RectTransform jrt = (RectTransform)jitterGo.transform;
+                jrt.anchoredPosition = srt.anchoredPosition + new Vector2(srt.rect.width + 2f, 0f);
+                jrt.SetSiblingIndex(stairsBtn.transform.GetSiblingIndex() + 1);
+                Button jitterBtn = jitterGo.GetComponent<Button>();
+                jitterBtn.onClick = new Button.ButtonClickedEvent();
+                jitterBtn.onClick.AddListener(ToggleCurveJitterPanel);
+                Text jitterLabel = jitterGo.GetComponentInChildren<Text>(true);
+                if (jitterLabel != null)
+                {
+                    jitterLabel.gameObject.name += "(XUAIGNORE)";
+                    jitterLabel.text = XuaSafe("抖动");
+                }
+            }
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Copy").GetComponent<Button>().onClick.AddListener(CopyKeyframeCurve);
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Paste").GetComponent<Button>().onClick.AddListener(PasteKeyframeCurve);
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Invert").GetComponent<Button>().onClick.AddListener(InvertKeyframeCurve);
@@ -2564,10 +2585,16 @@ namespace Timeline
                         else
                             display.name.text = interpolable.alias;
 
-                if (interpolable.tags != null && interpolable.tags.Count > 0)
-                    display.name.text += " [" + DescribeTagList(interpolable.tags) + "]";
+                        if (interpolable.tags != null && interpolable.tags.Count > 0)
+                            display.name.text += " [" + DescribeTagList(interpolable.tags) + "]";
                         if (interpolable.IsLoopConfigTrack())
+                        {
+                            // 循环配置轨: 展示该轨标记所属的循环组名 (Loop Stat / Loop End 等)
+                            string loopGroupNames = DescribeLoopConfigTrackGroups(interpolable);
+                            if (string.IsNullOrEmpty(loopGroupNames) == false)
+                                display.name.text += " [" + loopGroupNames + "]";
                             display.name.text += " ⚙";
+                        }
                         display.gridBackground.gameObject.SetActive(true);
                         display.gridBackground.rectTransform.SetRect(new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -height - interpolableHeight), new Vector2(0f, -height));
                         UpdateInterpolableColor(display, interpolable.color);

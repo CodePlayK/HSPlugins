@@ -129,6 +129,25 @@ namespace Timeline
             return string.Join("|", parts.ToArray());
         }
 
+        /// <summary>循环配置轨 (loop_from/to/stat/end) 上所有标记所属的循环组名, 用 | 分隔, 用于时间线轨道列表展示。</summary>
+        internal string DescribeLoopConfigTrackGroups(Interpolable track)
+        {
+            if (track == null)
+                return "";
+            var names = new List<string>();
+            foreach (KeyValuePair<float, Keyframe> kv in track.keyframes)
+            {
+                if (kv.Value == null)
+                    continue;
+                foreach (LoopGroupDefinition g in ResolveMarkerGroups(kv.Value.value))
+                {
+                    if (names.Contains(g.name) == false)
+                        names.Add(g.name);
+                }
+            }
+            return string.Join("|", names.ToArray());
+        }
+
         internal Color GetLoopGroupColor(LoopGroupDefinition g)
         {
             if (g != null && string.IsNullOrEmpty(g.colorHex) == false)

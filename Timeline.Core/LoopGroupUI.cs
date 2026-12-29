@@ -1500,6 +1500,194 @@ namespace Timeline
 
         #endregion
 
+        #region Curve Random Jitter
+
+        private GameObject _jitterWin;
+        private InputField _jitterAmpField;
+        private InputField _jitterCountField;
+        private Toggle _jitterSteppedToggle;
+        private float _jitterAmpPct = 12f;
+        private int _jitterCount = 16;
+        private bool _jitterStepped;
+
+        private void ToggleCurveJitterPanel()
+        {
+            if (_jitterWin == null)
+                BuildCurveJitterPanel();
+            bool show = _jitterWin.activeSelf == false;
+            _jitterWin.SetActive(show);
+            if (show)
+                _jitterWin.transform.SetAsLastSibling();
+        }
+
+        private void BuildCurveJitterPanel()
+        {
+            GameObject windowGo = new GameObject("Curve Jitter Window(XUAIGNORETREE)", typeof(RectTransform), typeof(Image));
+            _jitterWin = windowGo;
+            RectTransform rt = (RectTransform)windowGo.transform;
+            rt.SetParent(_ui.transform, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(300f, 146f);
+            rt.anchoredPosition = new Vector2(300f, 120f);
+            Image bg = windowGo.GetComponent<Image>();
+            bg.color = UiWindowBg;
+            bg.raycastTarget = true;
+            GrpEdAddBorder(windowGo, UiBorder);
+
+            // top bar
+            GameObject topGo = new GameObject("Top", typeof(RectTransform), typeof(Image));
+            topGo.transform.SetParent(rt, false);
+            RectTransform topRt = (RectTransform)topGo.transform;
+            topRt.anchorMin = new Vector2(0f, 1f);
+            topRt.anchorMax = new Vector2(1f, 1f);
+            topRt.pivot = new Vector2(0.5f, 1f);
+            topRt.anchoredPosition = Vector2.zero;
+            topRt.sizeDelta = new Vector2(0f, 28f);
+            topGo.GetComponent<Image>().color = UiBarBg;
+
+            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("随机抖动"));
+            GrpEdPlace(title.rectTransform, 10f, 3f, 200f, 22f);
+            GrpEdStyleText(title, 13, UiTextMain);
+
+            Button closeBtn = UIUtility.CreateButton("Close", topGo.transform, XuaSafe("关闭"));
+            GrpEdPlaceTopRight((RectTransform)closeBtn.transform, 6f, 3f, 48f, 22f);
+            GrpEdStyleButton(closeBtn, GrpEdBtnKind.Normal, 12);
+            closeBtn.onClick.AddListener(() => { if (_jitterWin != null) _jitterWin.SetActive(false); });
+
+            UIUtility.MakeObjectDraggable(topRt, rt, (RectTransform)_ui.transform);
+
+            Text ampLbl = UIUtility.CreateText("AmpLabel", rt, XuaSafe("幅度 %"));
+            GrpEdPlace(ampLbl.rectTransform, 12f, 42f, 60f, 22f);
+            GrpEdStyleText(ampLbl, 12, UiTextSub);
+
+            _jitterAmpField = UIUtility.CreateInputField("AmpField", rt, "12");
+            GrpEdPlace((RectTransform)_jitterAmpField.transform, 76f, 40f, 56f, 24f);
+            _jitterAmpField.text = _jitterAmpPct.ToString("0.#");
+
+            Text cntLbl = UIUtility.CreateText("CntLabel", rt, XuaSafe("点数"));
+            GrpEdPlace(cntLbl.rectTransform, 148f, 42f, 40f, 22f);
+            GrpEdStyleText(cntLbl, 12, UiTextSub);
+
+            _jitterCountField = UIUtility.CreateInputField("CountField", rt, "16");
+            GrpEdPlace((RectTransform)_jitterCountField.transform, 190f, 40f, 56f, 24f);
+            _jitterCountField.text = _jitterCount.ToString();
+
+            _jitterSteppedToggle = UIUtility.CreateToggle("Stepped", rt, XuaSafe("阶梯(抽搐)"));
+            GrpEdPlace((RectTransform)_jitterSteppedToggle.transform, 10f, 74f, 124f, 24f);
+            GrpEdStyleToggle(_jitterSteppedToggle);
+            _jitterSteppedToggle.isOn = _jitterStepped;
+
+            Text hint = UIUtility.CreateText("Hint", rt, XuaSafe("关=平滑(颤抖) 开=阶梯(抽搐)"));
+            GrpEdPlace(hint.rectTransform, 138f, 76f, 158f, 20f);
+            GrpEdStyleText(hint, 11, UiTextSub);
+
+            Button applyBtn = UIUtility.CreateButton("Apply", rt, XuaSafe("随机应用"));
+            GrpEdPlace((RectTransform)applyBtn.transform, 12f, 108f, 140f, 28f);
+            GrpEdStyleButton(applyBtn, GrpEdBtnKind.Primary, 13);
+            applyBtn.onClick.AddListener(ApplyCurveJitterFromPanel);
+
+            Button close2 = UIUtility.CreateButton("Close2", rt, XuaSafe("关闭"));
+            GrpEdPlace((RectTransform)close2.transform, 170f, 108f, 80f, 28f);
+            GrpEdStyleButton(close2, GrpEdBtnKind.Normal, 12);
+            close2.onClick.AddListener(() => { if (_jitterWin != null) _jitterWin.SetActive(false); });
+
+            GrpEdMarkNoTranslate(rt);
+            windowGo.SetActive(false);
+        }
+
+        private void ApplyCurveJitterFromPanel()
+        {
+            if (_selectedKeyframes.Count == 0)
+            {
+                ShowToast("请先选中至少 1 个关键帧");
+                return;
+            }
+            float pct;
+            if (float.TryParse((_jitterAmpField.text ?? "").Trim(), out pct) == false)
+                pct = _jitterAmpPct;
+            int cnt;
+            if (int.TryParse((_jitterCountField.text ?? "").Trim(), out cnt) == false)
+                cnt = _jitterCount;
+            _jitterAmpPct = Mathf.Clamp(pct, 1f, 60f);
+            _jitterCount = Mathf.Clamp(cnt, 4, 60);
+            _jitterStepped = _jitterSteppedToggle != null && _jitterSteppedToggle.isOn;
+            _jitterAmpField.text = _jitterAmpPct.ToString("0.#");
+            _jitterCountField.text = _jitterCount.ToString();
+            ApplyCurveJitter(_jitterAmpPct / 100f, _jitterCount, _jitterStepped);
+            ShowToast("已应用随机抖动: 幅度 " + _jitterAmpPct.ToString("0.#") + "% , 点数 " + _jitterCount + (_jitterStepped ? " , 阶梯" : " , 平滑"));
+        }
+
+        // 给当前选中关键帧的过渡曲线添加随机抖动: 保留当前曲线整体形状, 在其上叠加随机噪声控制点
+        private void ApplyCurveJitter(float amplitude, int points, bool stepped)
+        {
+            if (_selectedKeyframes.Count == 0)
+                return;
+            float amp = Mathf.Clamp(amplitude, 0.005f, 0.9f);
+            int count = Mathf.Clamp(points, 4, 60);
+            AnimationCurve baseCurve = _selectedKeyframes[0].Value.curve;
+            float v0 = Mathf.Clamp01(baseCurve.Evaluate(0f));
+            float v1 = Mathf.Clamp01(baseCurve.Evaluate(1f));
+
+            var keys = new List<UnityEngine.Keyframe>();
+            keys.Add(new UnityEngine.Keyframe(0f, v0, 0f, 0f));
+            float step = 1f / (count + 1);
+            for (int i = 1; i <= count; i++)
+            {
+                float t = i * step;
+                // 轻微打散时间, 避免机械等距
+                float tj = Mathf.Clamp(t + (UnityEngine.Random.value - 0.5f) * step * 0.5f, 0.001f, 0.999f);
+                float baseV = baseCurve.Evaluate(tj);
+                // 两端渐弱, 避免与首尾键点衔接处突变
+                float env = Mathf.Min(1f, Mathf.Min(tj, 1f - tj) / 0.06f);
+                float v = Mathf.Clamp01(baseV + (UnityEngine.Random.value * 2f - 1f) * amp * env);
+                keys.Add(new UnityEngine.Keyframe(tj, v, 0f, 0f));
+            }
+            keys.Add(new UnityEngine.Keyframe(1f, v1, 0f, 0f));
+            keys.Sort((a, b) => a.time.CompareTo(b.time));
+            for (int i = keys.Count - 1; i > 0; i--)
+            {
+                if (keys[i].time - keys[i - 1].time < 0.0005f)
+                    keys.RemoveAt(i);
+            }
+
+            if (stepped)
+            {
+                // 阶梯(抽搐): 每段保持当前值然后跳变
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    UnityEngine.Keyframe k = keys[i];
+                    k.inTangent = 0f;
+                    k.outTangent = i < keys.Count - 1 ? float.PositiveInfinity : 0f;
+                    keys[i] = k;
+                }
+            }
+            else
+            {
+                // 平滑(颤抖): 相邻差分切线
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    UnityEngine.Keyframe k = keys[i];
+                    float slope = 0f;
+                    if (i > 0 && i < keys.Count - 1)
+                    {
+                        float dt = keys[i + 1].time - keys[i - 1].time;
+                        if (dt > 1e-5f)
+                            slope = (keys[i + 1].value - keys[i - 1].value) / dt;
+                    }
+                    k.inTangent = slope;
+                    k.outTangent = slope;
+                    keys[i] = k;
+                }
+            }
+
+            _selectedKeyframeCurvePointIndex = -1;
+            _selectedKeyframes[0].Value.curve = new AnimationCurve(keys.ToArray());
+            SaveKeyframeCurve();
+            UpdateCurve();
+        }
+
+        #endregion
+
         #region Standalone Keyframe Group Picker
 
         private GameObject _kfPickerWindow;
