@@ -1,0 +1,500 @@
+Source	源头
+Shooting	喷射
+Landing	附着
+Look	外观
+Surfaces	表面
+Timeline	时间轴
+ made, on a folder of its own. Paint on to make it bigger.	 已创建在它自己的文件夹上。在它上面继续绘制可以把它变大。
+Undid the last 	已撤销最近几步 
+No stroke to undo.	没有可撤销的笔画。
+Open all	全部展开
+Unfold every section of this page	展开本页所有小节
+Close all	全部折叠
+Fold every section of this page	折叠本页所有小节
+Drag to make the window wider, or taller (the most it grows to)	拖动可把窗口拉宽或拉高（到最大为止）
+ source	 个源
+ sources	 个源
+ pool pieces	 个液池块
+ FROZEN	 已冻结
+ ms a frame	 ms/帧
+Close the window (	关闭窗口（
+ opens it again)	 可再次打开）
+Cannot draw: 	无法绘制：
+Error: 	错误：
+The goo source before	上一个粘液源
+No goo source yet: press + New (select an item or folder first and it starts there)	还没有粘液源：按 + 新建（先在 Workspace 里选中一个物品或文件夹，源就会建在那里）
+EDITING   	正在编辑   
+     (	     （
+ of 	 / 
+)   	）   
+on 	挂在 
+not placed yet	尚未挂上
+The goo source after	下一个粘液源
++ New	+ 新建
+A new goo source, on the item or folder selected in the Workspace	新建粘液源，挂在 Workspace 里选中的物品或文件夹上
+ made.	 已创建。
+Remove	移除
+Take this goo source and its goo away	删除这个粘液源及其粘液
+ removed.	 已移除。
+STOP RAIN	停止下雨
+Rain on or off (Rain page)	雨开关（雨页）
+Rain on	开雨
+Rain off	关雨
+CALM	平静
+The ripples die down at once	波纹立即平息
+Calm	平静
+STOP	停止
+Steady flow on or off	持续流淌开关
+Pour on	倾倒开
+Pour off	倾倒关
+SQUIRT	喷出
+A few strong pulses (Shooting page)	几下强力脉冲（喷射页）
+One big load at once (Shooting page)	一次喷出一大团（喷射页）
+FADE BURST	消散爆射
+A burst whose goo vanishes soon and can pass through everything (Shooting page)	粘液很快消散、可穿透一切的一次爆射（喷射页）
+STRINGS	拉丝
+Strings shot from the source to the other end (Strings page)	从源头射向另一端的粘液丝（丝线页）
+FROZEN	已冻结
+Freeze	冻结
+Stop all goo where it is	让所有粘液停在原地
+Clear this	清空此源
+Takes away the goo of this source	清除这个源的粘液
+CLEAR ALL	全部清空
+Takes away all goo (Undo clear brings it back)	清除所有粘液（撤销清空可恢复）
+Clear all	全部清空
+Undo clear	撤销清空
+Brings back the goo of the last clear	恢复上一次清空的粘液
+BUBBLES	气泡
+Bubbles that come, push one another and pop (Shooting page)	成批冒出、互相推挤并破裂的气泡（喷射页）
+Make bubbles	生成气泡
+ at Timeline's cursor	 打关键帧
+ at Timeline's cursor with this value	 以当前值打关键帧
+Press + New at the top to add a goo source. Select an item or folder in the Workspace first and it starts there.	按顶部的 + 新建来添加粘液源。先在 Workspace 里选中一个物品或文件夹，源就会从那里开始。
+RAIN	下雨
+Drops start at random over an area at the source item, across its axis, and fall along it. With the source on a -Y axis the area lies flat, under the item.	液滴在源物品上垂直于其轴线的区域里随机生成，并沿轴线方向下落。当源为 -Y 朝向时，该区域水平铺在物品下方。
+SPLASH	水花
+Where a drop lands it splashes: a spray off something hard, where it also leaves a wet patch that dries; a crown when it falls into a puddle or goo, where it vanishes. Stays on surfaces turns some drops into goo that may run down. How the drops, splashes and wet patches look (sizes, colours, strength) is on the Look page.\n\nSplash pictures: Raindrop Animations by Michael Dashow (https://mdashow.itch.io/) and Watercolor Splatter by Applesplosion, CC BY 4.0, cut into frames and scaled.	液滴落地处会溅起水花：落在硬物上溅成雾状并留下会变干的湿痕；落进水洼或粘液里则溅成皇冠形并消失。「留在表面」会让部分液滴留下成为可能流下的粘液。液滴、水花和湿痕的样式（大小、颜色、强度）在外观页。\n\n水花贴图：Raindrop Animations 作者 Michael Dashow（https://mdashow.itch.io/），Watercolor Splatter 作者 Applesplosion，CC BY 4.0，经裁切为帧并缩放。
+PUDDLE	水洼
+A thin plane of liquid at the source item, across its axis (on a -Y axis it lies flat, the item's up being its up): a puddle with a rounded, uneven edge, a rectangle (lay it over a bath for bath water), or any shape you paint. Its colour and see-through are on the Look page.	在源物品处、垂直于其轴线的一层薄液面（-Y 朝向时水平放置，物品的上方即水洼的上方）：可以是边缘圆润不规则的水洼、矩形（铺在浴缸上即浴水），或任意手绘形状。颜色和透明度在外观页。
+WAVES	波纹
+It ripples where goo or rain falls into it (sources with Falls into puddles on, Landing page) and where the bodies on its Surfaces page cross it: the faster they go, the higher the waves, and hard hits splash.	当粘液或雨落入水中（在附着页开启「落入水洼」的源），以及表面页中的身体穿过水面时都会激起波纹：移动越快，波浪越高，重击会溅起水花。
+A steady flow while POUR is on: how fast, how much and how thick.	倾倒开启时的持续水流：多快、多少、多粗。
+SQUIRT: a few strong pulses, one after the other.	喷出：连续几下强力脉冲。
+BURST: one big load at once that tears into strings as it flies.	爆射：一次喷出一大团，飞行途中裂成丝。
+FADE BURST: a burst that slowly turns see-through and is gone, and can pass through everything. With Keeps its shape on it is juice: crooked strands that shoot out, fly on and break up, with Spread angle, Unevenness and Duration from BURST above. Off: the same goo as BURST. Keys for it from a movement: Timeline page.	消散爆射：一次会慢慢变透明直至消失、并可穿透一切的爆射。开启「保持形状」后就是汁液：歪斜的汁丝射出、脱离源继续飞行并碎裂，散布角度、不均度和持续时间沿用上方「爆射」的设置。关闭：与「爆射」相同的粘液。按动作自动打关键帧：时间轴页。
+BUBBLES at the top: a batch of clear bubbles that grow, push one another and pop. They gather at the source, or fly off it when Stick to the source is off. Steady keeps them coming. How they look: Look page.	顶部的气泡按钮：一批透明气泡，会长大、互相推挤并破裂。它们聚在源头处；关闭「粘在源上」则飞离。开启「持续」会不断冒出。外观见外观页。
+How strings stretch, thin out, gather into heads and snap in the air.	粘液丝在空气中如何拉伸、变细、聚成液头并断裂。
+BETWEEN	两端
+STRINGS at the top: strings shot from the source to the other end, hanging between them.	顶部的拉丝按钮：从源头射向另一端的粘液丝，悬垂在两端之间。
+BUBBLES IN THE GOO	粘液中的气泡
+Bubbles in the goo, and froth at the rim of a pool. (Bubbles on their own: Shooting page.)	粘液里的气泡，以及液池边缘的泡沫。（独立气泡见喷射页。）
+ON SURFACES	表面附着
+How the drops that stay hold on, slide and run where they land.	留下的液滴在落点处如何附着、滑动和流淌。
+How goo holds on, slides, drips and webs where it lands on a body or an item.	粘液落在身体或物品上后如何附着、下滑、滴落并结成丝网。
+POOL	液池
+Goo that lands on something flat piles up into a heap and creeps.	落在平面上的粘液会堆成一堆并慢慢蔓延。
+KIND	类型
+Goo, rain (or a shower), or a puddle (or bath water). Each source is one of them.	粘液、雨（或淋浴）或水洼（或浴水）。每个源是其中一种。
+NAME	名称
+What this goo source is called here and in Timeline.	这个粘液源在窗口和时间轴里的名字。
+SOURCE	源头
+Where the goo comes out: an item, folder or bone, and which way of it.	粘液从哪里出来：一个物品、文件夹或骨骼，以及沿它的哪个方向。
+OTHER END	另一端
+Where STRINGS run to.	「拉丝」射向的另一端。
+Goo	粘液
+Rain / shower	雨 / 淋浴
+Puddle / bath	水洼 / 浴水
+Fast	快速
+Normal	正常
+Exact	精确
+not on anything	没有挂在任何东西上
+Set to selected	设为当前选中
+The item, folder or character selected in the Workspace	Workspace 中选中的物品、文件夹或角色
+Which way of it the goo leaves (click for the next)	粘液沿它的哪个方向离开（点击切换下一个）
+none	无
+Not on anything	不挂在任何东西上
+Offset X	偏移 X
+Offset Y	偏移 Y
+Offset Z	偏移 Z
+Moved along its X, m	沿其 X 轴移动，m
+Moved along its Y, m	沿其 Y 轴移动，m
+Moved along its Z, m	沿其 Z 轴移动，m
+Aim up/down	俯仰对准
+Aim left/right	左右对准
+Degrees	度
+DRAWN WITH	绘制方式
+This goo is drawn flat by this plugin's own look, or as a mesh with an item's material (any shader).	这些粘液用插件自带的平面外观绘制，或以网格形式套用某个物品的材质（任意着色器）绘制。
+No goo source yet: the look below is for all goo.	还没有粘液源：下面的外观应用于全部粘液。
+COLOUR	颜色
+The colour of the water, and how clear it is.	水的颜色和清澈度。
+A puddle is drawn with its own water shader: the colour and See-through above, the waves and Refraction on the Puddle page.	水洼用专用的水面着色器绘制：上方是颜色和透明度，波浪和折射在水洼页。
+The colour of the water, and how clear it is (clearer water is drawn lighter). Each part below can be tinted on top of it.	水的颜色和清澈度（越清越亮）。下方各部件还可以在此基础上单独染色。
+DROPS AND TRAILS	液滴与拖尾
+The falling drops and the trails behind them.	下落的液滴及其身后的拖尾。
+SPLASHES	水花
+The splash pictures: a spray off something hard, a crown in a puddle or goo.	水花贴图：落在硬物上的雾状飞溅、落入水洼或粘液时的皇冠形水花。
+WET PATCHES	湿痕
+The wet patches drops leave on something hard. Darkening and Wet colour change what they lie on; white = only darker.	液滴落在硬物上留下的湿痕。变暗和湿痕颜色会改变所在表面的颜色；白色 = 只变暗。
+DROPS THAT STAY	留下的液滴
+The look of the drops that stay as goo (Stays on surfaces, Rain page): drawn flat by this plugin's own look, or as a mesh with an item's material (any shader).	留下来的液滴的样式（雨页的「留在表面」）：用插件自带的平面外观绘制，或以网格形式套用某个物品的材质（任意着色器）绘制。
+Built-in 2D	内置 2D 外观
+Material of an item (any shader)	物品的材质（任意着色器）
+Item: 	物品：
+Set to selected item	设为当前选中物品
+Material 	材质 
+, shader 	，着色器 
+: drawn built-in for now	：暂时用内置外观绘制
+Change its shader, colours and textures in MaterialEditor on that item; the goo follows at once. The item can be hidden. A see-through shader does not thin out the tails by itself, and 3D / 360 captures see a shape made for the main view.	在该物品上用 MaterialEditor 修改着色器、颜色和贴图，粘液会立刻跟随变化。物品可以隐藏。透明着色器不会自行让尾部变淡，且 3D / 360 捕获看到的是为主视角制作的形状。
+ triangles, 	 个三角面，
+This goo is more than one mesh can hold in KK (65,000 corners): some of it is left out. Lower its Mesh detail.	在 KK 中这些粘液超出了单个网格的容量（65,000 个顶点角）：有一部分未被绘制。请调低「网格精度」。
+The colour of this goo, and how clear its thin parts are.	这些粘液的颜色，以及稀薄部分的清澈度。
+The bubbles of the BUBBLES button. They have this source's colour, and its Opacity. Clear and drawn by default; Use the goo's shader makes each a ball that looks like this goo (the look on this page, or its item's material).	「气泡」按钮产生的气泡。它们使用本源的色调和不透明度。默认是透明的独立画法；开启「使用粘液的着色器」后，每个气泡都变成与这些粘液相同外观的小球（本页外观或其物品材质）。
+The look below is this source's own.	下面的外观是这个源自己的。
+Copy to all sources	复制到所有源
+Every other goo source gets this look (not its colour)	让其他所有粘液源也使用这个外观（不含颜色）
+OPACITY	不透明度
+How see-through the thick and thin parts and the edges are.	粗部、细部和边缘的透明程度。
+Opacity	不透明度
+All of the goo	整个粘液
+Thick opacity	粗部不透明度
+Heads and thick parts	液头和粗的部分
+Thin opacity	细部不透明度
+Thin strings and tails	细丝和尾端
+Edge opacity	边缘不透明度
+How much more solid the edges look	边缘看起来更实的程度
+SHADING	明暗
+Light and shade on the goo, its highlights, and how much the scene's light colours it.	粘液上的光影、高光，以及受场景光照染色的程度。
+Shading	明暗
+Pile shading	堆叠明暗
+Shade where goo lies on goo	粘液叠在粘液上处的阴影
+Highlight size	高光大小
+Relief	立体感
+How round the goo looks	粘液看起来有多圆润
+CLEAR LIQUID	透明液体
+For juice and other clear liquid, as it is drawn: hardly any fill, a bright line along its edge, big hard glints where it is thick, and a faint glow round it. The shader preset Love juice sets it all; everything at 0 = off.	用于汁液等透明液体的画法：几乎不填充，边缘一线亮边，浓处有大而硬的高光，周围有淡淡的光晕。着色器预设「爱液」会把这些一次设好；全部为 0 = 关闭。
+Clear inside	内部透明
+How much the fill goes, so that the skin behind shows; rim and glints stay	内部填充褪去的程度，好让后面的皮肤透出来；边缘和高光保留
+Bright rim	亮边
+A bright line just inside the edge, brighter towards the light. Thin strands are all rim	紧贴边缘内侧的一条亮线，朝光的一侧更亮。细丝几乎全是亮边
+Rim width	亮边宽度
+Pixels, in a picture 960 high	像素，以 960 高画面为准
+Glints	闪点
+Big hard highlights on drops and thick strands	液滴和粗丝上的大块硬高光
+Glint size	闪点大小
+Shine on thin goo	细粘液亮芯
+A hard white light along the middle of a FADE BURST's strands and dashes, however thin they are	消散爆射的丝和短段中轴上的一条硬白亮线，无论多细都有
+Glow	光晕
+A faint halo round it	周围一圈淡光晕
+Glow width	光晕宽度
+Contour	外轮廓暗线
+A soft dark line just outside the bright one: without it clear liquid is hard to see on pale skin. It has the outline's colour	紧贴亮边外侧的一条柔和暗线：没有它，透明液体在浅色皮肤上很难看清。颜色沿用描边色
+OUTLINE AND EDGES	描边与边缘
+A line round the goo, and how soft its edge is.	粘液外圈的描边，以及边缘的柔和程度。
+Outline width	描边宽度
+Pixels	像素
+Edge softness	边缘柔和度
+SHAPE	形状
+How fat the goo is drawn and what melts together on screen.	粘液画得多粗，以及屏幕上哪些部分会融在一起。
+Merge depth	融合深度
+Goo further apart in depth than this does not melt together on screen	深度上相隔超过这个距离的粘液不会在屏幕上融成一体
+Surface overlap	表面重叠
+How far goo is drawn in front of what it lies on	粘液画在所在表面之前多少
+DRAW ORDER	绘制顺序
+When the goo is drawn among see-through things (glass, see-through clothes, hair tips, effects): Last puts it over all of them; a render queue sorts it with them, by queue and then by distance.	粘液在半透明物体（玻璃、透明衣物、发梢、特效）之间的绘制次序：「最后」表示盖在它们全部之上；渲染队列则与它们一起按队列值和距离排序。
+The shader for render queues did not load: this goo is drawn last.	渲染队列用的着色器未加载：这些粘液将最后绘制。
+Render queue, as in MaterialEditor: 2000 solid things, 2450 cut-out things (most hair), 3000 see-through things; drawn in this order, the same queue furthest first. Last: after everything (how this plugin drew before 0.7.0). Not keyable in Timeline.	渲染队列，含义同 MaterialEditor：2000 实心物体，2450 镂空物体（多数头发），3000 半透明物体；按此顺序绘制，同队列远的先画。「最后」：在一切之后（0.7.0 之前本插件的画法）。不能在 Timeline 打关键帧。
+Render queue	渲染队列
+Last	最后
+After everything see-through (as before)	在所有半透明物体之后（同以前）
+Back to Last	恢复为「最后」
+At 2000 or lower the goo is drawn before characters: it can show black or be hidden by the body. 2001 or more is safe.	2000 或更低时粘液会画在角色之前：可能显示为黑色或被身体遮住。2001 及以上是安全的。
+ Hide what's behind it	 遮挡其后的物体
+Solid goo hides things drawn after it that are behind it (thin see-through tails do not)	实心粘液会遮住其后绘制且位于它后面的物体（半透明细尾不会）
+Reset	重置
+Put this section back to its defaults (this source)	将本小节恢复默认（此源）
+Look section put back to its defaults.	外观小节已恢复默认。
+How fat the goo is drawn round its blobs	粘液画在液滴周围有多粗
+Fatness	胖瘦
+Fatness (inverted)	胖瘦（反向）
+Back to 	恢复为 
+What makes 	让 
+ ripple: the bodies and items added here, where they cross its surface. Nothing else stirs it, except goo and rain that fall into it. Planes and the floor do nothing for a puddle.	 起波纹的东西：此处添加的身体和物品，穿过水面时就会搅动它。除此之外只有落入其中的粘液和雨会起作用。平面和地板对水洼没有作用。
+'s goo lands on; each source has its own.	 的粘液落在哪些东西上；每个源各自独立。
+Copy to all sources	复制到所有源
+Every other goo source lands on the same things, floor and planes	让其他所有粘液源也落在同样的东西、地板和平面上
+ does now.	 相同的地方。
+PLANES AND FLOOR	平面与地板
+Flat things goo lands on without a mesh.	没有网格也能让粘液落上的平面物体。
+ Plane Collider planes	 DynamicBone Plane Collider 平面
+ Plane Collider planes (plugin not installed)	 DynamicBone Plane Collider 平面（未安装该插件）
+ Floor	 地板
+Floor height	地板高度
+Metres (the same for all goo)	米（对所有粘液通用）
+WHAT MAKES IT RIPPLE	什么让它起波纹
+Characters (body and clothes) and items that stir it where they cross its surface. Add what is selected, or scan to pick single meshes.	穿过水面时会搅动它的角色（身体和衣服）与物品。可以添加当前选中项，或扫描后逐个勾选网格。
+WHAT GOO LANDS ON	粘液落在什么上面
+Add selected	添加选中项
+All of an item; body and clothes of a character	整个物品；角色的身体和衣服
+Scan selected	扫描选中项
+List the meshes of what is selected, to tick them one by one	列出选中物品的网格，逐个勾选
+Scan whole scene	扫描整个场景
+List the meshes of the whole scene	列出整个场景的网格
+All	全选
+None	全不选
+Add ticked	添加已勾选
+Close list	关闭列表
+Close the scanned list	关闭扫描出的列表
+Nothing added yet.	尚未添加任何东西。
+Goo no longer lands on it	粘液不再落在它上面
+ meshes: each one costs a little time every frame, also where there is no goo.	 个网格：每一个每帧都耗一点时间，即使那里没有粘液。
+PAINT	画笔
+Paint goo by hand onto what goo lands on and the floor, or a puddle onto something flat, with the left mouse button.	按住鼠标左键，把粘液手动画到粘液可落之处和地板上，或在平面上画水洼。
+ Paint with the left mouse button	 按住鼠标左键绘制
+Camera: hold Ctrl and drag, or drag beside the body, or use the right and middle buttons. 	转视角：按住 Ctrl 拖动，或在身体旁边拖动，或用鼠标右键/中键。
+It may be moved between the two clicks.	两次点击之间可以转动视角。
+The wheel over the body sets the size.	鼠标在身体上的滚轮可调整笔刷大小。
+Splat	溅点
+Drip line	滴线
+Strand	细丝
+Smear	涂抹
+Erase	擦除
+Two points	两点拉丝
+A splat with a web where you click	在点击处画一个带丝网的溅点
+A line of drops as you drag	拖动时画出一串液滴
+A thin strand as you drag	拖动时画出一根细丝
+A thin streak as you drag, like a smear of blood	拖动时画出一道细痕，像血迹拖痕
+Takes goo away where you drag	在拖动处擦除粘液
+Strings between two places: click one, then the other. They snap when the two move apart and form again when they come together (see TWO-POINT STRINGS below)	在两个位置之间拉丝：先点一处，再点另一处。两点分开时会断裂，靠近时重新形成（见下方「两点拉丝」）
+Juice strand	汁丝
+A crooked strand of juice as you drag, ending in a drop where you let go	拖动时画出一根弯曲的汁丝，松开处以一滴液滴收尾
+Juice around	环形汁丝
+One click: strands of juice outwards over the skin, all round the place you click	点一下：以点击处为中心向四周皮肤放射出汁丝
+Real water in any shape you draw, on the floor or another flat place: it ripples and splashes. The first stroke makes a new puddle source on a folder of its own	在平板或其他平面上，用任意形状画出真正的积水：会起波纹、会溅水花。第一笔会自动创建一个水洼源和它自己的文件夹
+Give this source the Love juice look	给这个源套用「爱液」外观
+Paint is drawn with its source's look: sets the colour and look of 	手绘内容使用其源的外观：将 
+ to the shader preset Love juice. White goo wants a source of its own	 的颜色和外观设为着色器预设「爱液」。白色粘液请另用一个源
+ has the Love juice look now.	 已套用「爱液」外观。
+Juice hangs on where it is drawn and follows the skin. It is drawn with this source's look, so keep white goo in another source (+ New).	汁液画在哪就挂在哪，并跟随皮肤运动。它使用本源的绘制外观，所以白色粘液请用另一个源（+ 新建）。
+Draw on the floor or something flat. The first stroke makes a new puddle and opens its Puddle page, where you paint on, rub out and set its depth.	在地板或其他平面上绘制。第一笔会创建新水洼并打开它的水洼页，在那里可以继续画、擦除以及设置深度。
+Now click the other place (short right click: start again).	现在点击另一个位置（短按右键重新开始）。
+Click the first place, e.g. the upper lip.	点击第一个位置，例如上唇。
+Size	大小
+How big a stroke is	笔画的粗细大小
+Juice strands	汁丝数量
+How many strands a click makes	点一下生成多少根丝
+Juice reach	汁丝长度
+How long they are, m (times Size)	丝的长度，m（乘以「大小」）
+Juice crooked	汁丝弯曲
+How bent the strands are; 0 = as you draw them	丝的弯曲程度；0 = 按你画的样子
+Juice uneven	汁丝粗细不均
+How much the strands swell into bellies and thin into necks along their way; 0 = the same all along	丝沿途鼓起变粗又收细成颈的程度；0 = 通体一致
+ Only this source	 仅当前源
+Off: the eraser takes all goo; on: only the goo of the selected source	关：擦除所有粘液；开：只擦除当前选中源的粘液
+ Clear leaves painted goo	 清空时保留手绘粘液
+Undo stroke (	撤销笔画（
+Undo stroke	撤销笔画
+Takes back what the brush did last, or puts back what it erased; the last 20 strokes. Ctrl+Z does the same while the brush is on	撤回画笔上一次的操作，或恢复它擦掉的内容；可撤最近 20 笔。画笔开启时 Ctrl+Z 等效
+Clear painted goo too	同时清除手绘粘液
+QUIVER	颤动
+Lets drawn juice and a fade burst that keeps its shape waver a little, only in the picture: they stay where they are.	让手绘汁液和保持形状的消散爆射轻微晃动，仅影响画面：位置不变。
+On: a string is a curve between its two ends and nothing pushes it: set below how far it hangs and whether it swings. It still thins, snaps and forms again. It goes straight through whatever is between its ends. Off: goo with weight, flung about when the body moves	开：丝是两端之间的一条曲线，不受任何力推动：在下方设置下垂多少、是否摆动。仍会变细、断裂、重新形成，并直接穿过两端之间的任何东西。关：有重量的粘液，随身体运动会甩动
+How far the middle hangs down, times the way between the two ends: 0 = straight, 0.1 = 1 cm on a string of 10 cm. All of it when the string is level, less when it slants, none when it is upright	中点下垂量，以两端距离为倍数：0 = 笔直，0.1 = 10 cm 的丝垂 1 cm。水平时全量，倾斜时递减，竖直时为 0
+How much the middle trails behind when the body moves, and swings back: 0 = it goes with the body as if it were stiff	身体移动时中点落后多少并回摆：0 = 像僵硬一样紧跟身体
+ New strings without physics (they keep their shape)	 新建丝不模拟物理（保持形状）
+Bends down	下垂量
+Swings	摆动
+TWO-POINT STRINGS	两点拉丝
+Strings between two places that come together and part, like saliva between lips. Paint with 'Two points': click one place, then the other. A string thins as the two places move apart and snaps at 'Snaps at'; its halves pull back into beads. New strings form when the two come closer than 'Forms at'.	两个位置靠近又分开时形成的丝，比如嘴唇之间的唾液。用「两点拉丝」画笔：先点一处再点另一处。两点拉开时丝会变细，达到「断裂距离」时断开，两半缩回成珠。靠近到小于「形成距离」时重新形成新丝。
+Pick a source first: the strings are of its goo.	请先选一个源：丝使用它的粘液。
+None for 	还没有 
+ yet.	 的拉丝。
+Open this one	打开这一条
+an end is missing (is what it was put on there?)	一端不见了（它挂着的那个还在吗？）
+joined 	已连接 
+snapped	已断开
+ cm apart	 cm
+, off	，已关闭
+Name	名称
+ On	 启用
+Off: its strings snap and no new ones form	关：它的丝会断开且不再形成新丝
+ on	 启用
+ Pass through surfaces	 穿透表面
+On: the strings and the beads left when they snap never land on anything; they hang through it. The two ends stay where they were put either way	开：丝以及断后留下的珠不会落在任何东西上，会穿过去悬着。两种情况下两端都留在你点选的位置
+ pass through	 穿透
+ No physics (keeps its shape)	 无物理（保持形状）
+ no physics	 无物理
+How many strings run between the two places. They spread a little around each place and snap one after another	两点之间并排的丝数。它们会在两个位置周围略微散开，并逐根先后断开
+Snaps at (cm)	断裂距离 (cm)
+How far apart the two places get before the strings snap: one after another, between 0.8 and 1.2 times this	两点拉开到多远时丝会断开：逐根断开，在 0.8～1.2 倍此值之间
+Forms at (cm)	形成距离 (cm)
+New strings form when the two places come closer than this (at most 0.75 of Snaps at, or they would snap again at once)	两点靠近到此值以内时生成新丝（最多为断裂距离的 0.75，否则会立刻再断）
+How thick the strings are, times the source's thickness (Physics page). They thin as they stretch	丝的粗细，相对于源的粗细（物理页）的倍数。拉伸时会变细
+Spread (cm)	展开宽度 (cm)
+How wide the row of strings is, along the gap between the two places (along the lips). Changing it puts the strings again	一排丝的宽度，沿两点连线方向（沿嘴唇方向）分布。改动后会重新生成丝
+Join now	立即连接
+Every string forms now, if the two places are closer than where it would snap	若两点距离小于断裂距离，立即形成所有丝
+Snap now	立即断开
+Every string snaps now; new ones form when the two places come close again	立即断开所有丝；两点再次靠近时重新形成
+Removes this pair, its strings and the goo at its ends	移除这对拉丝、它的丝以及两端的粘液
+key here	在此打帧
+ now.	。
+TL KEY 1	帧值 1
+TL KEY 0	帧值 0
+now	立即
+TRIGGERS	触发器
+\"key here\" puts a key at Timeline's cursor and makes the track if there is none. A trigger fires once when its value goes from 0 to 1, and again in every loop.	「在此打帧」会在时间轴光标处打一个关键帧，没有轨道则自动创建。触发器在数值从 0 变成 1 时触发一次，每个循环都会再触发。
+Takes away all goo	清除所有粘液
+A few strong pulses	几下强力脉冲
+One big load at once	一次喷出一大团
+A burst that vanishes soon	很快消散的爆射
+A batch of bubbles that pop	一批会破裂的气泡
+Strings between	两端拉丝
+Strings shot to the other end	射向另一端的丝
+Takes away this source's goo	清除这个源的粘液
+LOOPS AND SPEED	循环与速度
+What happens when Timeline loops, and how fast goo runs.	时间轴循环时会发生什么，以及粘液运行得多快。
+Clearing of 	清空设置属于 
+; each source has its own.	；每个源各自独立。
+ Clear at loop start (off = goo carries over)	 循环开始时清空（关 = 粘液延续到下一轮）
+Clear fades over	清空渐隐时长
+Seconds a clear takes to fade this goo out	清空时这个源的粘液淡出所需秒数
+Seconds a clear takes to fade the goo out	清空时粘液淡出所需秒数
+Goo speed	粘液速度
+1 = natural speed	1 = 正常速度
+ Timescale also speeds up goo (off = goo keeps its speed)	 时间缩放同时加速粘液（关 = 粘液保持自身速度）
+Timescale is 1: goo and animation run at natural speed.	时间缩放为 1：粘液和动画都以正常速度运行。
+TIMELINE LIST	时间轴列表
+Beside each slider: R puts it back, O picks it so that Timeline's list offers it, K keys its value at Timeline's cursor. Pour, squirt, burst, strings, clear and freeze are always offered.	每个滑块旁：R 恢复默认，O 选中后时间轴列表才会提供它，K 把它的值打到时间轴光标处。倾倒、喷出、爆射、拉丝、清空和冻结始终可用。
+Sliders picked with O: 	已用 O 选中的滑块：
+Unpick all	取消全部选中
+No slider is offered in Timeline now; the buttons still are.	时间轴中现在不提供任何滑块；按钮仍然可用。
+RECORD	录制
+Keeps one pass of Timeline frame by frame. After that, scrubbing shows the exact frame and an export shows what you saw.	逐帧记录一遍时间轴播放。之后拖动时间轴显示的就是录制的那一帧，导出视频也和你看到的一致。
+Recording...	录制中...
+Record a pass	录制一遍
+ Use it	 使用录制
+Delete	删除
+Loops before	先播循环数
+Loops played before the pass that is kept	在正式录制前先播的循环圈数
+Loop blend	循环融合
+Seconds over which the end of the loop melts into its start, so the loop has no jump. Recorded with the pass: record again after changing it. 0 = off	循环末尾融进开头的时长（秒），使循环无跳变。会随录制一起保存：改后需重录。0 = 关
+A seamless loop needs a recording: goo is a simulation and never repeats by itself. For a video loop, VideoExport with Realign off and Prewarm 3.	无缝循环必须录制：粘液是模拟，不会自己重复。做视频循环时，VideoExport 关闭 Realign、Prewarm 设为 3。
+ frames, 	 帧，
+, seam blended over 	，接缝融合 
+, no seam blend	，无接缝融合
+ Save it in the scene (adds 	 保存到场景文件（文件增加 
+ to the file)	）
+Really add it to the scene file?	确实要写入场景文件吗？
+Yes	是
+No	否
+FADE BURST FROM A MOVEMENT	从动作生成消散爆射
+Keys FADE BURST at every stroke of a movement that is in Timeline (the hips, a bone, an item). In Timeline select the movement's key at the deepest point, press Use Timeline selection, then Write keys. What is written are ordinary keys.	给时间轴里某个动作（胯部、骨骼、物品）的每一次抽动打上「消散爆射」。在时间轴中选中该动作最深处的那一帧，按「使用时间轴选区」，再按「写入关键帧」。写进去的是普通关键帧。
+Use Timeline selection	使用时间轴选区
+Takes the track and the time of the key selected in Timeline: the deepest point	取时间轴中选中关键帧的轨道和时间：即最深处
+no movement picked yet	尚未选择动作
+Min push in	最小推进
+How far in it must come to count, as a share of the way it last went out. Lower = fires earlier, and at shallower strokes	要推进多少才算数，相对于上次推出距离的比例。越低 = 触发越早，浅的抽动也算
+Min pull out	最小拉出
+How far it must go back out before the next one counts, as a share of the last stroke	要拉回多少之后下一次才算数，相对于上一次行程的比例
+Earlier / later	提前 / 延后
+Seconds added to each key: below 0 = before the deepest point	每个关键帧加上多少秒：小于 0 = 早于最深处
+From	起始
+Only strokes after this time, s	只取此时间之后的抽动，s
+To	结束
+Only strokes before this time, s; 0 = to the end	只取此时间之前的抽动，s；0 = 到结尾
+ The other way round	 反向
+When it finds the way out instead of the way in	改为寻找推出的那一程，而不是推进的一程
+ Replace this source's fade burst keys	 替换这个源的消散爆射关键帧
+Off: the new keys are added to those that are there	关：新关键帧追加到已有的后面
+Write keys	写入关键帧
+ at each stroke	 的消散爆射
+TIME	耗时
+Milliseconds a frame, averaged.	每帧毫秒数（取平均）。
+Colliders	碰撞体
+ ms	 ms
+Strings and pool	丝与液池
+Draw list	绘制列表
+Item material mesh	物品材质网格
+Following characters	跟随角色
+Blobs / pool pieces	液滴 / 液池块
+Splats	溅点
+Surface searches	表面查询
+Meshes in use	使用中的网格
+ triangles near goo	 个三角面靠近粘液
+Field	绘制场
+DETAIL	精度
+Lighter or finer goo. The two switches only ever change what you see while working, never pictures or exports.	粘液更轻量或更精细。下面两个开关只影响工作时看到的效果，绝不影响截图或导出。
+Fewer blobs (this source), coarser colliders and drawing	更少液滴（此源）、更粗的碰撞和绘制
+As it starts	启动时的设置
+Max blobs (this source)	最大液滴数（此源）
+Max blobs	最大液滴数
+The oldest make room for new ones	最旧的腾位给新的
+More than 5,000 blobs: each frame costs more, roughly in step with the number of blobs.	超过 5,000 个液滴：每帧开销增大，大致与液滴数成正比。
+Drawing detail	绘制精度
+How finely the goo is drawn on screen (all goo). Lower = faster, softer	屏幕上粘液绘制得多细（所有粘液）。越低 = 越快、越柔和
+Collider detail	碰撞精度
+How finely characters and items are followed	跟随角色和物品的精细程度
+ Auto detail: coarser on screen when goo fills much of it	 自动降精度：粘液占屏幕很大时降低画面精度
+Never in pictures or exports	截屏和导出时绝不生效
+ Less detail while working (never in pictures, exports or recordings)	 工作时降低细节（截屏、导出和录制中永不生效）
+Goo out of view is not drawn, and goo that has lain still is looked at less often	视野外的粘液不绘制，静止不动的粘液减少刷新
+COLLIDERS	碰撞体
+Each mesh goo can land on, and how it is followed.	每个粘液可落上的网格，以及它的跟随方式。
+ of 	 / 
+ triangles	 个三角面
+being made	正在生成
+not near goo yet	附近还没有粘液
+, animated	，带动画
+Colour	颜色
+Put this section back to its defaults (this goo)	将本小节恢复默认（此粘液）
+ put back to its defaults.	 已恢复默认。
+Drops look	液滴外观
+Splash look	水花外观
+Wet look	湿痕外观
+Splash colour	水花颜色
+Wet colour	湿痕颜色
+Shape	形状
+An oval with a rounded, uneven edge	椭圆形，边缘圆润不规则
+Rectangle	矩形
+A flat rectangle (a bath's water), its corners sharp or rounded	平整的矩形（浴缸的水），四角可直可圆
+Painted	手绘
+The shape you draw with the brush, any shape you like	用画笔随手画出的任意形状
+The bubbles are balls with the item's material, which decides how see-through they are.	气泡是套用该物品材质的球体，透明度由该材质决定。
+Back to on	恢复为开
+Back to off	恢复为关
+Drag on the floor or whatever the puddle lies on. Camera: hold Ctrl and drag, or use the right and middle buttons; the wheel sets the brush's size	在地板或水洼所在平面上拖动。转视角：按住 Ctrl 拖动，或用右键/中键；滚轮调整笔刷大小
+Add water	加水
+Water along what you draw. Strokes that touch become one piece	沿绘制轨迹补水。相接的笔画会连成一片
+Rub out	擦除水
+Takes water of this puddle away where you draw	在绘制处擦掉这个水洼的水
+Another puddle	另起水洼
+The next stroke starts a new puddle, with a source and a folder of its own: elsewhere, higher or lower, or with another look	下一笔开始一个新水洼，拥有自己的源和文件夹：可在别处、更高或更低，或使用不同外观
+Brush size	笔刷大小
+1 is 10 cm across. The mouse wheel does the same over the floor	1 = 直径 10 cm。鼠标在地板上滚动滚轮等效
+Takes the last stroke back; the last 20. Ctrl+Z does the same while the brush is on	撤回上一笔；最多 20 笔。画笔开启时 Ctrl+Z 等效
+Clear shape	清空形状
+All of its water away, to draw it anew. Undo stroke brings it back	移走它的所有水，以便重新绘制。撤销笔画可恢复
+No water yet: turn the brush on and draw on the floor.	还没有水：开启画笔并在地板上绘制。
+Picked: Timeline offers '	已选中：时间轴会提供「
+' (click to stop)	」（点击取消）
+Pick '	选中「
+' so that Timeline offers it	」，让时间轴提供它
+Key '	在时间轴光标处为「
+ is not offered in Timeline any more.	 已不再出现在时间轴列表中。
+ is offered in Timeline now.	 已出现在时间轴列表中。
+A puddle has no physics presets; a shader preset below gives it its colour (Water, Clear wet, Milky white...).	水洼没有物理预设；用下方的着色器预设给它定颜色（水、清澈湿润、乳白……）。
+How the goo being edited moves; its colour stays.	只改当前粘液的运动方式，不改颜色。
+YOURS	我的预设
+Put this preset on the goo being edited	把这个预设应用到正在编辑的粘液
+Save	保存
+Save the goo being edited into this preset	把正在编辑的粘液存进这个预设
+X	删
+Delete this preset	删除这个预设
+Save new	另存为新预设
+A new preset from the goo being edited	用正在编辑的粘液创建新预设
+SHADER PRESETS	着色器预设
+The colour and look of the goo being edited.	正在编辑的粘液的颜色和外观。
+This goo uses an item's material: a shader preset changes only its colour numbers and its built-in look (for when it is drawn built-in).	这些粘液使用了物品材质：着色器预设只会改它的颜色数值和内置外观（用于内置绘制时）。
+Put this shader preset on	应用这个着色器预设
+Save the colour and look as they are into this preset	把当前的颜色和外观存进这个预设
+A new shader preset from the colour and look as they are	用当前颜色和外观创建新着色器预设

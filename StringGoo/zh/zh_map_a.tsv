@@ -1,0 +1,342 @@
+Pour	倾倒
+Squirt	喷出
+Burst	爆射
+Strings	丝线
+Surface	附着
+Between	两端
+Bubbles	气泡
+Pool	液池
+Colour	颜色
+Shader	着色器
+Fade burst	消散爆射
+Juice	汁液
+Foam	泡沫
+Foam look	泡沫外观
+Kind	类型
+Rain	雨
+Splash	水花
+Puddle	水洼
+Waves	波纹
+Old splash	旧水花
+Rain power	雨势
+Rain colour	雨色
+Pouring	倾倒中
+Steady flow on or off	持续流淌的开关
+Speed	速度
+How fast it leaves, m/s. Below 0.6 it swells into drops, above it pours as a rope	离开源头的速度，m/s。低于 0.6 时胀成滴状，高于则拉成一股绳状
+Amount	量
+How much goo, 1 = normal	粘液量，1 = 正常
+Thickness	粗细
+Radius of a rope, m	绳状液的半径，m
+Spread	散布角
+Degrees to either side	向两侧散开的度数
+Scatter	飞散
+Loose droplets beside the rope	绳状液旁边散落的液滴
+Lifetime	寿命
+Seconds until it fades	消失前的秒数
+Cling to source	粘在源上
+The end of a string stays on the source until it snaps	丝的一端留在源头上，直到断裂
+Outlet width	出口宽度
+Slow pouring: size of the opening it comes out of	慢速倾倒时：流出开口的大小
+Outlet length	出口长度
+Outlet angle	出口角度
+Pulsing	脉冲
+0 = steady, 1 = only in pulses	0 = 平稳，1 = 只以脉冲方式
+Pulse rate	脉冲频率
+Per second	每秒次数
+Pulses	脉冲数
+Pulses per squirt	每次喷出的脉冲数
+Interval	间隔
+Seconds between pulses	脉冲之间的秒数
+Pulse length	脉冲时长
+Seconds	秒
+Fade	衰减
+How much weaker the later pulses are	后面的脉冲减弱多少
+Vary	随机变化
+Random differences between pulses	脉冲之间的随机差异
+Strength	力度
+How fast the tips leave, m/s; the root stays at the source	尖端飞出的速度，m/s；根部留在源头上
+Spread angle	散布角度
+Degrees around the source's axis: 0 = straight, 180 = all round	围绕源轴线的角度：0 = 笔直，180 = 四周全向
+Hold together	抱团时长
+Seconds it stays one mass before it tears into strings, when Stays joined is 0; otherwise how long its strings pull on each other	Stays joined 为 0 时，保持一整团多久后才裂成丝；否则表示这些丝互相拉扯的时长
+Stays joined	保持连片
+Metres it travels as one sheet, at any strength, before it opens into strings; the tips first. 0 = as before version 0.4	无论力度多大，先以整片形态飞出的距离，m，之后才散成丝；尖端先散。0 = 0.4 版之前的效果
+Fingers	分叉数
+Strings it tears into	裂成的丝数
+Drops	液滴
+Share that flies off as loose drops	以散落液滴飞出的比例
+Unevenness	不均度
+A few go much further	少数会飞得更远
+Drop size	液滴大小
+Duration	持续时间
+Seconds; 0 = all at once	秒；0 = 一次性全部
+Root cling	根部粘连
+How long it stays tied to the source; 1 = until it snaps by itself	根部与源头保持连接多久；1 = 直到自行断裂
+Gravity	重力
+Downward pull, m/s2	向下拉力，m/s²
+Stretch	拉伸
+How easily a string lengthens	丝被拉长的容易程度
+Snap	断裂
+Snaps when thinner than this share of the thickness	细到不足粗细的这个比例时断裂
+Heads	液头
+How fast goo gathers into heads	粘液聚成液头的快慢
+Beads	成珠
+How strongly thin parts bead up	细段缩成珠状的强度
+Air drag	空气阻力
+Wobble	摆动
+How wavy a rope leaves the source	绳状液离开源头时的弯曲程度
+Runny	稀薄
+Thin like water or blood instead of stringy: a stream breaks into drops, nothing hangs in strings, drops run on skin. 0 = goo	像水或血一样稀薄而不拉丝：水流碎成液滴，不挂丝，液滴在皮肤上流淌。0 = 粘液
+Grip	附着
+How much thin goo holds its place	稀薄粘液保持原位的程度
+Slide	下滑
+How fast heavy heads run down	重液头向下流淌的快慢
+Drip size	滴落大小
+How heavy a head gets before it lets go under an overhang	悬在突出处下方时，液头长到多重才滴落
+Web	丝网
+Side arms and cross links where it lands	落点处向外伸出的分支和交叉连接
+Web reach	丝网伸展
+Length of the arms, m	分支的长度，m
+Bridge	桥接
+Strings between two surfaces it touches	同时碰到的两个表面之间形成的丝
+Lying width	塌落宽度
+A string lying on something is never drawn thinner than this share of the thickness	丝平躺在表面时，绘制粗细不低于粗细的这个比例
+Melt time	融化时间
+Seconds a string lies on level ground before it melts into a pool; goo that piles up melts at once	丝在平地上躺多久后融进液池，秒；堆积的粘液立即融化
+Web cells	网格孔
+Closed, rounded holes where a thick blob lands	浓稠液滴落地处形成的封闭圆孔
+Smear	拖痕
+A drop that runs leaves a streak behind and gets smaller as it goes, until it stops	滑落的液滴会留下拖痕并逐渐变小，直到停下
+Streak lasts	拖痕存留
+Seconds a streak stays before it fades; 0 = until cleared	拖痕消失前存留的秒数；0 = 直到被清除
+Strands	股数
+Strings between the two ends	两端之间的丝数
+Sag	下垂
+Snaps at	断裂长度
+Length at which they snap, m	断开时的长度，m
+Shot speed	射出速度
+How fast the strings fly from the source to the other end, m/s; 0 = they are there at once, as before 0.4.3	丝从源头飞向另一端的速度，m/s；0 = 立即出现，同 0.4.3 版之前
+Bubble size	气泡大小
+Froth	泡沫层
+Small bubbles at the rim of a pool	液池边缘的小气泡
+Pop time	破裂时间
+Seconds a bubble lasts	气泡存在的秒数
+Goo that lands flat piles up into a pool	落在平面上的粘液会堆成液池
+Stack height	堆高
+How steep the heap can stand before it creeps	堆积多陡之后才开始蔓延
+Spread speed	蔓延速度
+Sink time	沉没时间
+Seconds until a landed piece melts into the heap	落下的粘液块融进堆里的秒数
+Coiling	盘绕
+How much a falling string coils as it lands	下落的丝落地时盘绕的程度
+Edge thickness	边缘厚度
+Pool size limit	液池上限
+Most pieces in all the pools of this emitter	此粘液源所有液池中最多的块数
+Lobes	外溅瓣
+Goo that falls fast splashes outward: a star instead of a round pool	快速落下的粘液向外飞溅：形成星形而非圆形液池
+Red	红
+Green	绿
+Blue	蓝
+See-through	透明度
+How clear thin goo is	稀薄粘液的清澈程度
+Use the item's material	使用物品的材质
+Draw this goo with the material (and shader) of the item picked below	用下方所选物品的材质（及着色器）绘制这些粘液
+Mesh detail	网格精度
+Finer = smoother, slower	越精细 = 越平滑、越慢
+Texture size	贴图尺寸
+Metres one texture covers	一张贴图覆盖的米数
+Fades after	多久后消散
+Seconds a FADE BURST's goo flies before it starts to vanish	消散爆射的粘液飞出多久后开始消失，秒
+Fade time	消散时间
+Seconds it takes to vanish: it slowly turns see-through	完全消失所需秒数：逐渐变得透明
+Pass through surfaces	穿透表面
+On: it lands on nothing and flies through bodies, items and the floor	开：不落在任何东西上，直接穿过身体、物品和地板
+Keeps its shape	保持形状
+On: strands that shoot out, let go and fly on as they are, breaking up, until they have faded (juice). Off: the same goo as BURST, which tears into strings and beads and falls	开：喷出的汁丝脱离源后保持原样继续飞散、逐渐碎裂，直至消散（汁液）。关：与「爆射」相同的粘液，会裂成丝和珠并下落
+Reach	射程
+How far they shoot out, m	向外射出的距离，m
+Strand thickness	丝粗
+Radius of a strand, m, where it is thickest, near its tip; its root is fine	单根丝最粗处的半径（靠近尖端），m；根部很细
+Uneven width	粗细不均
+How much a strand swells into bellies and thins into necks along its way, and how different the strands are; 0 = the same all along	丝沿途鼓起变粗又收细成颈的程度，以及各丝之间的差异；0 = 通体一致
+Crooked	弯曲
+How bent the strands are; 0 = straight	丝的弯曲程度；0 = 笔直
+Open middle	中空角
+Share of the Spread angle round the axis that stays empty: what goes in is there	围绕轴线的散布角中保持空出的比例（等于往里灌入的部分）
+Shoots out in	射出用时
+Seconds until the strands are nearly as far as they go	丝射到接近最远处所需的秒数
+Falls	下落
+How much they are pulled down: 1 = 1.5 m/s2, whatever Gravity is; 0 = not at all	向下受拉的强弱：1 = 1.5 m/s²，与 Gravity 无关；0 = 不下落
+Round drops	圆滴数
+Drops that fly on past the strands	越过丝继续飞出的液滴数
+Keeps flying	继续飞行
+How fast they go on once they are out, m/s: they let go of the source and fly on by themselves, slowing gently, while they fade. 0 = they stop where they are	射出后继续飞行的速度，m/s：脱离源后自行前飞并缓慢减速，同时逐渐消散。0 = 原地停下
+Breaks up	碎裂
+Strands tear into dashes and drops, from the root outwards. 0 = they stay in one piece, 1 = into many short ones, early	丝从根部开始裂成短段和液滴。0 = 保持整根，1 = 早早裂成许多短段
+Different each time	每次不同
+How different one burst is from the next: how many strands and drops, how big, how it leans, and which strands are long	每次爆射之间的差异：丝和液滴的数量、大小、偏向，以及哪些丝更长
+Quiver	颤动
+How far drawn juice and a burst that keeps its shape waver to the side, mm; 0 = still	画出的汁液和保持形状的爆射向侧面抖动的幅度，mm；0 = 静止
+Quiver speed	颤动速度
+Wavers a second (fitted to Timeline's length, so that a loop has no jump)	每秒摆动次数（会贴合 Timeline 时长，循环无跳变）
+Bubbles a press	每按气泡数
+How many one press of BUBBLES makes	每按一次「气泡」产生多少个
+Over	冒出时长
+Seconds in which they come, one after the other; 0 = all at once	这些气泡陆续冒出的秒数；0 = 一次全出
+Steady, a second	持续每秒
+Bubbles that keep coming without pressing, so many a second; 0 = none. Key it to let foam start and stop	不按键也持续冒出的气泡，每秒几个；0 = 不冒。可打关键帧控制泡沫起停
+Size randomness	大小随机
+How different in size the bubbles are: many small ones and a few big ones. 0 = all the same, 0.5 = from half to 1.7 times Bubble size, 1 = from a quarter to 3 times	气泡大小的差异：许多小的、少数大的。0 = 全相同，0.5 = 气泡大小的 0.5～1.7 倍，1 = 0.25～3 倍
+Area	区域半径
+How far around the source they form, m	在源头周围多大范围内生成，m
+Stick to the source	粘在源上
+On: they gather at the source, go along with it and push one another out into a cluster. Off: they fly off, and gravity moves them	开：聚在源头处、跟随源头移动，并互相挤成一簇。关：飞离源头，受重力影响
+Push apart	互相推开
+How strongly bubbles that touch push one another away; 0 = they go through each other	相碰的气泡互相推开的强度；0 = 彼此穿透
+Touch surfaces	碰到表面
+On: bodies, items and the floor (Surfaces page) stop them: a flying bubble sits where it lands and goes along with the body until it pops. Off: they pass through everything	开：身体、物品和地板（表面页）会挡住它们——飞行的气泡落在哪就停在哪，跟着身体走直到破裂。关：穿过一切
+Lasts	存在时长
+Seconds until a bubble pops	气泡破裂前的秒数
+Lasts spread	时长差异
+Some pop this much sooner or later, at random	随机地提前或延后多久破裂
+Use the goo's shader	使用粘液的着色器
+On: each bubble is drawn as a ball of this source's goo, with its colour, opacity, shading, highlights and outline, or with the item's material when the goo has one. Off: the clear bubble look below	开：每个气泡都画成这个源粘液的小球，带它的颜色、不透明度、明暗、高光和描边；粘液用物品材质时也用该材质。关：用下方原版气泡外观
+Bubble fill	气泡填充
+How much of the source's colour is in the bubbles; 0 = only their rim and glints show. With the goo's shader: 0 = a thin skin of goo, see-through in the middle, 1 = a solid ball	气泡里含多少源的颜色；0 = 只显示边缘和高光。用粘液着色器时：0 = 一层薄粘液皮、中间透明，1 = 实心球
+Bubble rim	气泡边缘
+The bright line along a bubble's edge	气泡边缘的亮线
+Bubble glints	气泡高光
+The hard highlights on a bubble	气泡上的硬高光
+Bubble contour	气泡轮廓
+A soft dark line round a bubble, so that it shows on pale skin. It has the outline's colour (Look)	气泡外圈的柔和暗线，使其在浅色皮肤上也能看清。颜色取自描边色（外观页）
+0 goo, 1 rain or shower, 2 puddle or bath	0 粘液，1 雨/淋浴，2 水洼/浴水
+Falls into puddles	落入水洼
+Goo or rain that falls into a puddle source's area vanishes into it and ripples it	掉进水洼源区域的粘液或雨会融入其中并激起波纹
+Area X	区域宽 X
+Width of the area the drops start from, m (along the item's X)	液滴起始区域的宽度，m（沿物品 X 轴）
+Area Z	区域深 Z
+Depth of that area, m	该区域的深度，m
+Round area	圆形区域
+A disc (an ellipse) instead of a rectangle	用圆盘（椭圆）代替矩形
+Drops a second	每秒液滴数
+How many drops start each second	每秒生成多少液滴
+Radius of a drop, m	液滴半径，m
+Size spread	大小差异
+Drops this much smaller or bigger at random	液滴随机缩小或放大的幅度
+Start speed	初速度
+How fast they leave the area, m/s	离开区域的速度，m/s
+Degrees they may leave off the source's axis	允许偏离源轴线的角度（度）
+Wind X	风 X
+Sideways push, m/s, along the world's X	沿世界 X 轴的侧向推力，m/s
+Wind Z	风 Z
+Along the world's Z	沿世界 Z 轴
+Trail length	拖尾长度
+A falling drop draws a thin trail behind it, as long as the way it came in this many 30ths of a second; 0 = no trails	下落液滴在身后画出的细拖尾，长度等于它在多少个 1/30 秒内走过的距离；0 = 无拖尾
+Splash drops	水花液滴
+Not used since 0.11.0	0.11.0 起已弃用
+Splash speed	水花速度
+Splash droplet size	水花液滴大小
+Splash lasts	水花时长
+Seconds a splash takes to play	水花播放一次所需的秒数
+Stays on surfaces	留在表面
+Share of the drops that also stay where they land as goo that may run down (0 = none: only wet patches)	落地后留下成为粘液并可能流下的液滴比例（0 = 无：只留湿痕）
+Wet drops last	湿滴存留
+Seconds a drop that stayed lasts before it fades	留下的液滴消失前存留的秒数
+Size X	尺寸 X
+Width, m (along the item's X)	宽度，m（沿物品 X 轴）
+Size Z	尺寸 Z
+Depth, m	深度，m
+Puddle shape	水洼形状
+On: a puddle, an oval with an uneven, rounded edge; off: a rectangle	开：水洼——边缘不规则的圆润椭圆；关：矩形
+Soft edge	柔和边缘
+How wide its edge fades, m	边缘渐隐的宽度，m
+Detail	细节
+Cells along the longer side: finer ripples, slower	沿长边的格数：越多波纹越细、越慢
+Refraction	折射
+How much what is under it is bent by the waves	水下的景物被波纹扭曲的程度
+Wave speed	波速
+How fast ripples run, m/s. With Depth above 0 the depth decides that, and this is how much faster or slower than real: 0.35 = as real water	波纹传播速度，m/s。Depth 大于 0 时由深度决定实际波速，此值为相对真实水的快慢倍率：0.35 = 与真实水相同
+Ripple fade	波纹衰减
+How fast ripples die down, per second	波纹每秒衰减的快慢
+Ripple strength	波纹强度
+How strongly bodies and drops stir it	身体和液滴搅动水面的强度
+Ripple height	波纹高度
+How high waves are drawn, times their real height	波浪绘制高度相对于真实高度的倍数
+Idle waves	静态波纹
+A gentle wobble even when nothing touches it; 0 = still	没有东西接触时也有的轻微晃动；0 = 静止
+Idle wave size	静态波大小
+Length of those waves, m	这些波纹的波长，m
+Trail width	拖尾宽度
+Width of a drop's trail, times the drop	液滴拖尾的宽度，相对于液滴的倍数
+Trail strength	拖尾强度
+How visible the trails are	拖尾的明显程度
+Density	密度
+How much rain: times Drops a second (Rain page). Key it to let rain build up or die down	雨的多少：相对于「每秒液滴数」（雨页）的倍数。可打关键帧让雨渐强或渐弱
+Power	强度
+How hard it comes down: times Start speed (Rain page), and bigger splashes	下得多猛：相对于「初速度」（雨页）的倍数，同时水花更大
+Splash size	水花大小
+Width of a splash, cm, for a drop of Drop size (bigger drops splash bigger)	Drop size 大小的液滴产生的水花宽度，cm（液滴越大水花越大）
+Splash strength	水花强度
+How visible splashes are; 0 = none	水花的明显程度；0 = 不显示
+Wet patch size	湿痕大小
+Width of the wet patch a drop leaves on something hard, cm; 0 = none	液滴落在坚硬表面上留下的湿痕宽度，cm；0 = 无
+Wet patches last	湿痕存留
+Seconds a wet patch takes to dry	湿痕变干所需的秒数
+Wet patch strength	湿痕强度
+How much darker and shinier a wet patch makes what it is on	湿痕让所在表面变暗变亮的程度
+Drop drawn size	液滴绘制大小
+How big a falling drop is drawn, times its size (Drop size, Rain page)	下落液滴画多大，相对于它的大小（雨页的 Drop size）的倍数
+Drop stretch	液滴拉长
+How much longer than wide a falling drop is drawn, along its fall	下落液滴沿下落方向画得比宽度长多少
+Drop strength	液滴强度
+How visible the falling drops are; 0 = only their trails	下落液滴的明显程度；0 = 只画拖尾
+Brightness	亮度
+How bright the drops and trails are drawn	液滴和拖尾绘制的亮度
+Scene light	场景光照
+How much the scene's light colours the drops and trails; 0 = their own colour only	场景光对液滴和拖尾的染色程度；0 = 只用自身颜色
+Splash height	水花高度
+How tall a splash is, times its usual height (half its width)	水花画多高，相对于通常高度（宽度的一半）的倍数
+Crown size	皇冠大小
+Size of the crown a drop makes in a puddle or goo, times Splash size	液滴落入水洼或粘液时溅起的皇冠大小，相对于 Splash size 的倍数
+Splash size spread	水花大小差异
+Splashes this much smaller or bigger at random	水花随机缩小或放大的幅度
+Patch size spread	湿痕大小差异
+Wet patches this much smaller or bigger at random	湿痕随机缩小或放大的幅度
+Darkening	变暗
+How much darker a wet patch makes the floor, items and clothes	湿痕让地板、物品和衣物变暗的程度
+Darkening on skin	皮肤变暗
+How much darker it makes bare skin (skin mostly shines when wet)	让裸露皮肤变暗的程度（皮肤沾湿主要是发亮）
+Shine	光泽
+How much a wet patch shines	湿痕发亮的程度
+Rounded corners	圆角
+How round the rectangle's corners are: 0 sharp, 1 as round as its shorter side allows	矩形四角的圆滑程度：0 = 直角，1 = 短边允许的最圆
+Uneven edge	不规则边缘
+How uneven the puddle's edge is; 0 = exactly the oval, or what you painted	水洼边缘的不规则程度；0 = 严格椭圆或你画出的形状
+Outline	轮廓
+Which uneven outline: each whole number is another	哪一种不规则轮廓：每个整数对应一种
+Reflection	倒影
+How much it mirrors the sky where it is seen from the side	从侧面看时映出天空的程度
+Highlights	高光
+How bright the light's highlight on the water is	水面上光源高光的亮度
+Depth	深度
+How deep it is, m. Deeper water makes faster, higher waves that last longer, and its colour gets stronger towards the deep middle. 0 = a flat film, as puddles were before	水有多深，m。越深波浪越快、越高、持续越久，颜色向深处中心越浓。0 = 一层薄水膜，同旧版水洼
+See the real bottom	看到真实底部
+On: a bath. What is in the water fades the deeper it is. Off: a puddle on a flat floor, whose depth is only painted	开：浴水。水中物体越深越淡。关：平地上的水洼，深度只是画出来的效果
+White foam on high, steep waves (only with Depth above 0)	高陡波浪上的白沫（仅当 Depth 大于 0）
+Splash amount	水花量
+How much water a hard hit throws up; 0 = none. Hits come from the bodies and items on its Surfaces page, and from goo and rain that fall in fast	重击溅起多少水；0 = 无。来自其表面页中的身体和物品，以及快速落入的粘液和雨
+Splash from speed	起溅速度
+A body must hit the water this fast, m/s, before it splashes. Faster hits throw more, higher	身体入水速度达到此值，m/s，才会溅起水花。越快溅得越多越高
+Splash drop size	水花液滴大小
+Radius of a splashed drop, mm; some are smaller, a few bigger	溅起液滴的半径，mm；有些更小，少数更大
+Painted shape	手绘形状
+On: its shape is what you paint with the brush, instead of an oval or a rectangle	开：形状改为你用画笔画的，而不用椭圆或矩形
+Draw order	绘制顺序
+When the water is drawn among see-through things. If an item hides water that lies on it, put this higher: Studio's basic shapes are drawn at 4907, so 4908 puts water over them	水在半透明物体之间的绘制次序。若物品遮住了它上面的水，就调高此值：工作室的基础形状在 4907 绘制，4908 即可让水盖在它们上面
+The drops' and trails' colour, times the source's colour (white = as the source)	液滴和拖尾的颜色，乘以源颜色的倍数（白色 = 同源色）
+The splashes' colour, times the source's colour (white = as the source)	水花的颜色，乘以源颜色的倍数（白色 = 同源色）
+How bright the splashes are drawn	水花绘制的亮度
+How much the scene's light colours the splashes; 0 = their own colour only	场景光对水花的染色程度；0 = 只用自身颜色
+The colour a wet patch tints what it is on; white = only darker	湿痕给所在表面染上的颜色；白色 = 只变暗
+How much the scene's light colours the goo	场景光对粘液的染色程度

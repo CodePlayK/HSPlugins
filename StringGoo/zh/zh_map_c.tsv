@@ -1,0 +1,111 @@
+Shower	淋浴
+Honey	蜂蜜
+Syrup	糖浆
+Slime	史莱姆
+Melted cheese	融化的奶酪
+Caramel	焦糖
+Glue	胶水
+Paint drip	流淌的油漆
+Balloon pop	气球爆裂
+Slow spurt	慢速喷涌
+Thick white	浓白
+Squirt bottle	喷射瓶
+Thick cum	浓稠精液
+Runny cum	稀薄精液
+Precum	前液
+Big load	大量
+Dribble	滴流
+Drool	口水
+Lotion	乳液
+Lube	润滑液
+Egg white	蛋清
+Gel blobs	凝胶团
+Blood	血液
+Love juice	爱液
+Anime	动漫风
+Ink	墨水
+Soft glossy	柔和光泽
+Milky white	乳白
+Fresh glossy	清透光泽
+Clear wet	清澈湿润
+Lotion cream	乳液霜
+Manga white	漫画白
+Water	水
+Puddle 	水洼 
+Body	身体
+Face	脸部
+Hair	头发
+Clothes	衣物
+Accessories	饰品
+Pour on/off	倾倒 开/关
+Calm puddle	平静水面
+Look: 	外观：
+ (all goo)	（全部粘液）
+Clear fades over (all goo)	清空渐隐时长（全部粘液）
+: Offset X	：偏移 X
+: Offset Y	：偏移 Y
+: Offset Z	：偏移 Z
+: Aim up/down	：俯仰对准
+: Aim left/right	：左右对准
+Other end	另一端
+Goo pair 	粘液拉丝：
+On	启用
+Goo 	粘液 
+Goo: 	粘液：
+No physics	无物理
+Opens the plugin window.	打开插件窗口。
+Goo is seen in mirrors and in water that mirrors. Each mirror in view then takes a little longer to draw.	在镜子和会倒影的水面中显示粘液。视野中每面镜子因此会多花一点绘制时间。
+Takes away the goo of the source that is open in the window, as its button does. Works with the window closed too.	与窗口里的按钮相同：清除当前打开的那个源的粘液。窗口关闭时也可用。
+Takes away all goo, as its button does. Works with the window closed too.	与窗口里的按钮相同：清除所有粘液。窗口关闭时也可用。
+Turns the brush on or off. Opens the window if it is closed, because the brush needs it.	开/关画笔。窗口关闭时会先打开窗口（画笔需要它）。
+Opens the goo source after this one.	切换到下一个粘液源。
+Opens the goo source before this one.	切换到上一个粘液源。
+Which sections of the window are folded (kept by the window).	窗口中哪些小节是折叠的（由窗口自己保存）。
+New two-point strings keep their shape (as last chosen in the window).	新建的两点拉丝保持形状（同窗口中最后一次的选择）。
+How far they hang, times the way between their ends (as last chosen in the window).	下垂量，以两端距离为倍数（同窗口中最后一次的选择）。
+How much they swing behind a moving body, 0 to 1 (as last chosen in the window).	跟随移动身体时的摆幅，0～1（同窗口中最后一次的选择）。
+Sure?	确定？
+Fold this section	折叠此小节
+Unfold this section	展开此小节
+the shaders did not load or are not supported here	着色器未加载或此环境不支持
+Find	查找
+Nothing was ticked.	什么都没勾选。
+all of it	全部
+, hidden now	，当前隐藏
+ triangles	 个三角面
+ mesh	 个网格
+ (	（
+)	）
+ is not on anything: set its source (Source page), or paint another puddle.	 没有挂在任何东西上：请先设置它的源头（源头页），或改画别的水洼。
+Too steep for a puddle: paint on something flat.	这里太陡，无法画水洼：请在平面上画。
+No room for another source (100 at most).	不能再新建源了（最多 100 个）。
+clearing of the shape	清除水洼形状
+Timeline has no track for 	时间轴中没有 
+ 的轨道。	
+Could not key 	无法给 
+ 打帧：	
+Select the key at the deepest point in Timeline first.	请先在时间轴中选中最深处的那一帧。
+is not a movement with two or more keys (a position, or a number).	不是含两个及以上关键帧的动作（位置或数值）。
+Hide what's behind it	遮挡其后的物体
+PHYSICS PRESETS	物理预设
+Characters (body and clothes) and items. Add what is selected, or scan to pick single meshes.	角色（身体和衣服）与物品。可以添加当前选中项，或扫描后逐个勾选网格。
+Deleted 	已删除 
+POUR	倾倒
+BURST	爆射
+Do it now	现在就执行
+Key 	给 
+splat	溅点
+drip line	滴线
+strand	细丝
+smear	涂抹
+erasing	擦除
+two-point string	两点拉丝
+juice strand	汁丝
+juice around	环形汁丝
+puddle stroke	水洼
+rubbing out	擦除水
+ml that leave at once	一次喷出的毫升数
+Crooked strands per burst	每次爆射的歪斜汁丝数
+Radius of a bubble, m	气泡半径（米）
+How fast they leave the source, m/s	离开源头的速度（米/秒）
+Downward pull, m/s2; 0 = they float where they come to rest, below 0 they rise	向下拉力（米/秒²）：0 = 停在原处漂浮，小于 0 则上浮
