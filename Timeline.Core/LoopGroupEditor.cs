@@ -1101,12 +1101,24 @@ namespace Timeline
 
         private static void GrpEdStyleText(Text t, int size, Color c)
         {
+            if (t.gameObject.name.Contains("XUAIGNORE") == false)
+                t.gameObject.name += "(XUAIGNORE)";
             t.fontSize = size;
             t.resizeTextForBestFit = false;
             t.color = c;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        /// <summary>Mark every Text under root so XUnity.AutoTranslator leaves our Chinese UI alone.</summary>
+        private static void GrpEdMarkNoTranslate(Transform root)
+        {
+            foreach (Text t in root.GetComponentsInChildren<Text>(true))
+            {
+                if (t.gameObject.name.Contains("XUAIGNORE") == false)
+                    t.gameObject.name += "(XUAIGNORE)";
+            }
         }
 
         private static RectTransform GrpEdMakeRow(Transform parent, float height)
@@ -1385,6 +1397,7 @@ namespace Timeline
                 return;
             LoopGroupEditorRefreshGroupList();
             LoopGroupEditorRefreshDetail();
+            GrpEdMarkNoTranslate(_grpEdWindowRt);
         }
 
         private GrpEdGroupRow CreateGrpEdGroupRow()
@@ -1812,6 +1825,8 @@ namespace Timeline
                 Text label = t.GetComponentInChildren<Text>(true);
                 if (label != null)
                 {
+                    if (label.gameObject.name.Contains("XUAIGNORE") == false)
+                        label.gameObject.name += "(XUAIGNORE)";
                     label.alignment = TextAnchor.MiddleLeft;
                     label.fontSize = 13;
                     label.resizeTextForBestFit = false;
@@ -1905,6 +1920,7 @@ namespace Timeline
 
             _keyframeTagApplyBtn = UIUtility.CreateButton("Apply", rowGo.transform, "应用组");
             _keyframeTagClearBtn = UIUtility.CreateButton("Clear", rowGo.transform, "清空");
+            GrpEdMarkNoTranslate(rowGo.transform);
             _keyframeTagApplyBtn.onClick.AddListener(ApplyKeyframeGroups);
             _keyframeTagClearBtn.onClick.AddListener(ClearKeyframeGroupSelection);
             _keyframeTagButtonsRoot = rowGo;

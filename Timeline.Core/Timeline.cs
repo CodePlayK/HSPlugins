@@ -968,6 +968,9 @@ namespace Timeline
                 Transform buttonsRowTf = _ui.transform.Find("Timeline Window/Buttons");
                 Button helpButton = _ui.transform.Find("Timeline Window/Buttons/Help").GetComponent<Button>();
                 Button loopGroupsButton = UIUtility.CreateButton("Loop Groups", buttonsRowTf, "Loop 组");
+                Text loopGroupsLabel = loopGroupsButton.GetComponentInChildren<Text>(true);
+                if (loopGroupsLabel != null && loopGroupsLabel.gameObject.name.Contains("XUAIGNORE") == false)
+                    loopGroupsLabel.gameObject.name += "(XUAIGNORE)";
                 LayoutElement loopGroupsLe = loopGroupsButton.gameObject.AddComponent<LayoutElement>();
                 loopGroupsLe.preferredWidth = 66f;
                 loopGroupsLe.minWidth = 66f;
@@ -4206,6 +4209,7 @@ namespace Timeline
             if (_toastText == null)
             {
                 _toastText = UIUtility.CreateText("Timeline Toast", _timelineWindow, "");
+                _toastText.gameObject.name = "Timeline Toast(XUAIGNORE)";
                 _toastText.alignment = TextAnchor.MiddleCenter;
                 _toastText.color = Color.white;
                 _toastText.raycastTarget = false;
