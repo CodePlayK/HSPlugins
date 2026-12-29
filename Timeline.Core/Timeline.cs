@@ -963,52 +963,23 @@ namespace Timeline
             _singleFilesPanel.transform.Find("Main Container/Buttons/Delete").GetComponent<Button>().onClick.AddListener(DeleteSingleFile);
             _ui.transform.Find("Timeline Window/Buttons/Help").GetComponent<Button>().onClick.AddListener(ToggleHelp);
 
-            // Loop Group editor entry button, placed right after Help
+            // Loop Group editor entry button: clone the Help button so size/colors match exactly
             {
                 Transform buttonsRowTf = _ui.transform.Find("Timeline Window/Buttons");
                 Button helpButton = _ui.transform.Find("Timeline Window/Buttons/Help").GetComponent<Button>();
-                Button loopGroupsButton = UIUtility.CreateButton("Loop Groups", buttonsRowTf, "Loop 组");
-                loopGroupsButton.transform.SetSiblingIndex(helpButton.transform.GetSiblingIndex() + 1);
-
-                // Match the Help button's font and layout so the entry isn't a tiny stub
-                Text helpLabel = helpButton.GetComponentInChildren<Text>(true);
-                Text loopGroupsLabel = loopGroupsButton.GetComponentInChildren<Text>(true);
-                if (loopGroupsLabel != null)
-                {
-                    if (loopGroupsLabel.gameObject.name.Contains("XUAIGNORE") == false)
-                        loopGroupsLabel.gameObject.name += "(XUAIGNORE)";
-                    if (helpLabel != null)
-                    {
-                        loopGroupsLabel.fontSize = Mathf.Max(helpLabel.fontSize, 14);
-                        loopGroupsLabel.resizeTextForBestFit = helpLabel.resizeTextForBestFit;
-                        loopGroupsLabel.color = helpLabel.color;
-                    }
-                    else
-                    {
-                        loopGroupsLabel.fontSize = 14;
-                    }
-                }
-
-                LayoutElement helpLe = helpButton.GetComponent<LayoutElement>();
-                LayoutElement loopGroupsLe = loopGroupsButton.GetComponent<LayoutElement>();
-                if (loopGroupsLe == null)
-                    loopGroupsLe = loopGroupsButton.gameObject.AddComponent<LayoutElement>();
-                if (helpLe != null)
-                {
-                    loopGroupsLe.minWidth = Mathf.Max(helpLe.minWidth, 88f);
-                    loopGroupsLe.preferredWidth = Mathf.Max(helpLe.preferredWidth, 88f);
-                    loopGroupsLe.minHeight = helpLe.minHeight;
-                    loopGroupsLe.preferredHeight = helpLe.preferredHeight;
-                    loopGroupsLe.flexibleWidth = helpLe.flexibleWidth;
-                }
-                else
-                {
-                    loopGroupsLe.minWidth = 88f;
-                    loopGroupsLe.preferredWidth = 88f;
-                    loopGroupsLe.minHeight = 26f;
-                    loopGroupsLe.preferredHeight = 26f;
-                }
-                loopGroupsButton.onClick.AddListener(ToggleLoopGroupEditor);
+                GameObject loopGo = Instantiate(helpButton.gameObject, buttonsRowTf);
+                loopGo.name = "Loop Groups";
+                RectTransform helpRt = (RectTransform)helpButton.transform;
+                RectTransform loopRt = (RectTransform)loopGo.transform;
+                loopRt.anchoredPosition = helpRt.anchoredPosition + new Vector2(helpRt.rect.width + 4f, 0f);
+                loopGo.transform.SetSiblingIndex(helpButton.transform.GetSiblingIndex() + 1);
+                Button loopButton = loopGo.GetComponent<Button>();
+                loopButton.onClick = new Button.ButtonClickedEvent();
+                loopButton.onClick.AddListener(ToggleLoopGroupEditor);
+                Text loopLabel = loopGo.GetComponentInChildren<Text>(true);
+                if (loopLabel != null)
+                    loopLabel.text = XuaSafe("循环组");
+                gameObject.AddComponent<LoopGroupEditorUpdater>();
             }
 
             _frameRateInputField.onEndEdit.AddListener(UpdateDesiredFrameRate);
@@ -4256,7 +4227,7 @@ namespace Timeline
                 toastRect.sizeDelta = new Vector2(560f, 26f);
                 UIUtility.AddOutlineToObject(_toastText.transform, Color.black);
             }
-            _toastText.text = message;
+            _toastText.text = "\u180E" + message;
             _toastText.gameObject.SetActive(true);
             _toastHideAt = Time.unscaledTime + 4f;
         }
@@ -5159,13 +5130,13 @@ namespace Timeline
                     continue;
                 if (v == null || pair.Value.value == null || v.Equals(pair.Value.value) == false)
                 {
-                    _keyframeValueText.text = "Multiple values";
+                    _keyframeValueText.text = "\u180E" + "Multiple values";
                     RebuildKeyframeTagSelectUI();
                     return;
                 }
             }
             bool loopCfgSelection = _selectedKeyframes.Count > 0 && _selectedKeyframes.All(k => k.Value.parent.IsLoopConfigTrack());
-            _keyframeValueText.text = v != null ? (loopCfgSelection && v is string ? DescribeMarkerValueText(v) : v.ToString()) : "null";
+            _keyframeValueText.text = "\u180E" + (v != null ? (loopCfgSelection && v is string ? DescribeMarkerValueText(v) : v.ToString()) : "null");
             RebuildKeyframeTagSelectUI();
         }
 
