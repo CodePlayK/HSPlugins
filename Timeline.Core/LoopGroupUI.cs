@@ -1836,7 +1836,47 @@ namespace Timeline
             return RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, cam);
         }
 
-        // 点击窗口外部即关闭「标记分组」弹窗与 Timeline 原生帧弹窗(Keyframe Window)
+        // 点击 Timeline 主窗口区域(而非其它插件窗口)时, 自动关闭 Timeline 原生帧弹窗(Keyframe Window);
+        // 点击 ShalltyUtils 等其它插件的 UI 或场景空白处时不关闭
+        private bool PointerOverOtherPluginUI()
+        {
+            if (EventSystem.current == null)
+                return false;
+            PointerEventData ped = new PointerEventData(EventSystem.current);
+            ped.position = Input.mousePosition;
+            var results = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(ped, results);
+            for (int i = 0; i < results.Count; i++)
+            {
+                GameObject go = results[i].gameObject;
+                if (go == null)
+                    continue;
+                if (go.transform.IsChildOf(_ui.transform) == false)
+                    return true; // 命中了别的插件/系统的 uGUI
+            }
+            return false;
+        }
+
+        // E 键: 切换帧详情面板 (Keyframe Window) 的显示状态
+        private void ToggleKeyframeWindowHotkey()
+        {
+            if (_keyframeWindow == null)
+                return;
+            if (_keyframeWindow.activeInHierarchy)
+            {
+                CloseKeyframeWindow();
+                return;
+            }
+            if (_selectedKeyframes.Count == 0)
+            {
+                ShowToast("先选中一个关键帧再按 E 显示详情面板");
+                return;
+            }
+            OpenKeyframeWindow();
+            UpdateKeyframeWindow(false);
+        }
+
+        // 点击窗口外部即关闭「标记分组」弹窗; Timeline 原生帧弹窗仅在点击 Timeline 主窗口内且未点到其它插件 UI 时关闭
         private void TickWindowOutsideClicks()
         {
             bool down = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1);
@@ -1849,8 +1889,13 @@ namespace Timeline
             {
                 if (inPicker)
                     return;
-                if (GrpEdPointerInWindow((RectTransform)_keyframeWindow.transform) == false)
-                    CloseKeyframeWindow();
+                if (GrpEdPointerInWindow((RectTransform)_keyframeWindow.transform))
+                    return;
+                if (GrpEdPointerInWindow(_timelineWindow) == false)
+                    return; // 点击不在 Timeline 主窗口内 (其它插件窗口 / 场景) → 不关闭
+                if (PointerOverOtherPluginUI())
+                    return; // 命中了别的插件的 UI (如 ShalltyUtils) → 不关闭
+                CloseKeyframeWindow();
             }
         }
 

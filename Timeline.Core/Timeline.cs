@@ -476,6 +476,15 @@ namespace Timeline
                 else if (ConfigKeyframePasteShortcut.Value.IsDown())
                     PasteKeyframes();
 
+                // E: 开关帧详情面板 (选中关键帧后按 E 切换显示)
+                if (Input.GetKeyDown(KeyCode.E) && Input.GetKey(KeyCode.LeftControl) == false && Input.GetKey(KeyCode.LeftAlt) == false && Input.GetKey(KeyCode.LeftShift) == false)
+                {
+                    GameObject hotkeySel = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+                    bool hotkeyTyping = hotkeySel != null && hotkeySel.GetComponentInParent<InputField>() != null;
+                    if (hotkeyTyping == false)
+                        ToggleKeyframeWindowHotkey();
+                }
+
                 if (_speedInputField.isFocused == false)
                     _speedInputField.text = Time.timeScale.ToString("0.#####");
             }
@@ -1198,6 +1207,24 @@ namespace Timeline
                 jrt.offsetMax = new Vector2(-2f, 0f);
                 GrpEdStyleButton(jitterBtn, GrpEdBtnKind.Normal, 11);
                 jitterBtn.onClick.AddListener(ToggleCurveJitterPanel);
+
+                Canvas.ForceUpdateCanvases();
+                var diag = new StringBuilder();
+                diag.Append("[Loop] Jitter diag: kfwActive=").Append(_keyframeWindow.activeInHierarchy ? 1 : 0)
+                    .Append(" presetsActive=").Append(presetsTf.gameObject.activeInHierarchy ? 1 : 0)
+                    .Append(" presetsRect=").Append(((RectTransform)presetsTf).rect.width.ToString("0.#")).Append("x").Append(((RectTransform)presetsTf).rect.height.ToString("0.#"))
+                    .Append(" children=").Append(presetsTf.childCount);
+                for (int di = 0; di < presetsTf.childCount; di++)
+                {
+                    RectTransform crt = presetsTf.GetChild(di) as RectTransform;
+                    if (crt == null)
+                        continue;
+                    diag.Append(" | ").Append(crt.name).Append(" a=").Append(crt.anchorMin.x.ToString("0.###")).Append("-").Append(crt.anchorMax.x.ToString("0.###"))
+                        .Append(" r=").Append(crt.rect.width.ToString("0.#")).Append("x").Append(crt.rect.height.ToString("0.#"))
+                        .Append(" act=").Append(crt.gameObject.activeInHierarchy ? 1 : 0);
+                }
+                diag.Append(" jitterTexts=").Append(jitterBtn.GetComponentsInChildren<Text>(true).Length);
+                LoopLog(diag.ToString());
             }
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Copy").GetComponent<Button>().onClick.AddListener(CopyKeyframeCurve);
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Buttons/Paste").GetComponent<Button>().onClick.AddListener(PasteKeyframeCurve);
