@@ -76,9 +76,34 @@ namespace IHateAnimatingLiquidInStudioAndAllOtherLiquidSimulationsRunLikeAssSoIV
 
         private bool OverWindow => Visible && _rect.Contains(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y));
 
+        // 汉化版: BepInEx 的 KeyboardShortcut.IsDown 太挑——只要按着别的任意键、用右侧 Ctrl/Alt、或三键快按(主键按下那帧修饰键已松开)就不响应。
+        // 这里改为: 主键按下 且 修饰键此刻或最近几帧内按着; 左右 Ctrl/Alt/Shift 通用; 不管其他键。
+        private const int ModGrace = 3;
+        private int _ctrlAt = -99, _altAt = -99, _shiftAt = -99;
+
+        private bool HotkeyDown()
+        {
+            int f = Time.frameCount;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) _ctrlAt = f;
+            if (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)) _altAt = f;
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) _shiftAt = f;
+            var k = GooPlugin.WindowHotkey.Value;
+            if (k.MainKey == KeyCode.None || !Input.GetKeyDown(k.MainKey)) return false;
+            foreach (var m in k.Modifiers)
+            {
+                bool ok;
+                if (m == KeyCode.LeftControl || m == KeyCode.RightControl) ok = _ctrlAt >= f - ModGrace;
+                else if (m == KeyCode.LeftAlt || m == KeyCode.RightAlt) ok = _altAt >= f - ModGrace;
+                else if (m == KeyCode.LeftShift || m == KeyCode.RightShift) ok = _shiftAt >= f - ModGrace;
+                else ok = Input.GetKey(m);
+                if (!ok) return false;
+            }
+            return true;
+        }
+
         private void Update()
         {
-            if (GooPlugin.WindowHotkey.Value.IsDown()) Visible = !Visible;
+            if (HotkeyDown()) Visible = !Visible;
             var sys = GooSystem.Instance;
             if (Selected != null && !sys.Emitters.Contains(Selected)) Selected = null;
             if (Selected == null && sys.Emitters.Count > 0) Selected = sys.Emitters[0];
