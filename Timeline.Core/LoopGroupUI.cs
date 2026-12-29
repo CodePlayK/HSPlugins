@@ -283,13 +283,55 @@ namespace Timeline
             GameObject go = new GameObject("Row", typeof(RectTransform), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             RectTransform rt = (RectTransform)go.transform;
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0f, height);
             LayoutElement le = go.GetComponent<LayoutElement>();
             le.minHeight = height;
             le.preferredHeight = height;
             le.flexibleWidth = 1f;
             return rt;
+        }
+
+        private static GrpHoverBorder GrpEdAddHover(GameObject rowGo, Image bg)
+        {
+            Outline o = rowGo.GetComponent<Outline>();
+            if (o == null)
+                o = rowGo.AddComponent<Outline>();
+            o.effectColor = Color.clear;
+            o.effectDistance = new Vector2(1f, -1f);
+            o.useGraphicAlpha = false;
+            GrpHoverBorder hb = rowGo.AddComponent<GrpHoverBorder>();
+            hb.bg = bg;
+            hb.outline = o;
+            return hb;
+        }
+
+        private sealed class GrpHoverBorder : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public Image bg;
+            public Outline outline;
+            public Color normalColor = new Color(0f, 0f, 0f, 0f);
+            private bool _hovered;
+
+            public void SetNormal(Color c)
+            {
+                normalColor = c;
+                Apply();
+            }
+
+            public void OnPointerEnter(PointerEventData eventData) { _hovered = true; Apply(); }
+            public void OnPointerExit(PointerEventData eventData) { _hovered = false; Apply(); }
+
+            private void Apply()
+            {
+                if (outline != null)
+                    outline.effectColor = _hovered ? UiAccent : Color.clear;
+                if (bg != null)
+                    bg.color = _hovered ? Color.Lerp(normalColor, UiAccent, normalColor.a > 0.01f ? 0.18f : 0.12f) : normalColor;
+            }
         }
 
         private static ScrollRect GrpEdMakeScroll(Transform parent, string name, float x, float y, float w, float h)
@@ -375,6 +417,7 @@ namespace Timeline
             public Text name;
             public Text err;
             public int gid;
+            public GrpHoverBorder hover;
         }
 
         private sealed class GrpEdMarkerRow
@@ -439,6 +482,7 @@ namespace Timeline
         private RectTransform _grpEdMarkerScrollRt;
         private RectTransform _grpEdMembersPanelRt;
         private RectTransform _grpEdMemberScrollRt;
+        private float _grpEdMarkerBottom = 158f;
 
         private const float GrpEdWinW = 780f;
         private const float GrpEdWinH = 470f;
@@ -536,6 +580,12 @@ namespace Timeline
             });
 
             var groupScroll = GrpEdMakeScroll(leftGo.transform, "GroupScroll", 4f, 36f, GrpEdLeftW - 8f, GrpEdBodyH - 40f);
+            RectTransform groupScrollRt = (RectTransform)groupScroll.transform;
+            groupScrollRt.anchorMin = new Vector2(0f, 0f);
+            groupScrollRt.anchorMax = new Vector2(1f, 1f);
+            groupScrollRt.pivot = new Vector2(0.5f, 0.5f);
+            groupScrollRt.offsetMin = new Vector2(4f, 4f);
+            groupScrollRt.offsetMax = new Vector2(-4f, -36f);
             _grpEdGroupContent = groupScroll.content;
 
             _grpEdGroupEmpty = UIUtility.CreateText("Empty", _grpEdGroupContent, XuaSafe("还没有循环组\n点右上「＋ 新建」创建"));
@@ -633,10 +683,10 @@ namespace Timeline
             GameObject membersGo = new GameObject("Members", typeof(RectTransform), typeof(Image));
             membersGo.transform.SetParent(rightGo.transform, false);
             RectTransform membersRt = (RectTransform)membersGo.transform;
-            membersRt.anchorMin = new Vector2(0f, 0f);
-            membersRt.anchorMax = new Vector2(1f, 0f);
-            membersRt.pivot = new Vector2(0.5f, 0f);
-            membersRt.anchoredPosition = Vector2.zero;
+            membersRt.anchorMin = new Vector2(0f, 1f);
+            membersRt.anchorMax = new Vector2(1f, 1f);
+            membersRt.pivot = new Vector2(0.5f, 1f);
+            membersRt.anchoredPosition = new Vector2(0f, -170f);
             membersRt.sizeDelta = new Vector2(0f, 88f);
             _grpEdMembersPanelRt = membersRt;
             membersGo.GetComponent<Image>().color = UiPanelBg;
@@ -777,6 +827,7 @@ namespace Timeline
             r.bg = rowRt.gameObject.AddComponent<Image>();
             r.bg.color = Color.clear;
             r.bg.raycastTarget = true;
+            r.hover = GrpEdAddHover(rowRt.gameObject, r.bg);
             r.btn = rowRt.gameObject.AddComponent<Button>();
             r.btn.targetGraphic = r.bg;
             r.btn.transition = Selectable.Transition.None;
@@ -827,7 +878,7 @@ namespace Timeline
                 List<string> warns;
                 DiagnoseQuick(g, out errs, out warns);
                 r.err.text = XuaSafe(errs.Count > 0 ? "!" : "");
-                r.bg.color = g.id == _grpEdSelectedId ? UiRowSel : Color.clear;
+                r.hover.SetNormal(g.id == _grpEdSelectedId ? UiRowSel : Color.clear);
                 i++;
             }
             for (; i < _grpEdGroupRows.Count; i++)
@@ -855,6 +906,7 @@ namespace Timeline
             r.go = rowRt.gameObject;
             Image bg = rowRt.gameObject.AddComponent<Image>();
             bg.color = Color.clear;
+            GrpEdAddHover(rowRt.gameObject, bg);
 
             GameObject cgo = new GameObject("Color", typeof(RectTransform), typeof(Image));
             cgo.transform.SetParent(rowRt, false);
@@ -898,6 +950,7 @@ namespace Timeline
             r.go = rowRt.gameObject;
             Image bg = rowRt.gameObject.AddComponent<Image>();
             bg.color = Color.clear;
+            GrpEdAddHover(rowRt.gameObject, bg);
 
             r.bind = UIUtility.CreateToggle("Bind", rowRt, "");
             GrpEdPlace((RectTransform)r.bind.transform, 2f, 3f, 24f, 22f);
@@ -941,7 +994,8 @@ namespace Timeline
             List<LoopMarkerRef> markers = has ? CollectGroupMarkers(g.id) : new List<LoopMarkerRef>();
             if (_grpEdMarkerScrollRt != null)
             {
-                float mh = Mathf.Clamp(markers.Count * 28f + 8f, 52f, 120f);
+                float mh = Mathf.Clamp(markers.Count * 30f + 8f, 44f, 120f);
+                _grpEdMarkerBottom = 114f + mh;
                 GrpEdPlace(_grpEdMarkerScrollRt, 4f, 114f, GrpEdRightW - 8f, mh);
             }
             List<string> errs = new List<string>();
@@ -1055,10 +1109,14 @@ namespace Timeline
 
             if (_grpEdMembersPanelRt != null)
             {
-                float ph = Mathf.Clamp(list.Count * 28f + 42f, 88f, 190f);
+                float ph = Mathf.Clamp(list.Count * 30f + 42f, 72f, 190f);
+                float yTop = _grpEdMarkerBottom + 6f;
+                _grpEdMembersPanelRt.anchoredPosition = new Vector2(0f, -yTop);
                 _grpEdMembersPanelRt.sizeDelta = new Vector2(0f, ph);
                 if (_grpEdMemberScrollRt != null)
                     GrpEdPlace(_grpEdMemberScrollRt, 4f, 32f, GrpEdRightW - 8f, ph - 36f);
+                if (_grpEdWindowRt != null)
+                    _grpEdWindowRt.sizeDelta = new Vector2(GrpEdWinW, Mathf.Clamp(yTop + ph + 48f, 300f, GrpEdWinH));
             }
 
             int i = 0;
@@ -1164,6 +1222,7 @@ namespace Timeline
 
         private GameObject _kfPickerWindow;
         private RectTransform _kfPickerRt;
+        private RectTransform _kfPickerScrollRt;
         private RectTransform _kfPickerContent;
         private Text _kfPickerInfo;
         private Text _kfPickerBlockText;
@@ -1184,7 +1243,7 @@ namespace Timeline
             RectTransform rt = (RectTransform)windowGo.transform;
             rt.SetParent(_ui.transform, false);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(336f, 388f);
+            rt.sizeDelta = new Vector2(336f, 140f);
             Image bg = windowGo.GetComponent<Image>();
             bg.color = UiWindowBg;
             bg.raycastTarget = true;
@@ -1218,30 +1277,54 @@ namespace Timeline
 
             // info line
             _kfPickerInfo = UIUtility.CreateText("Info", rt, "");
-            GrpEdPlace(_kfPickerInfo.rectTransform, 10f, 36f, 316f, 20f);
+            GrpEdPlace(_kfPickerInfo.rectTransform, 10f, 34f, 316f, 18f);
             GrpEdStyleText(_kfPickerInfo, 12, UiTextSub);
 
             // group list
-            var scroll = GrpEdMakeScroll(rt, "GroupScroll", 6f, 60f, 324f, 240f);
+            var scroll = GrpEdMakeScroll(rt, "GroupScroll", 6f, 54f, 324f, 40f);
+            _kfPickerScrollRt = (RectTransform)scroll.transform;
             _kfPickerContent = scroll.content;
 
             // status / conflict line
             _kfPickerBlockText = UIUtility.CreateText("Block", rt, "");
-            GrpEdPlace(_kfPickerBlockText.rectTransform, 10f, 304f, 316f, 22f);
-            GrpEdStyleText(_kfPickerBlockText, 12, UiTextSub);
+            GrpEdPlace(_kfPickerBlockText.rectTransform, 10f, 96f, 316f, 30f);
+            GrpEdStyleText(_kfPickerBlockText, 12, UiTextSub, TextAnchor.UpperLeft);
+            _kfPickerBlockText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _kfPickerBlockText.lineSpacing = 1.05f;
 
             // buttons
             _kfPickerApply = UIUtility.CreateButton("Apply", rt, XuaSafe("应用组"));
-            GrpEdPlace((RectTransform)_kfPickerApply.transform, 10f, 332f, 208f, 30f);
+            GrpEdPlace((RectTransform)_kfPickerApply.transform, 10f, 116f, 208f, 28f);
             GrpEdStyleButton(_kfPickerApply, GrpEdBtnKind.Primary, 14);
             _kfPickerApply.onClick.AddListener(ApplyKeyframeGroups);
 
             _kfPickerClear = UIUtility.CreateButton("Clear", rt, XuaSafe("清空"));
-            GrpEdPlace((RectTransform)_kfPickerClear.transform, 226f, 332f, 100f, 30f);
+            GrpEdPlace((RectTransform)_kfPickerClear.transform, 226f, 116f, 100f, 28f);
             GrpEdStyleButton(_kfPickerClear, GrpEdBtnKind.Normal, 13);
             _kfPickerClear.onClick.AddListener(ClearKeyframeGroupSelection);
 
+            LayoutKfPicker(0);
             GrpEdMarkNoTranslate(rt);
+        }
+
+        // 按循环组数量紧贴内容重新排版/缩放「标记分组」窗口
+        private void LayoutKfPicker(int groupCount)
+        {
+            if (_kfPickerRt == null)
+                return;
+            float listH = Mathf.Clamp(groupCount * 30f + 6f, 34f, 240f);
+            float y = 54f;
+            if (_kfPickerScrollRt != null)
+                GrpEdPlace(_kfPickerScrollRt, 6f, y, 324f, listH);
+            y += listH + 4f;
+            if (_kfPickerBlockText != null)
+                GrpEdPlace(_kfPickerBlockText.rectTransform, 10f, y, 316f, 30f);
+            y += 34f;
+            if (_kfPickerApply != null)
+                GrpEdPlace((RectTransform)_kfPickerApply.transform, 10f, y, 208f, 28f);
+            if (_kfPickerClear != null)
+                GrpEdPlace((RectTransform)_kfPickerClear.transform, 226f, y, 100f, 28f);
+            _kfPickerRt.sizeDelta = new Vector2(336f, y + 28f + 8f);
         }
 
         private void TickKfPickerVisibility()
@@ -1306,6 +1389,7 @@ namespace Timeline
 
             if (groups.Count == 0)
             {
+                LayoutKfPicker(0);
                 _kfPickerInfo.text = XuaSafe("还没有循环组 — 先在 Timeline 顶部「循环组」窗口新建");
                 for (int i = 0; i < _kfPickerToggles.Count; i++)
                     _kfPickerToggles[i].gameObject.SetActive(false);
@@ -1315,6 +1399,8 @@ namespace Timeline
                 _kfPickerBlockText.text = XuaSafe("");
                 return;
             }
+
+            LayoutKfPicker(groups.Count);
 
             while (_kfPickerToggles.Count < groups.Count)
             {
