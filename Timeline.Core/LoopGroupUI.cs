@@ -517,10 +517,14 @@ namespace Timeline
         private RectTransform _grpEdMarkerScrollRt;
         private RectTransform _grpEdMembersPanelRt;
         private RectTransform _grpEdMemberScrollRt;
-        private float _grpEdMarkerBottom = 126f;
+        private float _grpEdMarkerBottom = 104f;
+        private GameObject _loopTipGo;
+        private RectTransform _loopTipRt;
+        private Text _loopTipText;
 
         private const float GrpEdWinW = 780f;
         private const float GrpEdWinH = 470f;
+        private const float GrpEdStatusBarH = 40f;
         private const float GrpEdLeftW = 180f;
         private const float GrpEdBodyW = GrpEdWinW - 12f;
         private const float GrpEdBodyH = GrpEdWinH - 42f;
@@ -585,8 +589,33 @@ namespace Timeline
             bodyRt.anchorMin = new Vector2(0f, 0f);
             bodyRt.anchorMax = new Vector2(1f, 1f);
             bodyRt.pivot = new Vector2(0.5f, 0.5f);
-            bodyRt.offsetMin = new Vector2(6f, 6f);
+            bodyRt.offsetMin = new Vector2(6f, 6f + GrpEdStatusBarH + 4f);
             bodyRt.offsetMax = new Vector2(-6f, -36f);
+
+            // --- Bottom status bar: 占满窗口底部长边, 专用于提示/警告 (自动换行, 最多两行) ---
+            GameObject statusGo = new GameObject("StatusBar", typeof(RectTransform), typeof(Image));
+            statusGo.transform.SetParent(rt, false);
+            RectTransform statusRt = (RectTransform)statusGo.transform;
+            statusRt.anchorMin = new Vector2(0f, 0f);
+            statusRt.anchorMax = new Vector2(1f, 0f);
+            statusRt.pivot = new Vector2(0.5f, 0f);
+            statusRt.anchoredPosition = Vector2.zero;
+            statusRt.sizeDelta = new Vector2(0f, GrpEdStatusBarH);
+            statusGo.GetComponent<Image>().color = UiBarBg;
+
+            _grpEdInfoText = UIUtility.CreateText("Info", statusGo.transform, "");
+            RectTransform infoRt = _grpEdInfoText.rectTransform;
+            infoRt.anchorMin = Vector2.zero;
+            infoRt.anchorMax = Vector2.one;
+            infoRt.offsetMin = new Vector2(10f, 3f);
+            infoRt.offsetMax = new Vector2(-10f, -3f);
+            GrpEdStyleText(_grpEdInfoText, 12, UiTextSub, TextAnchor.MiddleLeft);
+            _grpEdInfoText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _grpEdInfoText.verticalOverflow = VerticalWrapMode.Truncate;
+            _grpEdInfoText.resizeTextForBestFit = true;
+            _grpEdInfoText.resizeTextMinSize = 8;
+            _grpEdInfoText.resizeTextMaxSize = 12;
+            _grpEdInfoText.lineSpacing = 0.95f;
 
             // --- Left panel: group list ---
             GameObject leftGo = new GameObject("Left", typeof(RectTransform), typeof(Image));
@@ -674,40 +703,32 @@ namespace Timeline
             GrpEdPlaceTopRight((RectTransform)_grpEdEnableToggle.transform, 278f, 4f, 90f, 24f);
             GrpEdStyleToggle(_grpEdEnableToggle);
 
-            // Info text (单行不换行, 过长时自动缩字号)
-            _grpEdInfoText = UIUtility.CreateText("Info", rightGo.transform, "");
-            GrpEdPlace(_grpEdInfoText.rectTransform, 4f, 34f, rw - 8f, 18f);
-            GrpEdStyleText(_grpEdInfoText, 12, UiTextSub, TextAnchor.MiddleLeft);
-            _grpEdInfoText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _grpEdInfoText.verticalOverflow = VerticalWrapMode.Overflow;
-            _grpEdInfoText.resizeTextForBestFit = true;
-            _grpEdInfoText.resizeTextMinSize = 8;
-            _grpEdInfoText.resizeTextMaxSize = 12;
+            // 提示/警告已移至窗口底部状态栏(_grpEdInfoText)
 
             // Marker placement row
             _grpEdMkFrom = UIUtility.CreateButton("MkFrom", rightGo.transform, XuaSafe("起点"));
-            GrpEdPlace((RectTransform)_grpEdMkFrom.transform, 4f, 54f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkFrom.transform, 4f, 32f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkFrom, GrpEdBtnKind.Normal, 12);
 
             _grpEdMkTo = UIUtility.CreateButton("MkTo", rightGo.transform, XuaSafe("终点"));
-            GrpEdPlace((RectTransform)_grpEdMkTo.transform, 58f, 54f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkTo.transform, 58f, 32f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkTo, GrpEdBtnKind.Normal, 12);
 
             _grpEdMkStat = UIUtility.CreateButton("MkStat", rightGo.transform, XuaSafe("激活"));
-            GrpEdPlace((RectTransform)_grpEdMkStat.transform, 112f, 54f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkStat.transform, 112f, 32f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkStat, GrpEdBtnKind.Normal, 12);
 
             _grpEdMkEnd = UIUtility.CreateButton("MkEnd", rightGo.transform, XuaSafe("结束"));
-            GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 166f, 54f, 50f, 24f);
+            GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 166f, 32f, 50f, 24f);
             GrpEdStyleButton(_grpEdMkEnd, GrpEdBtnKind.Normal, 12);
 
             Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("在播放头处放置/移动标记 (对应 From/To/Stat/End 轨)"));
-            GrpEdPlace(mkHint.rectTransform, 226f, 54f, rw - 230f, 24f);
+            GrpEdPlace(mkHint.rectTransform, 226f, 32f, rw - 230f, 24f);
             GrpEdStyleText(mkHint, 11, UiTextSub);
             mkHint.text = XuaSafe(mkHint.text);
 
             // Markers list
-            var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 82f, rw - 8f, 52f);
+            var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 60f, rw - 8f, 52f);
             _grpEdMarkerScrollRt = (RectTransform)markerScroll.transform;
             _grpEdMarkerContent = markerScroll.content;
             _grpEdMarkerEmpty = UIUtility.CreateText("Empty", _grpEdMarkerContent, XuaSafe("该组暂无标记 — 用上方按钮在播放头处添加"));
@@ -1042,8 +1063,8 @@ namespace Timeline
             if (_grpEdMarkerScrollRt != null)
             {
                 float mh = Mathf.Clamp(markers.Count * 30f + 8f, 44f, 120f);
-                _grpEdMarkerBottom = 82f + mh;
-                GrpEdPlace(_grpEdMarkerScrollRt, 4f, 82f, GrpEdRightW - 8f, mh);
+                _grpEdMarkerBottom = 60f + mh;
+                GrpEdPlace(_grpEdMarkerScrollRt, 4f, 60f, GrpEdRightW - 8f, mh);
             }
             List<string> errs = new List<string>();
             List<string> warns = new List<string>();
@@ -1216,7 +1237,7 @@ namespace Timeline
                 if (_grpEdMemberScrollRt != null)
                     GrpEdPlace(_grpEdMemberScrollRt, 4f, 32f, GrpEdRightW - 8f, ph - 36f);
                 if (_grpEdWindowRt != null)
-                    _grpEdWindowRt.sizeDelta = new Vector2(GrpEdWinW, Mathf.Clamp(yTop + ph + 48f, 300f, GrpEdWinH));
+                    _grpEdWindowRt.sizeDelta = new Vector2(GrpEdWinW, Mathf.Clamp(yTop + ph + 36f + 6f + GrpEdStatusBarH + 4f, 300f, GrpEdWinH));
             }
 
             int i = 0;
@@ -1233,6 +1254,13 @@ namespace Timeline
                 r.go.SetActive(true);
                 bool member = interp.HasTag(GroupAlias(g));
                 r.name.text = XuaSafe((string.IsNullOrEmpty(interp.alias) ? interp.name : interp.alias) + (interp.enabled ? "" : " (轨停用)"));
+
+                // 勾选框只在「添加成员」模式需要; 普通成员列表直接用行尾的「移除」按钮
+                r.bind.gameObject.SetActive(addMode);
+                RectTransform nameRt = r.name.rectTransform;
+                float nameLeft = addMode ? 32f : 8f;
+                nameRt.anchoredPosition = new Vector2(nameLeft, 0f);
+                nameRt.sizeDelta = new Vector2(-(nameLeft + 122f), 20f);
 
                 r.bind.onValueChanged.RemoveAllListeners();
                 r.bind.isOn = member;
@@ -1308,6 +1336,7 @@ namespace Timeline
                     return;
                 _self.TickKfPickerVisibility();
                 _self.TickWindowOutsideClicks();
+                _self.TickLoopMarkerHover();
                 if ((Time.frameCount % 12) != 0)
                     return;
                 if (_self._grpEdWindow == null || _self._grpEdWindow.activeInHierarchy == false)
@@ -1325,6 +1354,148 @@ namespace Timeline
                 _hasSig = true;
                 _self.LoopGroupEditorRefresh();
             }
+        }
+
+        #endregion
+
+        #region Loop Marker Hover Tooltip
+
+        private void EnsureLoopMarkerTooltip()
+        {
+            if (_loopTipGo != null)
+                return;
+            _loopTipGo = new GameObject("LoopMarkerTip", typeof(RectTransform), typeof(Image));
+            _loopTipRt = (RectTransform)_loopTipGo.transform;
+            _loopTipRt.SetParent(_ui.transform, false);
+            _loopTipRt.anchorMin = _loopTipRt.anchorMax = new Vector2(0.5f, 0.5f);
+            _loopTipRt.pivot = new Vector2(0f, 1f);
+            _loopTipRt.sizeDelta = new Vector2(380f, 24f);
+            Image bg = _loopTipGo.GetComponent<Image>();
+            bg.color = UiPanelBg;
+            bg.raycastTarget = false;
+            GrpEdAddBorder(_loopTipGo, UiControlBorder);
+
+            _loopTipText = UIUtility.CreateText("Text", _loopTipGo.transform, "");
+            RectTransform trt = _loopTipText.rectTransform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(8f, 5f);
+            trt.offsetMax = new Vector2(-8f, -5f);
+            GrpEdStyleText(_loopTipText, 12, UiTextMain, TextAnchor.UpperLeft);
+            _loopTipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _loopTipText.verticalOverflow = VerticalWrapMode.Overflow;
+            _loopTipText.lineSpacing = 1.05f;
+            _loopTipGo.SetActive(false);
+        }
+
+        private void ShowLoopMarkerTooltip(string text, Vector2 screenPos)
+        {
+            EnsureLoopMarkerTooltip();
+            if (_loopTipGo.activeSelf == false)
+                _loopTipGo.SetActive(true);
+            string safe = XuaSafe(text);
+            if (_loopTipText.text != safe)
+            {
+                _loopTipText.text = safe;
+                float h = Mathf.Max(24f, _loopTipText.preferredHeight + 12f);
+                _loopTipRt.sizeDelta = new Vector2(380f, h);
+            }
+            Vector2 local;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_ui.transform, screenPos, _ui.worldCamera, out local))
+                _loopTipRt.position = _ui.transform.TransformPoint(local + new Vector2(14f, -14f));
+        }
+
+        private void HideLoopMarkerTooltip()
+        {
+            if (_loopTipGo != null && _loopTipGo.activeSelf)
+                _loopTipGo.SetActive(false);
+        }
+
+        // 悬停在循环标记点上时: 列出该标记所属循环组内的全部标记点 (而不是只显示组名)
+        private string BuildLoopMarkerTipText(Interpolable track, Keyframe kf)
+        {
+            if (kf == null || track == null)
+                return null;
+            float time = 0f;
+            foreach (KeyValuePair<float, Keyframe> kv in track.keyframes)
+            {
+                if (kv.Value == kf)
+                {
+                    time = kv.Key;
+                    break;
+                }
+            }
+            string kind = MarkerKindOf(track.id);
+            var sb = new StringBuilder();
+            sb.Append(kind != null ? MarkerKindLabel(kind) : "标记").Append(" @ ").Append(time.ToString("0.###")).Append("s");
+            List<LoopGroupDefinition> groups = ResolveMarkerGroups(kf.value);
+            if (groups.Count == 0)
+            {
+                sb.Append('\n').Append("未加入循环组");
+                return sb.ToString();
+            }
+            string[] order = { "from", "to", "stat", "end" };
+            foreach (LoopGroupDefinition g in groups)
+            {
+                List<LoopMarkerRef> ms = CollectGroupMarkers(g.id);
+                ms.Sort((a, b) =>
+                {
+                    int ia = Array.IndexOf(order, a.kind);
+                    if (ia < 0) ia = 99;
+                    int ib = Array.IndexOf(order, b.kind);
+                    if (ib < 0) ib = 99;
+                    if (ia != ib)
+                        return ia.CompareTo(ib);
+                    return a.time.CompareTo(b.time);
+                });
+                var items = new List<string>();
+                foreach (LoopMarkerRef m in ms)
+                    items.Add(MarkerKindLabel(m.kind) + " " + m.time.ToString("0.###") + "s");
+                sb.Append('\n');
+                if (groups.Count > 1)
+                    sb.Append(g.name).Append(": ");
+                sb.Append(items.Count > 0 ? string.Join(" · ", items.ToArray()) : "(无标记)");
+            }
+            return sb.ToString();
+        }
+
+        private void TickLoopMarkerHover()
+        {
+            if (_ui == null || _ui.gameObject.activeInHierarchy == false)
+            {
+                HideLoopMarkerTooltip();
+                return;
+            }
+            if (_displayedKeyframes == null || _displayedKeyframes.Count == 0)
+            {
+                HideLoopMarkerTooltip();
+                return;
+            }
+            bool mouseDown = Input.GetMouseButton(0) || Input.GetMouseButton(1);
+            Vector2 mouse = Input.mousePosition;
+            Camera cam = _ui.worldCamera;
+            for (int i = 0; i < _displayedKeyframes.Count; i++)
+            {
+                KeyframeDisplay d = _displayedKeyframes[i];
+                if (d == null || d.gameObject == null || d.gameObject.activeInHierarchy == false || d.keyframe == null)
+                    continue;
+                Interpolable parent = d.keyframe.parent;
+                if (parent == null || parent.IsLoopConfigTrack() == false)
+                    continue;
+                RectTransform drt = d.gameObject.transform as RectTransform;
+                if (drt == null)
+                    continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(drt, mouse, cam) == false)
+                    continue;
+                if (mouseDown)
+                    break;
+                string tip = BuildLoopMarkerTipText(parent, d.keyframe);
+                if (string.IsNullOrEmpty(tip))
+                    continue;
+                ShowLoopMarkerTooltip(tip, mouse);
+                return;
+            }
+            HideLoopMarkerTooltip();
         }
 
         #endregion
