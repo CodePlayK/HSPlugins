@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KKS 本地插件说明书 —— 自研与改动插件（新手版）</title>
+<!-- cover:variant=居中, reason=工具说明书需克制稳定，居中封面最贴合 -->
+<!-- visual:images=0, art=none, icons=none, motion=none, reason=技术工具说明书，读者要照着做，配图无信息增量，全部用表格与步骤承载 -->
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { min-height: 100%; }
+body {
+  position: relative;
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", "Noto Sans SC", sans-serif;
+  color: #1F2329;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  background: linear-gradient(160deg, #F9FAFC 0%, #FFFFFF 45%, #E3EEFF 100%);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 35% at 18% 8%, rgba(255,255,255,0.55) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 88% 90%, rgba(255,255,255,0.45) 0%, transparent 55%);
+}
+body > * { position: relative; z-index: 1; }
+
+/* 封面 */
+.title {
+  position: relative;
+  overflow: hidden;
+  padding: 56px 40px 44px;
+  text-align: center;
+  background: linear-gradient(135deg, #3C67FF 0%, #4E8CFF 50%, #13C2C2 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+.title::before {
+  content: '';
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 18% 82%, rgba(255,255,255,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at 82% 18%, rgba(255,255,255,0.08) 0%, transparent 55%);
+}
+.title > *:not([data-decor="true"]) { position: relative; z-index: 1; }
+.title h1 { font-size: 28px; font-weight: 800; margin: 0 0 14px 0; letter-spacing: 1px; color: #ffffff; }
+.title .accent-line { width: 48px; height: 3px; background: rgba(255,255,255,0.85); margin: 12px auto 18px; border-radius: 2px; }
+.title p { font-size: 15px; color: rgba(255,255,255,0.85); margin: 0; line-height: 1.7; }
+.title-meta { display: flex; gap: 12px; margin: 24px auto 0; width: 100%; max-width: 560px; }
+.title-meta .meta-item { flex: 1 1 0; min-width: 0; padding: 10px 8px; border-radius: 8px; background: rgba(255,255,255,0.14); }
+.title-meta .value { display: block; font-size: 20px; font-weight: 800; color: #ffffff; white-space: nowrap; }
+.title-meta .label { display: block; font-size: 12px; color: rgba(255,255,255,0.82); margin-top: 2px; }
+
+/* 标题 */
+h1.heading {
+  font-size: 26px;
+  color: #3C67FF;
+  margin: 36px 0 16px 0;
+  font-weight: 700;
+  border-left: 4px solid #13C2C2;
+  padding-left: 16px;
+}
+h2.heading {
+  font-size: 21px;
+  color: #3C67FF;
+  margin: 28px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #DCE6FF;
+  font-weight: 600;
+}
+h3 { font-size: 17px; color: #2B4FD4; margin: 20px 0 8px; font-weight: 700; }
+.sec-tag {
+  display: inline-block; font-size: 12px; font-weight: 700; color: #0FA0A0;
+  background: #D8F5F5; border-radius: 999px; padding: 2px 10px; margin-bottom: 8px;
+}
+
+/* 正文 */
+.paragraph { font-size: 15px; color: #1F2329; line-height: 1.8; margin: 0 0 14px 0; }
+.paragraph.lead { color: #5C6273; }
+.list { margin: 0 0 16px 0; padding-left: 24px; font-size: 15px; color: #1F2329; line-height: 1.8; }
+.list li { margin-bottom: 7px; }
+.list li::marker { color: #13C2C2; }
+
+/* 提示框 */
+.callout {
+  margin: 0 0 16px 0;
+  padding: 14px 22px;
+  background: #D8F5F5;
+  border-left: 4px solid #13C2C2;
+  border-radius: 8px;
+}
+.callout[data-variant="warning"] { background: #FFF6E9; border-left-color: #FE9611; }
+.callout[data-variant="quote"] { background: #EAF2FF; border-left-color: #3C67FF; }
+.callout p { font-size: 14px; color: #1F2329; margin: 0; line-height: 1.75; }
+
+/* 表格 */
+.table-wrap { width: 100%; overflow: hidden; border-radius: 12px; border: 1px solid #E3E6EB; margin: 6px 0 18px; background: #FFFFFF; }
+table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.table thead th {
+  background: linear-gradient(135deg, #DCE6FF, #D8F5F5);
+  color: #1F2329; border-bottom: 2px solid #13C2C2; padding: 11px 12px;
+  text-align: left; font-weight: 700; white-space: nowrap;
+}
+table.table tbody td { padding: 10px 12px; border-bottom: 1px solid #E3E6EB; vertical-align: middle; }
+table.table tbody tr:nth-child(even) { background: #F7F8FA; }
+table.table tbody tr:last-child td { border-bottom: none; }
+table.table .tag {
+  display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px;
+  background: #E6F9F1; color: #0E7A50; white-space: nowrap;
+}
+table.table .tag.mod { background: #EAF2FF; color: #2B4FD4; }
+table.table .tag.off { background: #EDEEF0; color: #5C6273; }
+table.table code { font-family: Consolas, "Cascadia Code", monospace; font-size: 13px; color: #2B4FD4; }
+
+/* 步骤 */
+.timeline { list-style: none; padding: 0; margin: 0 0 16px 0; }
+.timeline li {
+  position: relative; padding-left: 28px; padding-bottom: 16px;
+  border-left: 2px solid #D8F5F5; margin-left: 6px;
+}
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline li::before {
+  content: ''; position: absolute; left: -7px; top: 6px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #13C2C2; border: 2px solid #FFFFFF;
+}
+.timeline strong { font-size: 15px; color: #3C67FF; display: block; margin-bottom: 2px; }
+.timeline p { font-size: 14px; color: #5C6273; margin: 0; line-height: 1.75; }
+
+/* 折叠细节 */
+details.deep-dive {
+  background: #FFFFFF; border-radius: 10px; border-left: 3px solid #13C2C2;
+  margin: 0 0 16px 0; padding: 4px 0; border-top: 1px solid #E3E6EB;
+  border-right: 1px solid #E3E6EB; border-bottom: 1px solid #E3E6EB;
+}
+details.deep-dive summary { padding: 12px 18px; font-size: 15px; font-weight: 600; color: #2B4FD4; cursor: pointer; }
+details.deep-dive .content { padding: 0 18px 12px; }
+
+/* FAQ */
+.faq-item {
+  margin: 0 0 10px 0; padding: 14px 20px;
+  background: #FFFFFF; border-radius: 10px;
+  border-left: 3px solid #D8F5F5; border-top: 1px solid #E3E6EB;
+  border-right: 1px solid #E3E6EB; border-bottom: 1px solid #E3E6EB;
+}
+.faq-item .q { font-size: 15px; font-weight: bold; color: #3C67FF; margin: 0 0 4px 0; }
+.faq-item .a { font-size: 14px; color: #1F2329; margin: 0; line-height: 1.8; }
+
+/* 尾页 */
+.end_page {
+  margin-top: 28px; padding: 44px 24px; text-align: center;
+  background: linear-gradient(135deg, #DCE6FF 0%, #D8F5F5 100%);
+  border-radius: 16px;
+}
+.end_page h1 { font-size: 26px; color: #2B4FD4; margin: 0 0 12px 0; font-weight: 800; }
+.end_page p { font-size: 14px; color: #5C6273; margin: 0 0 6px 0; line-height: 1.8; }
+
+@media screen and (max-width: 600px) {
+  body { padding: 16px !important; }
+  h1.heading { font-size: 21px !important; }
+  h2.heading { font-size: 18px !important; }
+  .title-meta { flex-wrap: wrap; }
+}
+
+@media print {
+  body { padding: 0 !important; margin: 0 !important; background: #F7F8FA; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body::before { display: none; }
+  .title, .end_page { border-radius: 0; }
+  .table-wrap { break-inside: avoid !important; }
+  .callout, .faq-item, details.deep-dive { break-inside: avoid !important; }
+  .timeline li { break-inside: avoid !important; }
+  section { break-inside: auto !important; }
+}
+</style>
+</head>
+<body class="mode-explainer" data-palette="ink-blue">
+
+<!-- ===== 封面 ===== -->
+<section class="title">
+  <h1>KKS 本地插件说明书</h1>
+  <div class="accent-line"></div>
+  <p>自研与改动插件的功能、用法，以及它们和官方原版的区别<br>面向第一次接触这些插件的使用者</p>
+  <div class="title-meta">
+    <div class="meta-item"><span class="value">4</span><span class="label">全新插件</span></div>
+    <div class="meta-item"><span class="value">1</span><span class="label">修改版插件</span></div>
+    <div class="meta-item"><span class="value">CharaStudio</span><span class="label">仅对工作室生效</span></div>
+  </div>
+</section>
+
+<!-- ===== 前置提示 ===== -->
+<aside class="callout" data-variant="tip">
+  <p>读之前先记住三件事：这些插件只在 <strong>CharaStudio（工作室）</strong> 里工作，主游戏 KoikatsuSunshine 不受影响；插件设置统一按 <strong>F1</strong> 打开；出了问题先看 <strong>BepInEx 日志和你游戏目录下的 output_log.txt</strong>。</p>
+</aside>
+
+<!-- ===== 第一章 ===== -->
+<h1 class="heading">一、先分清：官方版和本地版差在哪</h1>
+<p class="paragraph">游戏里的插件目录（<code>BepInEx\plugins</code>）本来就有两百多个别人做好的插件。本说明只讲其中<strong>我们自己改过或新做的</strong>那一小部分，其余插件和作者发布的原版完全一致，用法请查它们各自的说明。</p>
+<p class="paragraph">判断依据有两条：一是代码仓库相对上游发布版（GitHub 上 <code>IllusionMods/HSPlugins</code>）多出来的提交与文件；二是游戏插件目录里由本地重新编译、时间戳更新的那几个 DLL。两条互相印证，结论就是下表这六项。</p>
+
+<h2 class="heading">本地改动总览</h2>
+<div class="table-wrap">
+<table class="table" data-caption="本地改动插件总览">
+  <colgroup>
+    <col style="width:24%"><col style="width:9%"><col style="width:22%"><col style="width:30%"><col style="width:15%">
+  </colgroup>
+  <thead>
+    <tr><th>插件（省略 .dll）</th><th>类型</th><th>官方版里有吗</th><th>一句话作用</th><th>怎么打开</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>Timeline</code></td><td><span class="tag mod">修改</span></td><td>有，在其基础上改了</td><td>动画时间轴本体，加了循环、烘焙与若干修复</td><td>Ctrl + T</td></tr>
+    <tr><td><code>KKS_PapapaAudio</code></td><td><span class="tag">新增</span></td><td>没有</td><td>时间轴上的音频打点，播放头经过就打一声</td><td>选中 Papapa 关键帧自动弹窗</td></tr>
+    <tr><td><code>KKS_BellyDeform</code></td><td><span class="tag">新增</span></td><td>没有</td><td>小腹凸起形变，面板调或时间轴打帧</td><td>B 键</td></tr>
+    <tr><td><code>KKS_PpeTimeline</code></td><td><span class="tag">新增</span></td><td>没有</td><td>把后期景深接到时间轴上逐帧控制</td><td>Timeline 添加 PPE 轨道</td></tr>
+    <tr><td><code>KKS_StartupWindowSize</code></td><td><span class="tag">新增</span></td><td>没有</td><td>设定工作室启动时的窗口大小并居中</td><td>F1 → KKS_StartupWindowSize</td></tr>
+    <tr><td><code>BoxSelect.KKS</code></td><td><span class="tag off">已禁用</span></td><td>有，原版可用</td><td>Studio 视口框选骨骼，与 Timeline 冲突</td><td>文件已改名为 .disabled</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="paragraph lead">后续章节按上表顺序逐项展开。每一章都先讲“它解决什么问题”，再讲“和官方版有什么不同”，最后是能照着点的操作步骤。</p>
+
+<!-- ===== 第二章 Timeline ===== -->
+<h1 class="heading">二、Timeline（本地修改版）</h1>
+<p class="paragraph">Timeline 是整套工具的地基：在时间轴上给角色、物件、相机、表情等打关键帧，播放时按时间自动演出。本地版在官方原版上加了几类东西——<strong>按标签循环</strong>、<strong>循环烘焙</strong>、<strong>变速换算重写</strong>和<strong>材质轨道修复</strong>。</p>
+
+<h2 class="heading">和官方原版的差异</h2>
+<div class="table-wrap">
+<table class="table" data-caption="Timeline 相对官方原版的差异">
+  <colgroup>
+    <col style="width:20%"><col style="width:26%"><col style="width:32%"><col style="width:22%">
+  </colgroup>
+  <thead>
+    <tr><th>改动</th><th>官方原版</th><th>本地版</th><th>你能感觉到什么</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>标签循环</td><td>没有</td><td>新增四条 Loop 配置轨，配合轨道标签使用</td><td>一段动作可以原地反复播放</td></tr>
+    <tr><td>循环烘焙</td><td>没有</td><td>右键 <code>Bake Loop To Keyframes</code> 把循环展开成普通关键帧</td><td>发给用原版的人也能看到循环效果</td></tr>
+    <tr><td>标签选择</td><td>没有</td><td>关键帧窗口里出现标签按钮，点选而不是手打</td><td>标签名不会打错</td></tr>
+    <tr><td>悬停提示</td><td>鼠标停在关键帧上会弹提示框</td><td>已移除（轨道与曲线两处）</td><td>关键帧密集时不再被提示框挡住</td></tr>
+    <tr><td>变速与进度</td><td>旧算法</td><td>重写了时间缩放与播放进度的换算</td><td>循环段里变速轨也能正常生效</td></tr>
+    <tr><td>材质编辑器轨道</td><td>角色路径含数字时打不上点，拖时间轴轨道会莫名消失</td><td>增加兼容修补，按角色根节点重新解析路径</td><td>MaterialEditor 的材质轨道能稳定使用</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="heading">循环功能怎么用</h2>
+<p class="paragraph">思路是先把“哪一段内容”和“什么时候循环”分开配置：前两条轨圈出内容区间，后两条轨规定循环的起止时间，再用一个标签把业务轨和配置轨串起来。</p>
+<ol class="timeline">
+  <li>
+    <span class="tl-time">第 1 步</span>
+    <strong>给业务轨打标签</strong>
+    <p>右键要循环的那条轨（姿势、位移、表情等），选 Add Tag，输入名字，例如 <code>idle</code>。可以多选几条轨一起加同一个标签。</p>
+  </li>
+  <li>
+    <span class="tl-time">第 2 步</span>
+    <strong>添加 Loop From 与 Loop To</strong>
+    <p>在添加轨道列表里加这两条配置轨，在时间轴上各打一个关键帧，起点早于终点，中间那段就是循环内容。</p>
+  </li>
+  <li>
+    <span class="tl-time">第 3 步</span>
+    <strong>给配置关键帧选标签</strong>
+    <p>选中关键帧后在关键帧窗口里点标签按钮选择 <code>idle</code>。只能选已经存在的标签，不能手打。</p>
+  </li>
+  <li>
+    <span class="tl-time">第 4 步</span>
+    <strong>添加 Loop Stat 与 Loop End</strong>
+    <p>同样打点并选同一个标签。播放头在 Stat 到 End 之间时循环生效，之外按普通时间播放；不配 Loop End 就一直循环到结尾。</p>
+  </li>
+  <li>
+    <span class="tl-time">第 5 步</span>
+    <strong>播放检查</strong>
+    <p>把主速度保持在 1，循环段的观感应当接近直接播放那段原片。循环里想要变速，在 From 到 To 之间加变速关键帧。</p>
+  </li>
+  <li>
+    <span class="tl-time">第 6 步</span>
+    <strong>需要交付别人时烘焙</strong>
+    <p>先保存场景，再右键业务轨选 Bake Loop To Keyframes 并选标签。它会把循环复制成普通关键帧，已有关键帧的位置跳过不覆盖。</p>
+  </li>
+</ol>
+<aside class="callout" data-variant="warning">
+  <p>同一标签只能有一对 From / To，多会报错并当作无效；同一条轨上两个标签同时生效算冲突，那一帧会退回普通播放。日志里搜 <code>[Loop]</code> 可以看判定过程。</p>
+</aside>
+<details class="deep-dive">
+  <summary>深挖：烘焙之后别人打开会发生什么</summary>
+  <div class="content">
+    <p class="paragraph">烘焙只复制关键帧，不删除标签和 Loop 配置。对方用的是原版 Timeline，会忽略这些配置，只看到展开后的普通动画；对方也用本地版且标签还在，理论上会再循环一次。要给纯粹的普通卡，烘焙后再手动清掉标签更稳妥。</p>
+  </div>
+</details>
+
+<!-- ===== 第三章 PapapaAudio ===== -->
+<h1 class="heading">三、KKS_PapapaAudio（新增）</h1>
+<p class="paragraph">给时间轴加一条音频轨：在某个时间点打一个点，播放头经过这个点时播放一段音频。声音和画面靠触发点对齐，而不是靠音频文件长度贴合，所以配动作、配节奏点都很省事。</p>
+<aside class="callout" data-variant="quote">
+  <p>它是一条<strong>全局轨</strong>：整个场景只需要一条 Papapa 轨，不同段落用不同的打点区分。轨道建好后再去添加轨道列表，那一行会消失，这是防止重复建的正常现象。</p>
+</aside>
+
+<h2 class="heading">操作步骤</h2>
+<ol class="timeline">
+  <li><span class="tl-time">第 1 步</span><strong>添加轨道</strong><p>Ctrl + T 打开 Timeline，在添加轨道窗口里找到 <code>PapapaAudio</code> 分组下的 <code>Papapa</code> 并添加。</p></li>
+  <li><span class="tl-time">第 2 步</span><strong>打关键帧</strong><p>把播放头移到想要出声的时间，点该轨道上的打点按钮，或在轨道上打关键帧。</p></li>
+  <li><span class="tl-time">第 3 步</span><strong>选中它，窗口自动弹出</strong><p>点这个关键帧（再点一次也会重新弹出）就会出现“Papapa 音频 — 关键帧 @ 时间”窗口。点窗口外或按 Esc 关闭。</p></li>
+  <li><span class="tl-time">第 4 步</span><strong>导入音频</strong><p>在窗口下半区点“导入音频…”，从系统文件框里多选 <code>WAV</code> 或 <code>OGG</code>。文件会被复制到库目录，可重命名、试听、删除。</p></li>
+  <li><span class="tl-time">第 5 步</span><strong>勾选条目并设规则</strong><p>上半区列表勾选参与本次打点的文件，逐个调权重、音量、音调，点“试听”当场确认效果。</p></li>
+  <li><span class="tl-time">第 6 步</span><strong>播放测试</strong><p>播放时间轴，播放头经过打点才会响。拖动、后退、暂停、停止都不会触发，循环回绕也能正确触发。</p></li>
+</ol>
+
+<h2 class="heading">参数说明</h2>
+<div class="table-wrap">
+<table class="table" data-caption="Papapa 关键帧参数">
+  <colgroup><col style="width:22%"><col style="width:20%"><col style="width:58%"></colgroup>
+  <thead><tr><th>参数</th><th>范围</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>播放规则</td><td>五选一</td><td>固定、随机、随机防重、顺序循环、加权随机，决定本次从勾选的条目里怎么挑</td></tr>
+    <tr><td>整体音量</td><td>0 – 1</td><td>本次打点的总音量，和各条目的音量相乘</td></tr>
+    <tr><td>权重</td><td>0 – 10</td><td>只在加权随机规则下有效，0 表示基本不会被选中</td></tr>
+    <tr><td>音量</td><td>0 – 1</td><td>单个文件自己的音量</td></tr>
+    <tr><td>音调</td><td>0.25 – 3</td><td>单个文件的音高，低于 1 变低沉，高于 1 变尖</td></tr>
+    <tr><td>最大同播</td><td>1 – 64</td><td>同时发声的上限，超了会顶掉最早的，防止叠音糊掉</td></tr>
+  </tbody>
+</table>
+</div>
+<aside class="callout" data-variant="warning">
+  <p>打点没配条目时，窗口会亮黄字提醒，播放经过也不出声。删库条目只从列表移除，磁盘文件仍在，因为别的场景可能还引用它。</p>
+</aside>
+
+<!-- ===== 第四章 BellyDeform ===== -->
+<h1 class="heading">四、KKS_BellyDeform（新增）</h1>
+<p class="paragraph">给角色做小腹凸起：按一个位置场把腹部顶点整体顶起来，身体和身上的衣服同步变形，边缘按圆滑度过渡。常用于孕肚、吃饱、撑起衣服这类画面。它不改角色卡本体，只做顶点形变。</p>
+
+<h2 class="heading">面板操作</h2>
+<ol class="timeline">
+  <li><span class="tl-time">第 1 步</span><strong>开面板</strong><p>按 <code>B</code> 键打开 Belly Deform 面板（快捷键可在 F1 里改，也能设成进入工作室自动显示）。</p></li>
+  <li><span class="tl-time">第 2 步</span><strong>选中角色并启用</strong><p>在 Workspace 里选中一个角色，面板会显示角色名，勾上“启用小腹形变”。没选中角色或角色不支持时面板会写明原因。</p></li>
+  <li><span class="tl-time">第 3 步</span><strong>调主参数</strong><p>先给一个基础隆起，再用圆滑度、根部收缩、过渡平滑修交界处的观感。每条滑条右侧都有单独的“复位”按钮。</p></li>
+  <li><span class="tl-time">第 4 步</span><strong>需要就存预设</strong><p>面板底部有微凸、中等、明显、复位四个现成档，也可以输入名字保存自己的预设，下次一键读取。</p></li>
+</ol>
+
+<h2 class="heading">参数说明</h2>
+<div class="table-wrap">
+<table class="table" data-caption="Belly Deform 参数">
+  <colgroup><col style="width:20%"><col style="width:20%"><col style="width:60%"></colgroup>
+  <thead><tr><th>参数</th><th>范围</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>前凸幅度</td><td>0 – 15 cm</td><td>凸起最高点往外顶多少，最直观的一个值</td></tr>
+    <tr><td>横向宽度</td><td>1 – 20 cm</td><td>凸起横向铺开的宽度</td></tr>
+    <tr><td>上缘高度</td><td>2 – 30 cm</td><td>凸起上沿的位置，越大越靠上</td></tr>
+    <tr><td>下延范围</td><td>2 – 45 cm</td><td>往下延伸多远，最大可到大腿根部</td></tr>
+    <tr><td>圆滑度</td><td>0 – 1</td><td>0 接近硬边平顶，1 是缓慢圆顶，控制边缘过渡带</td></tr>
+    <tr><td>根部收缩</td><td>0 – 1</td><td>把凸起与身体交界那一圈朝凸起中心捏进去，让底座更自然</td></tr>
+    <tr><td>过渡平滑</td><td>0 – 1</td><td>凸起往外渐隐进正常身体的裙边宽度</td></tr>
+    <tr><td>锚点高度</td><td>−30 – +25 cm</td><td>高级参数，整体上下移动凸起的位置</td></tr>
+    <tr><td>下坠程度</td><td>0 – 1</td><td>高级参数，让凸起重心往下沉，更像重量感</td></tr>
+    <tr><td>方向角</td><td>−45° – +45°</td><td>高级参数，微调凸起朝向</td></tr>
+    <tr><td>方向反转</td><td>开关</td><td>凸到背面时勾上，把方向掰回正面</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="heading">用时间轴驱动</h2>
+<p class="paragraph">先选中角色，再在 Timeline 里添加 <code>Belly</code> 系列轨道，一共十条：Amount、Width、Height、Drop、Roundness、Tuck、Blend、OffsetY、Sag、Dir。打关键帧就能让肚子随时间慢慢鼓起来。时间轴正在驱动时，面板上的滑条会变灰只读，提示“Timeline 驱动中”，这时改数值要在关键帧上改。</p>
+<aside class="callout" data-variant="warning">
+  <p>面板手调的值只在这次运行里有效，不会写进角色卡，关掉工作室就没了。要长期复用，要么存自定义预设，要么改用时间轴轨道（轨道数据随场景卡保存）。预设保存在 <code>BepInEx\config\BellyDeform_presets\名称.txt</code>。</p>
+</aside>
+<p class="paragraph lead">另外：启用形变时会自动禁用同一角色身上的 Pregnant+ 类组件，关闭形变后恢复原状，避免两个插件同时改肚子打架；这条在高级参数里可以关。</p>
+
+<!-- ===== 第五章 PpeTimeline ===== -->
+<h1 class="heading">五、KKS_PpeTimeline（新增）</h1>
+<p class="paragraph">你如果装过 PPE（KKS_PostProcessingEffect），景深（DOF）原本只能在它的面板里设一个固定值，画面对不上焦就会一直糊或一直清。这个插件把景深拆成六条时间轴轨道，让焦点、光圈随时变化，做拉焦、虚化转场都方便。</p>
+
+<h2 class="heading">六条轨道</h2>
+<div class="table-wrap">
+<table class="table" data-caption="PPE 景深轨道">
+  <colgroup><col style="width:32%"><col style="width:20%"><col style="width:48%"></colgroup>
+  <thead><tr><th>轨道名</th><th>取值范围</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>PPE DOF Focus Distance</td><td>0.1 – 100</td><td>对焦距离，焦点锁定时会被自动覆盖</td></tr>
+    <tr><td>PPE DOF Aperture</td><td>0.05 – 32</td><td>光圈值，越小越虚</td></tr>
+    <tr><td>PPE DOF Focal Length</td><td>1 – 300</td><td>焦距，影响虚化强度与透视压缩感</td></tr>
+    <tr><td>PPE DOF Max Blur Size</td><td>0 – 3</td><td>最大模糊档位，取整数</td></tr>
+    <tr><td>PPE DOF Enable</td><td>0 / 1</td><td>景深开关，0.5 以上算开启</td></tr>
+    <tr><td>PPE DOF Focus Target</td><td>0、−1、−2、正数</td><td>锁定对焦目标，决定焦点跟谁走</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="paragraph">这六条都是<strong>全局轨</strong>，不用先选中某个对象，关键帧随场景卡保存。Focus Target 的取值含义：0 不锁定，照旧走 Focus Distance 轨；−1 锁相机注视点；−2 锁离画面中心最近的角色；正数是场景对象的编号加一，Studio 里选中单个对象后点“用当前值打关键帧”就能写入。</p>
+
+<h3>拉焦怎么做</h3>
+<ol class="timeline">
+  <li><span class="tl-time">第 1 步</span><strong>确认 PPE 已开景深</strong><p>先在 PPE 面板把 Depth of Field 打开，否则轨道写了也看不到变化。</p></li>
+  <li><span class="tl-time">第 2 步</span><strong>加 Focus Target 轨并打两个点</strong><p>第一个点选甲角色，第二个点选乙角色，中间就是一次自动拉焦。</p></li>
+  <li><span class="tl-time">第 3 步</span><strong>需要时补参数轨</strong><p>想让虚化更强就在同一段加 Aperture 关键帧，想让整段关掉景深就加 Enable 轨。</p></li>
+</ol>
+<aside class="callout" data-variant="warning">
+  <p>PPE 自己的自动对焦每帧都在回写焦点，如果两边都在管会打架。本插件的写入安排在所有后期处理之后统一执行，所以轨道值最终生效；代价是 PPE 面板上的数字不再代表画面真实值，看画面就好。</p>
+</aside>
+<p class="paragraph lead">对焦目标被删掉、被隐藏，或者场景里没有相机时，插件会保持当前焦点不动，并拦住 Focus Distance 轨，不会突然虚掉整屏。相邻两个不同目标之间按曲线平滑过渡，同一个目标则持续跟随。</p>
+
+<!-- ===== 第六章 StartupWindowSize ===== -->
+<h1 class="heading">六、KKS_StartupWindowSize（新增）</h1>
+<p class="paragraph">工作室每次启动的窗口大小由游戏自己的分辨率设置决定，改起来要动 setup.xml。这个小插件把这件事搬进 F1：设好宽高，进工作室就按这个尺寸开窗，还能顺手居中。</p>
+<ol class="timeline">
+  <li><span class="tl-time">第 1 步</span><strong>打开设置</strong><p>游戏里按 F1，找到 <code>KKS_StartupWindowSize</code>，展开 Startup window 分组。</p></li>
+  <li><span class="tl-time">第 2 步</span><strong>改宽高</strong><p>Window width 默认 1920，Window height 默认 1080，有效范围分别是 320–7680 和 240–4320。改完当场生效，可以先看效果。</p></li>
+  <li><span class="tl-time">第 3 步</span><strong>选是否居中</strong><p>Center window 打开后，窗口会摆到当前显示器工作区中间。</p></li>
+  <li><span class="tl-time">第 4 步</span><strong>下次启动沿用</strong><p>设置写进 <code>BepInEx\config\com.codeplayk.startupwindowsize.cfg</code>，关机重开照样生效。不想用就把 Enable 关掉。</p></li>
+</ol>
+<aside class="callout" data-variant="tip">
+  <p>启动瞬间可能先看到游戏按 setup.xml 设的大小，进到工作室场景才切到你设的尺寸并居中，这是正常的：插件在等游戏自己那次设置做完再接管。</p>
+</aside>
+
+<!-- ===== 第七章 其它 ===== -->
+<h1 class="heading">七、被禁用的 BoxSelect 与旧备份</h1>
+<p class="paragraph">插件目录里还有一个 <code>BoxSelect.KKS.dll.disabled</code>。它原本是 Studio 主视口里按住 Alt 拖拽框选角色或道具骨骼的插件，功能和 Timeline 的 Alt 划选、加关键帧撞在一起，会让已经选中的东西被取消，所以文件被改名停用。想恢复就改回 <code>.dll</code>，但同时用 Timeline 划选就不建议恢复。</p>
+<p class="paragraph">目录里另有 <code>Timeline.dll.bak-20261224</code>（改动前的原版备份）和几个更早的备份文件，它们不参与加载，只用于回退。确认新版稳定后可以自行清理。</p>
+
+<!-- ===== 第八章 FAQ ===== -->
+<h1 class="heading">八、出问题怎么查</h1>
+<div class="faq-item"><p class="q">Q：装好了但游戏里完全没反应</p><p class="a">A：先确认进的是 CharaStudio，而不是主游戏或 Maker。这五个插件都只对工作室生效。</p></div>
+<div class="faq-item"><p class="q">Q：按 F1 找不到某个插件</p><p class="a">A：F1 面板由 KKS_ConfigurationManager 提供，先确认它还在；有些插件的设置项在列表里显示为插件名或 GUID，展开分组再找。</p></div>
+<div class="faq-item"><p class="q">Q：配了循环但没循环</p><p class="a">A：逐项对——业务轨有没有标签、From 和 To 是不是同一标签、起点是否早于终点、Stat 轨有没有配对。日志里搜 [Loop] 会写清哪一步没通过。</p></div>
+<div class="faq-item"><p class="q">Q：Papapa 打点了却没声音</p><p class="a">A：看三处——该打点是否勾了条目（窗口黄字提醒就是没配）、库里是不是空的、文件格式是不是 WAV 或 OGG。还不行就看 <code>UserData\PapapaAudio\debug.log</code>，它记录整个播放链路。</p></div>
+<div class="faq-item"><p class="q">Q：Belly 提示“角色不支持”</p><p class="a">A：它需要角色身体上有腹部基准骨骼（cf_s_spine01、cf_s_neck 或 cf_j_kokan）。换过模型或自定义身体的角色可能没有，这类角色用不了。</p></div>
+<div class="faq-item"><p class="q">Q：Belly 面板滑条拖不动</p><p class="a">A：面板提示“Timeline 驱动中”时是故意锁住的，避免和关键帧抢数值。关掉该轨道的驱动，或改去关键帧上调。</p></div>
+<div class="faq-item"><p class="q">Q：景深轨道打了关键帧，画面没变</p><p class="a">A：确认三件事——PPE 装了没有、PPE 面板里 Depth of Field 开了没有、场景里有没有相机。Focus Target 锁定的对象被删或隐藏时，插件会保持原焦点不动。</p></div>
+<div class="faq-item"><p class="q">Q：想临时关掉某个插件</p><p class="a">A：把插件目录里对应的 dll 后缀改成 <code>.disabled</code>（或删掉），重启工作室即可；只关某个功能就在 F1 里把开关设成 false。</p></div>
+
+<!-- ===== 第九章 文件位置 ===== -->
+<h1 class="heading">九、文件、日志与开关一览</h1>
+<div class="table-wrap">
+<table class="table" data-caption="文件与配置位置">
+  <colgroup><col style="width:30%"><col style="width:44%"><col style="width:26%"></colgroup>
+  <thead><tr><th>内容</th><th>位置</th><th>备注</th></tr></thead>
+  <tbody>
+    <tr><td>插件本体</td><td><code>BepInEx\plugins\</code></td><td>改后缀 .disabled 即停用</td></tr>
+    <tr><td>Papapa 音频库</td><td><code>UserData\PapapaAudio\audio\</code></td><td>库信息在 library.xml</td></tr>
+    <tr><td>Papapa 诊断日志</td><td><code>UserData\PapapaAudio\debug.log</code></td><td>每次启动重写</td></tr>
+    <tr><td>Belly 预设</td><td><code>BepInEx\config\BellyDeform_presets\</code></td><td>一个参数一个 txt</td></tr>
+    <tr><td>Belly 配置</td><td><code>com.codeplayk.bellydeform.cfg</code></td><td>热键、默认方向等</td></tr>
+    <tr><td>窗口大小配置</td><td><code>com.codeplayk.startupwindowsize.cfg</code></td><td>宽高、居中开关</td></tr>
+    <tr><td>游戏日志</td><td>游戏根目录 <code>output_log.txt</code></td><td>查插件报错用</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="heading">几个常用词</h2>
+<div class="table-wrap">
+<table class="table" data-caption="术语表">
+  <colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+  <thead><tr><th>词</th><th>意思</th></tr></thead>
+  <tbody>
+    <tr><td>BepInEx</td><td>游戏插件加载框架，插件 dll 放进去就会在启动时自动加载</td></tr>
+    <tr><td>轨道</td><td>时间轴里的一行，负责控制一类东西，比如某个角色的姿势或某个参数</td></tr>
+    <tr><td>关键帧 / 打点</td><td>在时间轴的某个时刻记下一个值，播放时两个关键帧之间自动过渡</td></tr>
+    <tr><td>标签（Tag）</td><td>给轨道起的记号，用来把业务轨和循环配置轨对上号</td></tr>
+    <tr><td>烘焙</td><td>把程序算出来的循环效果固化成普通关键帧，让别人也能看到</td></tr>
+    <tr><td>PPE / DOF</td><td>PPE 是后期处理插件，DOF 指景深，也就是背景虚化</td></tr>
+    <tr><td>软依赖</td><td>没装对方插件也能启动，只是对应功能不出现</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ===== 尾页 ===== -->
+<section class="title end_page">
+  <h1>照着做就行</h1>
+  <p>五个插件各管一件事：Timeline 管编排，Papapa 管声音，Belly 管肚子，PPE 轨道管景深，StartupWindowSize 管窗口。</p>
+  <p>先按章节里的步骤走一遍，遇到不生效就对到第八章逐条排查。</p>
+</section>
+
+</body>
+</html>
