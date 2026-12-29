@@ -421,10 +421,10 @@ namespace Timeline
         {
             switch (kind)
             {
-                case "from": return "From";
-                case "to": return "To";
-                case "stat": return "Stat";
-                case "end": return "End";
+                case "from": return "起点";
+                case "to": return "终点";
+                case "stat": return "激活";
+                case "end": return "结束";
                 default: return kind;
             }
         }

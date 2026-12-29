@@ -483,7 +483,7 @@ namespace Timeline
             topRt.sizeDelta = new Vector2(0f, 30f);
             topGo.GetComponent<Image>().color = UiBarBg;
 
-            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("循环组  Loop Groups"));
+            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("循环组管理"));
             GrpEdPlace(title.rectTransform, 12f, 3f, 320f, 24f);
             GrpEdStyleText(title, 15, UiTextMain);
             title.fontStyle = FontStyle.Bold;
@@ -594,23 +594,23 @@ namespace Timeline
             _grpEdInfoText.lineSpacing = 1.1f;
 
             // Marker placement row
-            _grpEdMkFrom = UIUtility.CreateButton("MkFrom", rightGo.transform, "From");
+            _grpEdMkFrom = UIUtility.CreateButton("MkFrom", rightGo.transform, XuaSafe("起点"));
             GrpEdPlace((RectTransform)_grpEdMkFrom.transform, 4f, 84f, 52f, 24f);
             GrpEdStyleButton(_grpEdMkFrom, GrpEdBtnKind.Normal, 12);
 
-            _grpEdMkTo = UIUtility.CreateButton("MkTo", rightGo.transform, "To");
+            _grpEdMkTo = UIUtility.CreateButton("MkTo", rightGo.transform, XuaSafe("终点"));
             GrpEdPlace((RectTransform)_grpEdMkTo.transform, 60f, 84f, 52f, 24f);
             GrpEdStyleButton(_grpEdMkTo, GrpEdBtnKind.Normal, 12);
 
-            _grpEdMkStat = UIUtility.CreateButton("MkStat", rightGo.transform, "Stat");
+            _grpEdMkStat = UIUtility.CreateButton("MkStat", rightGo.transform, XuaSafe("激活"));
             GrpEdPlace((RectTransform)_grpEdMkStat.transform, 116f, 84f, 52f, 24f);
             GrpEdStyleButton(_grpEdMkStat, GrpEdBtnKind.Normal, 12);
 
-            _grpEdMkEnd = UIUtility.CreateButton("MkEnd", rightGo.transform, "End");
+            _grpEdMkEnd = UIUtility.CreateButton("MkEnd", rightGo.transform, XuaSafe("结束"));
             GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 172f, 84f, 52f, 24f);
             GrpEdStyleButton(_grpEdMkEnd, GrpEdBtnKind.Normal, 12);
 
-            Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("按钮 = 在播放头处放置/移动标记"));
+            Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("在播放头处放置/移动标记 (对应 From/To/Stat/End 轨)"));
             GrpEdPlace(mkHint.rectTransform, 232f, 84f, rw - 238f, 24f);
             GrpEdStyleText(mkHint, 11, UiTextSub);
             mkHint.text = XuaSafe(mkHint.text);
@@ -970,7 +970,7 @@ namespace Timeline
                 {
                     float f = markers.First(m => m.kind == "from").time;
                     float t = markers.First(m => m.kind == "to").time;
-                    lines.Add("✓ 区间 " + f.ToString("0.###") + " ~ " + t.ToString("0.###") + "s  |  成员 " + CountGroupMembersAll(g.id) + " 轨  |  Stat " + markers.Count(m => m.kind == "stat") + " / End " + markers.Count(m => m.kind == "end"));
+                    lines.Add("✓ 区间 " + f.ToString("0.###") + " ~ " + t.ToString("0.###") + "s  |  成员 " + CountGroupMembersAll(g.id) + " 轨  |  激活 " + markers.Count(m => m.kind == "stat") + " / 结束 " + markers.Count(m => m.kind == "end"));
                     _grpEdInfoText.color = UiTextSub;
                 }
                 foreach (string w in warns)
@@ -1185,7 +1185,7 @@ namespace Timeline
             topRt.sizeDelta = new Vector2(0f, 30f);
             topGo.GetComponent<Image>().color = UiBarBg;
 
-            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("标记分组  Loop Groups"));
+            Text title = UIUtility.CreateText("Title", topGo.transform, XuaSafe("标记分组"));
             GrpEdPlace(title.rectTransform, 10f, 3f, 220f, 24f);
             GrpEdStyleText(title, 14, UiTextMain);
             title.fontStyle = FontStyle.Bold;
