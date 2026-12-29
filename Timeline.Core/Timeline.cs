@@ -1772,7 +1772,7 @@ namespace Timeline
         /// Bake one tag: expand loop keyframes onto the main timeline for all subscribed tracks.
         /// Keeps loop config; skips existing keys; variable main timescale via integral inverse.
         /// </summary>
-        private void BakeLoopTag(string tag)
+        private void BakeLoopTag(string tag, float onlyStat = float.NaN)
         {
             tag = Interpolable.NormalizeTag(tag);
             if (tag.Length == 0)
@@ -1796,6 +1796,7 @@ namespace Timeline
             if (regions.TryGetValue(tag, out region) == false || region.valid == false)
             {
                 LoopLog("Bake aborted: tag [" + tag + "] has no valid from/to (" + (region != null ? region.error : "missing") + ").");
+                ShowToast("无法烘焙: 循环组缺少有效的 From/To 标记");
                 return;
             }
 
@@ -1803,6 +1804,7 @@ namespace Timeline
             if (D <= 1e-8f)
             {
                 LoopLog("Bake aborted: empty loop duration for [" + tag + "].");
+                ShowToast("无法烘焙: 循环区间为空");
                 return;
             }
 
@@ -1810,6 +1812,7 @@ namespace Timeline
             if (region.stats.Count == 0)
             {
                 LoopLog("Bake aborted: no loop_stat for [" + tag + "].");
+                ShowToast("无法烘焙: 没有激活(Start)标记");
                 return;
             }
             region.stats.Sort();
@@ -1831,9 +1834,12 @@ namespace Timeline
                 if (en > st)
                     windows.Add(new KeyValuePair<float, float>(st, en));
             }
+            if (float.IsNaN(onlyStat) == false)
+                windows.RemoveAll(w => Mathf.Abs(w.Key - onlyStat) > 1e-4f);
             if (windows.Count == 0)
             {
                 LoopLog("Bake aborted: no valid stat/end window for [" + tag + "].");
+                ShowToast("无法烘焙: 该激活标记没有有效的 Start~End 区间");
                 return;
             }
 
@@ -1847,7 +1853,8 @@ namespace Timeline
                 tracks.Add(interp);
             }
 
-            int totalAdded = 0, totalSkipped = 0, tracksBaked = 0, tracksSkippedConflict = 0, tracksNoSource = 0;
+            int tracksSkippedConflict = 0, tracksNoSource = 0;
+            var plan = new Dictionary<Interpolable, SortedList<float, Keyframe>>();
 
             foreach (Interpolable track in tracks)
             {
@@ -1904,7 +1911,7 @@ namespace Timeline
                     continue;
                 }
 
-                int added = 0, overwritten = 0;
+                SortedList<float, Keyframe> trackPlan = null;
                 foreach (var w in windows)
                 {
                     float stat = w.Key;
@@ -1943,41 +1950,92 @@ namespace Timeline
                             if (T < stat - BakeTimeEpsilon || T > end + BakeTimeEpsilon)
                                 continue;
 
-                            AnimationCurve curveCopy = new AnimationCurve(src.Value.curve.keys);
-                            object valueCopy = src.Value.value;
-                            Keyframe nk = new Keyframe(valueCopy, track, curveCopy);
-
-                            float existing;
-                            if (FindNearKeyTime(track, T, BakeTimeEpsilon, out existing))
+                            if (trackPlan == null)
                             {
-                                track.keyframes.Remove(existing);
-                                track.keyframes.Add(existing, nk);
-                                overwritten++;
+                                trackPlan = new SortedList<float, Keyframe>();
+                                plan[track] = trackPlan;
                             }
-                            else
-                            {
-                                track.keyframes.Add(T, nk);
-                                added++;
-                            }
+                            trackPlan[T] = src.Value;
                         }
                     }
                 }
 
+            }
+
+            int overwriteCount = 0;
+            foreach (KeyValuePair<Interpolable, SortedList<float, Keyframe>> planPair in plan)
+            {
+                foreach (KeyValuePair<float, Keyframe> entry in planPair.Value)
+                {
+                    float existingDummy;
+                    if (FindNearKeyTime(planPair.Key, entry.Key, BakeTimeEpsilon, out existingDummy))
+                        overwriteCount++;
+                }
+            }
+            if (plan.Count == 0)
+            {
+                LoopLog("Bake [" + tag + "] nothing to write: conflict " + tracksSkippedConflict + ", noSource " + tracksNoSource + ".");
+                ShowToast("没有可烘焙的帧 (冲突 " + tracksSkippedConflict + ", 无源帧 " + tracksNoSource + ")");
+                return;
+            }
+
+            if (overwriteCount > 0)
+            {
+                UIUtility.DisplayConfirmationDialog(result =>
+                {
+                    if (result)
+                        ApplyBakePlan(tag, plan, tracks.Count, tracksSkippedConflict, tracksNoSource, windows.Count);
+                }, "此烘焙会覆盖 " + overwriteCount + " 个时间点上的已有帧 (原值将被替换)，是否继续？");
+                return;
+            }
+            ApplyBakePlan(tag, plan, tracks.Count, tracksSkippedConflict, tracksNoSource, windows.Count);
+        }
+
+        private void ApplyBakePlan(string tag, Dictionary<Interpolable, SortedList<float, Keyframe>> plan, int trackTotal, int skippedConflict, int noSource, int windowsCount)
+        {
+            int totalAdded = 0, totalOverwritten = 0, tracksBaked = 0;
+            foreach (KeyValuePair<Interpolable, SortedList<float, Keyframe>> planPair in plan)
+            {
+                Interpolable track = planPair.Key;
+                int added = 0, overwritten = 0;
+                foreach (KeyValuePair<float, Keyframe> entry in planPair.Value)
+                {
+                    Keyframe src = entry.Value;
+                    AnimationCurve curveCopy = new AnimationCurve(src.curve.keys);
+                    Keyframe nk = new Keyframe(src.value, track, curveCopy);
+                    nk.baked = true;
+                    nk.bakedTag = tag;
+
+                    float existing;
+                    if (FindNearKeyTime(track, entry.Key, BakeTimeEpsilon, out existing))
+                    {
+                        track.keyframes.Remove(existing);
+                        track.keyframes.Add(existing, nk);
+                        overwritten++;
+                    }
+                    else
+                    {
+                        track.keyframes.Add(entry.Key, nk);
+                        added++;
+                    }
+                }
                 totalAdded += added;
-                totalSkipped += overwritten; // reused counter: overwritten count in summary
+                totalOverwritten += overwritten;
                 if (added > 0 || overwritten > 0)
                     tracksBaked++;
             }
 
             UpdateGrid();
             UpdateInterpolablesView();
-            LoopLog("Bake [" + tag + "] done: tracks " + tracksBaked + "/" + tracks.Count
+            LoopLog("Bake [" + tag + "] done: tracks " + tracksBaked + "/" + trackTotal
                 + ", +keys " + totalAdded
-                + ", overwritten " + totalSkipped
-                + ", conflict " + tracksSkippedConflict
-                + ", noSource " + tracksNoSource
-                + ", windows " + windows.Count
+                + ", overwritten " + totalOverwritten
+                + ", conflict " + skippedConflict
+                + ", noSource " + noSource
+                + ", windows " + windowsCount
                 + ". Loop config kept.");
+            ShowToast("烘焙完成: 新增 " + totalAdded + " 帧, 覆盖 " + totalOverwritten + " 帧");
+            LoopGroupEditorRefresh();
         }
 
         private bool FindNearKeyTime(Interpolable track, float t, float eps, out float found)
@@ -4016,7 +4074,7 @@ namespace Timeline
         private void UpdateKeyframeSelection()
         {
             foreach (KeyframeDisplay display in _displayedKeyframes)
-                display.image.color = _selectedKeyframes.Any(k => k.Value == display.keyframe) ? Color.green : Color.red;
+                display.image.color = _selectedKeyframes.Any(k => k.Value == display.keyframe) ? Color.green : (display.keyframe != null && display.keyframe.baked ? BakedKeyframeColor : Color.red);
         }
 
         private void ScaleKeyframeSelection(float scrollDelta)
@@ -5685,9 +5743,17 @@ namespace Timeline
                             ? AnimationCurve.Linear(0f, 0f, 1f, 1f)
                             : new AnimationCurve(curveKeys.ToArray());
 
+                        Keyframe loadedKeyframe = new Keyframe(value, interpolable, curve);
+                        XmlAttribute bakedAttr = keyframeNode.Attributes["baked"];
+                        if (bakedAttr != null)
+                            loadedKeyframe.baked = XmlConvert.ToBoolean(bakedAttr.Value);
+                        XmlAttribute bakedTagAttr = keyframeNode.Attributes["bakedTag"];
+                        if (bakedTagAttr != null)
+                            loadedKeyframe.bakedTag = bakedTagAttr.Value;
+
                         if (interpolable.keyframes.ContainsKey(time))
                             interpolable.keyframes.Remove(time);
-                        interpolable.keyframes.Add(time, new Keyframe(value, interpolable, curve));
+                        interpolable.keyframes.Add(time, loadedKeyframe);
                     }
 
                     if (interpolable.IsLoopConfigTrack())
@@ -5740,6 +5806,12 @@ namespace Timeline
                         {
                             localWriter.WriteStartElement("keyframe");
                             localWriter.WriteAttributeString("time", XmlConvert.ToString(keyframePair.Key));
+                            if (keyframePair.Value.baked)
+                            {
+                                localWriter.WriteAttributeString("baked", "true");
+                                if (string.IsNullOrEmpty(keyframePair.Value.bakedTag) == false)
+                                    localWriter.WriteAttributeString("bakedTag", keyframePair.Value.bakedTag);
+                            }
 
                             interpolable.WriteValueToXml(localWriter, keyframePair.Value.value);
                             foreach (UnityEngine.Keyframe curveKey in keyframePair.Value.curve.keys)

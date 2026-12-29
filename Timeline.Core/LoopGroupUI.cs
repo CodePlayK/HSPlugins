@@ -44,12 +44,19 @@ namespace Timeline
         private static readonly Color UiErrorText = new Color(0.95f, 0.45f, 0.42f, 1f);
         private static readonly Color UiToggleBg = new Color(0.196f, 0.235f, 0.290f, 1f);      // #323c4a
         private static readonly Color UiToggleOn = new Color(0.184f, 0.353f, 0.329f, 1f);
+        // 烘焙帧在时间线上的异色显示 (区别于普通红 / 选中绿)
+        private static readonly Color BakedKeyframeColor = new Color(0.38f, 0.78f, 1f, 1f);
+        private static readonly Color UiWarnBg = new Color(0.36f, 0.30f, 0.14f, 1f);
+        private static readonly Color UiWarnHi = new Color(0.45f, 0.38f, 0.18f, 1f);
+        private static readonly Color UiWarnLo = new Color(0.28f, 0.23f, 0.11f, 1f);
+        private static readonly Color UiWarnText = new Color(1f, 0.86f, 0.55f, 1f);
 
         private enum GrpEdBtnKind
         {
             Normal,
             Primary,
-            Danger
+            Danger,
+            Warn
         }
 
         private static void GrpEdAddBorder(GameObject go, Color color)
@@ -116,6 +123,10 @@ namespace Timeline
                 hi = new Color(0.50f, 0.28f, 0.28f, 1f);
                 pr = new Color(0.34f, 0.19f, 0.19f, 1f);
                 txt = new Color(1f, 0.90f, 0.90f, 1f);
+            }
+            else if (kind == GrpEdBtnKind.Warn)
+            {
+                bg = UiWarnBg; hi = UiWarnHi; pr = UiWarnLo; txt = UiWarnText;
             }
             else
             {
@@ -451,6 +462,8 @@ namespace Timeline
             public Button jump;
             public Button select;
             public Button del;
+            public Button bakeBtn;
+            public Button clearBtn;
         }
 
         private sealed class GrpEdMemberRow
@@ -946,6 +959,15 @@ namespace Timeline
             GrpEdPlace(r.time.rectTransform, 72f, 4f, 78f, 20f);
             GrpEdStyleText(r.time, 13, UiTextSub);
 
+            // 仅「激活(Start)」标记行显示: 烘焙该激活区 / 清除该激活区的烘焙帧
+            r.bakeBtn = UIUtility.CreateButton("BakeWin", rowRt, XuaSafe("烘焙"));
+            GrpEdPlace((RectTransform)r.bakeBtn.transform, 156f, 3f, 50f, 22f);
+            GrpEdStyleButton(r.bakeBtn, GrpEdBtnKind.Warn, 12);
+
+            r.clearBtn = UIUtility.CreateButton("ClearBaked", rowRt, XuaSafe("清除烘焙"));
+            GrpEdPlace((RectTransform)r.clearBtn.transform, 210f, 3f, 62f, 22f);
+            GrpEdStyleButton(r.clearBtn, GrpEdBtnKind.Warn, 12);
+
             r.del = UIUtility.CreateButton("Del", rowRt, XuaSafe("删除"));
             GrpEdPlaceRowRight((RectTransform)r.del.transform, 4f, 46f, 22f);
             GrpEdStyleButton(r.del, GrpEdBtnKind.Danger, 12);
@@ -1072,6 +1094,7 @@ namespace Timeline
             int i = 0;
             if (has)
             {
+                string grpAlias = GroupAlias(g);
                 foreach (LoopMarkerRef m in markers)
                 {
                     GrpEdMarkerRow r;
@@ -1087,6 +1110,35 @@ namespace Timeline
                     r.color.color = MarkerKindColor.TryGetValue(m.kind, out kc) ? kc : Color.white;
                     r.kind.text = XuaSafe(MarkerKindLabel(m.kind));
                     r.time.text = XuaSafe(m.time.ToString("0.###") + "s");
+
+                    // 仅「激活(Start)」标记: 烘焙本激活区 / 清除本激活区的烘焙帧
+                    bool isStat = m.kind == "stat";
+                    r.bakeBtn.gameObject.SetActive(isStat);
+                    r.clearBtn.gameObject.SetActive(isStat);
+                    if (isStat)
+                    {
+                        float winStart = m.time;
+                        float winEnd = GetStatWindowEndForBake(g, winStart);
+                        int bakedCount = CountBakedKeyframes(grpAlias, winStart, winEnd);
+
+                        r.bakeBtn.onClick.RemoveAllListeners();
+                        r.bakeBtn.onClick.AddListener(() => BakeLoopTag(grpAlias, winStart));
+
+                        r.clearBtn.onClick.RemoveAllListeners();
+                        r.clearBtn.onClick.AddListener(() =>
+                        {
+                            UIUtility.DisplayConfirmationDialog(result =>
+                            {
+                                if (result == false)
+                                    return;
+                                int removed = DeleteBakedKeyframes(grpAlias, winStart, winEnd);
+                                ShowToast("已清除 " + removed + " 个烘焙帧");
+                                LoopGroupEditorRefresh();
+                            }, "删除激活区 [" + winStart.ToString("0.###") + " ~ " + winEnd.ToString("0.###") + "s] 内的 " + bakedCount + " 个烘焙帧 ?");
+                        });
+                        r.clearBtn.interactable = bakedCount > 0;
+                    }
+
                     r.jump.onClick.RemoveAllListeners();
                     r.jump.onClick.AddListener(() => SeekPlaybackTimeCentered(m.time));
                     r.select.onClick.RemoveAllListeners();
@@ -1109,6 +1161,20 @@ namespace Timeline
                 _grpEdMarkerRows[i].go.SetActive(false);
 
             RefreshGrpEdMemberSection(has ? g : null);
+        }
+
+        // 激活标记对应的烘焙区间终点 (与该 stat 配对的第一个 end > stat; 没有则到时间轴末尾)
+        private float GetStatWindowEndForBake(LoopGroupDefinition g, float stat)
+        {
+            if (g == null)
+                return _duration;
+            List<KeyValuePair<float, float>> windows = GetActivationWindows(CollectGroupMarkers(g.id));
+            foreach (KeyValuePair<float, float> w in windows)
+            {
+                if (Mathf.Abs(w.Key - stat) <= 1e-4f)
+                    return w.Value >= float.MaxValue * 0.5f ? _duration : w.Value;
+            }
+            return _duration;
         }
 
         private void RefreshGrpEdMemberSection(LoopGroupDefinition g)
@@ -1223,6 +1289,7 @@ namespace Timeline
                     foreach (string t in interp.tags)
                         sb.Append(t).Append(';');
                     sb.Append(interp.enabled ? 'e' : 'd');
+                    sb.Append(interp.keyframes.Count).Append('k');
                 }
                 sb.Append('#');
             }

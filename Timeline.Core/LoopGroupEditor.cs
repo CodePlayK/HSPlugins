@@ -525,6 +525,92 @@ namespace Timeline
 
         #endregion
 
+        #region Baked Frames Cleanup
+
+        internal bool IsBakedInWindow(Keyframe kf, string tag, float start, float end, float time)
+        {
+            if (kf == null || kf.baked == false)
+                return false;
+            if (string.IsNullOrEmpty(tag) == false && kf.bakedTag != tag)
+                return false;
+            return time >= start - BakeTimeEpsilon && time <= end + BakeTimeEpsilon;
+        }
+
+        /// <summary>统计某组在 [start,end] 内的烘焙帧数量。</summary>
+        internal int CountBakedKeyframes(string tag, float start, float end)
+        {
+            if (string.IsNullOrEmpty(tag))
+                return 0;
+            int count = 0;
+            foreach (Interpolable interp in _interpolables.Values)
+            {
+                if (interp.IsLoopConfigTrack())
+                    continue;
+                foreach (KeyValuePair<float, Keyframe> kv in interp.keyframes)
+                {
+                    if (IsBakedInWindow(kv.Value, tag, start, end, kv.Key))
+                        count++;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>删除某组在 [start,end] 内的烘焙帧 (baked==true 且 bakedTag==tag)。返回删除数量。</summary>
+        internal int DeleteBakedKeyframes(string tag, float start, float end)
+        {
+            if (string.IsNullOrEmpty(tag))
+                return 0;
+            var doomed = new List<KeyValuePair<Interpolable, float>>();
+            foreach (Interpolable interp in _interpolables.Values.ToList())
+            {
+                if (interp.IsLoopConfigTrack())
+                    continue;
+                foreach (KeyValuePair<float, Keyframe> kv in interp.keyframes)
+                {
+                    if (IsBakedInWindow(kv.Value, tag, start, end, kv.Key))
+                        doomed.Add(new KeyValuePair<Interpolable, float>(interp, kv.Key));
+                }
+            }
+            if (doomed.Count == 0)
+                return 0;
+
+            int removed = 0;
+            var removedKfs = new List<Keyframe>();
+            var touchedTracks = new List<Interpolable>();
+            foreach (KeyValuePair<Interpolable, float> d in doomed)
+            {
+                Interpolable track = d.Key;
+                Keyframe kf;
+                if (track.keyframes.TryGetValue(d.Value, out kf) == false)
+                    continue;
+                track.keyframes.Remove(d.Value);
+                removedKfs.Add(kf);
+                removed++;
+                if (touchedTracks.Contains(track) == false)
+                    touchedTracks.Add(track);
+            }
+            int selRemoved = _selectedKeyframes.RemoveAll(k => k.Value == null || removedKfs.Contains(k.Value));
+            foreach (Interpolable track in touchedTracks)
+            {
+                if (track.keyframes.Count == 0)
+                    RemoveInterpolable(track);
+            }
+
+            UpdateGrid();
+            if (selRemoved > 0)
+            {
+                if (_selectedKeyframes.Count == 0)
+                    CloseKeyframeWindow();
+                else
+                    UpdateKeyframeWindow(false);
+            }
+            UpdateInterpolablesView();
+            LoopLog("Deleted " + removed + " baked keyframe(s) [" + tag + "] in [" + start.ToString("0.###") + "," + end.ToString("0.###") + "]");
+            return removed;
+        }
+
+        #endregion
+
         #region Diagnostics & Conflict Prevention (D1-C / D2-A)
 
         /// <summary>Error list for a group. Non-empty with error=true markers means invalid config.</summary>
