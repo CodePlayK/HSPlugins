@@ -52,7 +52,7 @@ namespace Timeline
 #endif
     [BepInDependency(KKAPI.KoikatuAPI.GUID, KKAPI.KoikatuAPI.VersionConst)]
 #endif
-    public class Timeline : GenericPlugin
+    public partial class Timeline : GenericPlugin
 #if IPA
                             , IEnhancedPlugin
 #endif
@@ -239,7 +239,6 @@ namespace Timeline
         private Text _keyframeValueText;
         private Button _keyframeUseCurrentValueButton;
         private RectTransform _keyframeTagSelectRoot;
-        private readonly List<Button> _keyframeTagButtons = new List<Button>();
         private Text _keyframeDeleteButtonText;
         private GameObject _headerPrefab;
         private readonly List<HeaderDisplay> _displayedOwnerHeader = new List<HeaderDisplay>();
@@ -329,6 +328,8 @@ namespace Timeline
         internal static ConfigEntry<KeyboardShortcut> ConfigKeyframeCutShortcut { get; private set; }
         internal static ConfigEntry<KeyboardShortcut> ConfigKeyframePasteShortcut { get; private set; }
         internal static ConfigEntry<Autoplay> ConfigAutoplay { get; private set; }
+        internal static ConfigEntry<float> ConfigLoopGroupWindowX { get; private set; }
+        internal static ConfigEntry<float> ConfigLoopGroupWindowY { get; private set; }
 
         internal enum Autoplay
         {
@@ -349,6 +350,8 @@ namespace Timeline
             ConfigKeyframeCutShortcut = Config.Bind("Config", "Cut Keyframes", new KeyboardShortcut(KeyCode.X, KeyCode.LeftControl));
             ConfigKeyframePasteShortcut = Config.Bind("Config", "PasteKeyframes", new KeyboardShortcut(KeyCode.V, KeyCode.LeftControl));
             ConfigAutoplay = Config.Bind("Config", "Autoplay", Autoplay.Ignore);
+            ConfigLoopGroupWindowX = Config.Bind("Loop Group Editor", "Window X", -999f, "Remembered editor window X");
+            ConfigLoopGroupWindowY = Config.Bind("Loop Group Editor", "Window Y", -999f, "Remembered editor window Y");
 
             _self = this;
             Logger = base.Logger;
@@ -960,6 +963,18 @@ namespace Timeline
             _singleFilesPanel.transform.Find("Main Container/Buttons/Delete").GetComponent<Button>().onClick.AddListener(DeleteSingleFile);
             _ui.transform.Find("Timeline Window/Buttons/Help").GetComponent<Button>().onClick.AddListener(ToggleHelp);
 
+            // Loop Group editor entry button, placed right after Help
+            {
+                Transform buttonsRowTf = _ui.transform.Find("Timeline Window/Buttons");
+                Button helpButton = _ui.transform.Find("Timeline Window/Buttons/Help").GetComponent<Button>();
+                Button loopGroupsButton = UIUtility.CreateButton("Loop Groups", buttonsRowTf, "Loop 组");
+                LayoutElement loopGroupsLe = loopGroupsButton.gameObject.AddComponent<LayoutElement>();
+                loopGroupsLe.preferredWidth = 66f;
+                loopGroupsLe.minWidth = 66f;
+                loopGroupsButton.transform.SetSiblingIndex(helpButton.transform.GetSiblingIndex() + 1);
+                loopGroupsButton.onClick.AddListener(ToggleLoopGroupEditor);
+            }
+
             _frameRateInputField.onEndEdit.AddListener(UpdateDesiredFrameRate);
             _timeInputField.onEndEdit.AddListener(UpdatePlaybackTime);
             _durationInputField.onEndEdit.AddListener(UpdateDuration);
@@ -1330,101 +1345,7 @@ namespace Timeline
             if (_cachedTagLoopRegions != null && _tagLoopRegionsCacheFrame == Time.frameCount)
                 return _cachedTagLoopRegions;
 
-            var regions = new Dictionary<string, TagLoopRegion>();
-            var fromCount = new Dictionary<string, int>();
-            var toCount = new Dictionary<string, int>();
-
-            foreach (Interpolable interp in _interpolables.Values)
-            {
-                if (interp.enabled == false || interp.IsLoopConfigTrack() == false)
-                    continue;
-
-                foreach (KeyValuePair<float, Keyframe> kv in interp.keyframes)
-                {
-                    string tag = Interpolable.NormalizeTag(kv.Value.value as string);
-                    if (tag.Length == 0)
-                        continue;
-
-                    // Keyframe tag must exist on some business track
-                    // (soft check: still build region, warn if orphan)
-
-                    TagLoopRegion region;
-                    if (regions.TryGetValue(tag, out region) == false)
-                    {
-                        region = new TagLoopRegion();
-                        regions.Add(tag, region);
-                    }
-
-                    if (interp.id == LoopFromId)
-                    {
-                        region.from = kv.Key;
-                        int c;
-                        fromCount.TryGetValue(tag, out c);
-                        fromCount[tag] = c + 1;
-                    }
-                    else if (interp.id == LoopToId)
-                    {
-                        region.to = kv.Key;
-                        int c;
-                        toCount.TryGetValue(tag, out c);
-                        toCount[tag] = c + 1;
-                    }
-                    else if (interp.id == LoopStatId)
-                    {
-                        region.stats.Add(kv.Key);
-                    }
-                    else if (interp.id == LoopEndId)
-                    {
-                        region.ends.Add(kv.Key);
-                    }
-                }
-            }
-
-            List<string> knownTags = CollectAllTrackTags();
-            foreach (KeyValuePair<string, TagLoopRegion> pair in regions)
-            {
-                string tag = pair.Key;
-                TagLoopRegion region = pair.Value;
-                int fc = 0, tc = 0;
-                fromCount.TryGetValue(tag, out fc);
-                toCount.TryGetValue(tag, out tc);
-
-                if (knownTags.Contains(tag) == false)
-                {
-                    region.valid = false;
-                    region.error = "Tag \"" + tag + "\" is not configured on any business track (keyframe ignored).";
-                    LoopLog(region.error);
-                    continue;
-                }
-
-                if (fc > 1 || tc > 1)
-                {
-                    region.valid = false;
-                    region.error = "Tag \"" + tag + "\" has multiple loop_from/loop_to markers (only one pair allowed).";
-                    LoopLog(region.error);
-                    continue;
-                }
-                if (fc == 0 || tc == 0)
-                {
-                    region.valid = false;
-                    region.error = "Tag \"" + tag + "\" is missing loop_from or loop_to.";
-                    LoopLogDebug(region.error);
-                    continue;
-                }
-                if (region.to <= region.from)
-                {
-                    region.valid = false;
-                    region.error = "Tag \"" + tag + "\" has invalid range (to <= from).";
-                    LoopLog(region.error);
-                    continue;
-                }
-
-                region.stats.Sort();
-                region.ends.Sort();
-                region.valid = true;
-                BuildRegionScaleLut(region);
-            }
-
+            var regions = BuildTagLoopRegionsCore();
             _cachedTagLoopRegions = regions;
             _tagLoopRegionsCacheFrame = Time.frameCount;
             // Invalidate timescale track cache same frame scope
@@ -1485,13 +1406,23 @@ namespace Timeline
                 if (tag.Length == 0)
                     continue;
                 TagLoopRegion region;
-                if (regions.TryGetValue(tag, out region) == false || region.valid == false)
+                string key = tag;
+                if (regions.ContainsKey(tag) == false)
+                {
+                    // Tracks may still carry the plain group name (typed by hand / legacy);
+                    // resolve it to the group alias so the loop works before re-saving.
+                    LoopGroupDefinition namedGroup = FindLoopGroupByTagKey(tag);
+                    if (namedGroup == null)
+                        continue;
+                    key = GroupAlias(namedGroup);
+                }
+                if (regions.TryGetValue(key, out region) == false || region.valid == false)
                     continue;
                 float st;
                 if (IsTagActiveAt(region, globalTime, out st))
                 {
-                    active.Add(tag);
-                    activeStat[tag] = st;
+                    active.Add(key);
+                    activeStat[key] = st;
                 }
             }
 
@@ -2199,7 +2130,8 @@ namespace Timeline
                     _loopRegionOverlays.Add(img);
                 }
                 img.gameObject.SetActive(true);
-                Color c = ColorForTag(pair.Key);
+                LoopGroupDefinition loopGroupDef = FindLoopGroupByTagKey(pair.Key);
+                Color c = loopGroupDef != null ? GetLoopGroupColor(loopGroupDef) : ColorForTag(pair.Key);
                 c.a = 0.22f;
                 img.color = c;
 
@@ -2561,8 +2493,8 @@ namespace Timeline
                         else
                             display.name.text = interpolable.alias;
 
-                        if (interpolable.tags != null && interpolable.tags.Count > 0)
-                            display.name.text += " [" + string.Join(",", interpolable.tags.ToArray()) + "]";
+                if (interpolable.tags != null && interpolable.tags.Count > 0)
+                    display.name.text += " [" + DescribeTagList(interpolable.tags) + "]";
                         if (interpolable.IsLoopConfigTrack())
                             display.name.text += " ⚙";
                         display.gridBackground.gameObject.SetActive(true);
@@ -2943,6 +2875,7 @@ namespace Timeline
                                                     if (interp.IsLoopConfigTrack())
                                                         continue;
                                                     interp.SetTagsFromString(s);
+                                                    NormalizeLoopTagAliases(interp);
                                                     LoopLog("Tags set on \"" + (string.IsNullOrEmpty(interp.alias) ? interp.name : interp.alias) + "\": [" + Interpolable.FormatTagList(interp.tags) + "]");
                                                 }
                                                 display.inputField.gameObject.SetActive(false);
@@ -2969,7 +2902,10 @@ namespace Timeline
                                                     if (interp.IsLoopConfigTrack())
                                                         continue;
                                                     if (interp.AddTag(s))
+                                                    {
+                                                        NormalizeLoopTagAliases(interp);
                                                         LoopLog("Add tag \"" + Interpolable.NormalizeTag(s) + "\" -> " + (string.IsNullOrEmpty(interp.alias) ? interp.name : interp.alias));
+                                                    }
                                                 }
                                                 display.inputField.gameObject.SetActive(false);
                                                 UpdateInterpolablesView();
@@ -2991,7 +2927,7 @@ namespace Timeline
                                             string tagCopy = t;
                                             removeLeaves.Add(new LeafElement()
                                             {
-                                                text = tagCopy,
+                                                text = GetGroupDisplayName(tagCopy),
                                                 onClick = p =>
                                                 {
                                                     foreach (Interpolable interp in currentlySelectedInterpolables)
@@ -3039,7 +2975,7 @@ namespace Timeline
                                             string tagCopy = t;
                                             selectLeaves.Add(new LeafElement()
                                             {
-                                                text = tagCopy,
+                                                text = GetGroupDisplayName(tagCopy),
                                                 onClick = p =>
                                                 {
                                                     var matches = new List<Interpolable>();
@@ -3079,7 +3015,7 @@ namespace Timeline
                                             string tagCopy = t;
                                             bakeLeaves.Add(new LeafElement()
                                             {
-                                                text = tagCopy,
+                                                text = GetGroupDisplayName(tagCopy),
                                                 onClick = p =>
                                                 {
                                                     BakeLoopTag(tagCopy);
@@ -3332,7 +3268,10 @@ namespace Timeline
                                                     if (interp.IsLoopConfigTrack())
                                                         return;
                                                     if (interp.AddTag(s))
+                                                    {
+                                                        NormalizeLoopTagAliases(interp);
                                                         count++;
+                                                    }
                                                 });
                                                 LoopLog("Group add tag [" + Interpolable.NormalizeTag(s) + "] applied to " + count + " track(s)");
                                                 display.inputField.gameObject.SetActive(false);
@@ -5186,120 +5125,9 @@ namespace Timeline
                     return;
                 }
             }
-            _keyframeValueText.text = v != null ? v.ToString() : "null";
+            bool loopCfgSelection = _selectedKeyframes.Count > 0 && _selectedKeyframes.All(k => k.Value.parent.IsLoopConfigTrack());
+            _keyframeValueText.text = v != null ? (loopCfgSelection && v is string ? DescribeMarkerValueText(v) : v.ToString()) : "null";
             RebuildKeyframeTagSelectUI();
-        }
-
-        private void RebuildKeyframeTagSelectUI()
-        {
-            if (_keyframeTagSelectRoot == null)
-                return;
-
-            bool allLoopCfg = _selectedKeyframes.Count > 0 && _selectedKeyframes.All(k => k.Value.parent.IsLoopConfigTrack());
-            _keyframeTagSelectRoot.gameObject.SetActive(allLoopCfg);
-            if (allLoopCfg == false)
-                return;
-
-            List<string> tags = CollectAllTrackTags();
-            string current = _selectedKeyframes[0].Value.value as string ?? "";
-            current = Interpolable.NormalizeTag(current);
-
-            // Ensure enough buttons: Clear + tags
-            int need = tags.Count + 1;
-            while (_keyframeTagButtons.Count < need)
-            {
-                GameObject btnGo = new GameObject("TagBtn", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-                btnGo.transform.SetParent(_keyframeTagSelectRoot, false);
-                Image img = btnGo.GetComponent<Image>();
-                img.color = new Color(0.2f, 0.2f, 0.25f, 0.95f);
-                GameObject labelGo = new GameObject("Text", typeof(RectTransform), typeof(Text));
-                labelGo.transform.SetParent(btnGo.transform, false);
-                Text label = labelGo.GetComponent<Text>();
-                label.alignment = TextAnchor.MiddleCenter;
-                label.color = Color.white;
-                label.fontSize = 14;
-                label.raycastTarget = false;
-                if (_keyframeValueText != null && _keyframeValueText.font != null)
-                    label.font = _keyframeValueText.font;
-                RectTransform lrt = label.rectTransform;
-                lrt.anchorMin = Vector2.zero;
-                lrt.anchorMax = Vector2.one;
-                lrt.offsetMin = Vector2.zero;
-                lrt.offsetMax = Vector2.zero;
-                LayoutElement le = btnGo.GetComponent<LayoutElement>();
-                le.preferredHeight = 24f;
-                le.preferredWidth = 88f;
-                le.minWidth = 88f;
-                le.minHeight = 24f;
-                _keyframeTagButtons.Add(btnGo.GetComponent<Button>());
-            }
-
-            for (int i = 0; i < _keyframeTagButtons.Count; i++)
-            {
-                Button btn = _keyframeTagButtons[i];
-                if (i >= need)
-                {
-                    btn.gameObject.SetActive(false);
-                    continue;
-                }
-                btn.gameObject.SetActive(true);
-                Text label = btn.GetComponentInChildren<Text>();
-                btn.onClick = new Button.ButtonClickedEvent();
-                if (i == 0)
-                {
-                    label.text = "Clear";
-                    btn.GetComponent<Image>().color = new Color(0.35f, 0.15f, 0.15f, 0.95f);
-                    btn.onClick.AddListener(() =>
-                    {
-                        foreach (KeyValuePair<float, Keyframe> sel in _selectedKeyframes)
-                        {
-                            if (sel.Value.parent.IsLoopConfigTrack())
-                                sel.Value.value = "";
-                        }
-                        LoopLog("Keyframe tag cleared via Keyframe Window");
-                        UpdateKeyframeValueText();
-                        UpdateGrid();
-                    });
-                }
-                else
-                {
-                    string tagCopy = tags[i - 1];
-                    bool selected = current == tagCopy;
-                    label.text = selected ? tagCopy + "*" : tagCopy;
-                    btn.GetComponent<Image>().color = selected
-                        ? new Color(0.15f, 0.4f, 0.25f, 0.95f)
-                        : new Color(0.2f, 0.2f, 0.25f, 0.95f);
-                    btn.onClick.AddListener(() =>
-                    {
-                        foreach (KeyValuePair<float, Keyframe> sel in _selectedKeyframes)
-                        {
-                            if (sel.Value.parent.IsLoopConfigTrack())
-                                sel.Value.value = tagCopy;
-                        }
-                        LoopLog("Keyframe tag set to [" + tagCopy + "] via Keyframe Window");
-                        UpdateKeyframeValueText();
-                        UpdateGrid();
-                    });
-                }
-            }
-
-            if (tags.Count == 0)
-                _keyframeValueText.text = "(No tags — Edit Tags on a business track first)";
-
-            int cols = 2;
-            int rows = Mathf.Max(1, (need + cols - 1) / cols);
-            float height = rows * 24f + (rows - 1) * 4f + 8f;
-            LayoutElement rootLe = _keyframeTagSelectRoot.GetComponent<LayoutElement>();
-            if (rootLe != null)
-            {
-                rootLe.minHeight = height;
-                rootLe.preferredHeight = height;
-            }
-            _keyframeTagSelectRoot.sizeDelta = new Vector2(_keyframeTagSelectRoot.sizeDelta.x, height);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_keyframeTagSelectRoot);
-            RectTransform mainFieldsRt = _keyframeTagSelectRoot.parent as RectTransform;
-            if (mainFieldsRt != null)
-                LayoutRebuilder.ForceRebuildLayoutImmediate(mainFieldsRt);
         }
 
         private void UpdateCurve()
@@ -5583,43 +5411,17 @@ namespace Timeline
             writer.WriteAttributeString("blockLength", XmlConvert.ToString(_blockLength));
             writer.WriteAttributeString("divisions", XmlConvert.ToString(_divisions));
             writer.WriteAttributeString("timeScale", XmlConvert.ToString(Time.timeScale));
-            writer.WriteStartElement("tagScales");
-            foreach (KeyValuePair<string, float> pair in _tagLoopScales)
-            {
-                writer.WriteStartElement("tag");
-                writer.WriteAttributeString("name", pair.Key);
-                writer.WriteAttributeString("scale", XmlConvert.ToString(pair.Value));
-                writer.WriteEndElement();
-            }
-            writer.WriteEndElement();
+            WriteLoopGroupsXml(writer);
+            WriteLegacyTagScales(writer);
             foreach (INode node in _interpolablesTree.tree)
                 WriteInterpolableTree(node, writer, dic);
         }
 
         private void SceneLoad(XmlNode node, List<KeyValuePair<int, ObjectCtrlInfo>> dic)
         {
-            _tagLoopScales.Clear();
-            foreach (XmlNode child in node.ChildNodes)
-            {
-                if (child.Name != "tagScales")
-                    continue;
-                foreach (XmlNode tagNode in child.ChildNodes)
-                {
-                    if (tagNode.Name != "tag" || tagNode.Attributes == null)
-                        continue;
-                    string name = tagNode.Attributes["name"] != null ? tagNode.Attributes["name"].Value : "";
-                    name = Interpolable.NormalizeTag(name);
-                    if (name.Length == 0)
-                        continue;
-                    float scale = 1f;
-                    if (tagNode.Attributes["scale"] != null)
-                        scale = XmlConvert.ToSingle(tagNode.Attributes["scale"].Value);
-                    if (scale <= 0f)
-                        scale = 1f;
-                    _tagLoopScales[name] = scale;
-                }
-            }
+            ReadLoopGroupsXml(node);
             ReadInterpolableTree(node, dic);
+            AutoMigrateLegacyGroups();
 
             if (node.Attributes["duration"] != null)
                 _duration = XmlConvert.ToSingle(node.Attributes["duration"].Value);
