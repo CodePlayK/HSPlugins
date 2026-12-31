@@ -421,16 +421,6 @@ namespace Timeline
             LoopGroupEditorRefresh();
         }
 
-        internal void GrpEdPlaceMarker(string kind)
-        {
-            LoopGroupDefinition g = GetLoopGroup(_grpEdSelectedId);
-            if (g == null)
-                return;
-            float t = _playbackTime % _duration;
-            if (PlaceLoopMarker(kind, g, t))
-                ShowToast(MarkerKindLabel(kind) + " 标记已放在 " + t.ToString("0.###") + "s (" + g.name + ")");
-        }
-
         #endregion
 
         #region Loop Group Editor Window
@@ -504,10 +494,6 @@ namespace Timeline
         private Button _grpEdBakeBtn;
         private Button _grpEdDeleteBtn;
         private Text _grpEdInfoText;
-        private Button _grpEdMkFrom;
-        private Button _grpEdMkTo;
-        private Button _grpEdMkStat;
-        private Button _grpEdMkEnd;
         private Text _grpEdMembersHeader;
         private Button _grpEdMemberAddBtn;
         private Button _grpEdMemberBackBtn;
@@ -705,33 +691,17 @@ namespace Timeline
 
             // 提示/警告已移至窗口底部状态栏(_grpEdInfoText)
 
-            // Marker placement row
-            _grpEdMkFrom = UIUtility.CreateButton("MkFrom", rightGo.transform, XuaSafe("起点"));
-            GrpEdPlace((RectTransform)_grpEdMkFrom.transform, 4f, 32f, 50f, 24f);
-            GrpEdStyleButton(_grpEdMkFrom, GrpEdBtnKind.Normal, 12);
-
-            _grpEdMkTo = UIUtility.CreateButton("MkTo", rightGo.transform, XuaSafe("终点"));
-            GrpEdPlace((RectTransform)_grpEdMkTo.transform, 58f, 32f, 50f, 24f);
-            GrpEdStyleButton(_grpEdMkTo, GrpEdBtnKind.Normal, 12);
-
-            _grpEdMkStat = UIUtility.CreateButton("MkStat", rightGo.transform, XuaSafe("激活"));
-            GrpEdPlace((RectTransform)_grpEdMkStat.transform, 112f, 32f, 50f, 24f);
-            GrpEdStyleButton(_grpEdMkStat, GrpEdBtnKind.Normal, 12);
-
-            _grpEdMkEnd = UIUtility.CreateButton("MkEnd", rightGo.transform, XuaSafe("结束"));
-            GrpEdPlace((RectTransform)_grpEdMkEnd.transform, 166f, 32f, 50f, 24f);
-            GrpEdStyleButton(_grpEdMkEnd, GrpEdBtnKind.Normal, 12);
-
-            Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("在播放头处放置/移动标记 (对应 From/To/Stat/End 轨)"));
-            GrpEdPlace(mkHint.rectTransform, 226f, 32f, rw - 230f, 24f);
+            // Marker placement has been moved to Timeline: markers are edited on the Loop From/To/Stat/End tracks there.
+            Text mkHint = UIUtility.CreateText("MkHint", rightGo.transform, XuaSafe("标记请在 Timeline 的 Loop From/To/Stat/End 轨上编辑 (关键帧值填组别名, 如 g3)"));
+            GrpEdPlace(mkHint.rectTransform, 4f, 32f, rw - 8f, 20f);
             GrpEdStyleText(mkHint, 11, UiTextSub);
             mkHint.text = XuaSafe(mkHint.text);
 
             // Markers list
-            var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 60f, rw - 8f, 52f);
+            var markerScroll = GrpEdMakeScroll(rightGo.transform, "MarkerScroll", 4f, 54f, rw - 8f, 52f);
             _grpEdMarkerScrollRt = (RectTransform)markerScroll.transform;
             _grpEdMarkerContent = markerScroll.content;
-            _grpEdMarkerEmpty = UIUtility.CreateText("Empty", _grpEdMarkerContent, XuaSafe("该组暂无标记 — 用上方按钮在播放头处添加"));
+            _grpEdMarkerEmpty = UIUtility.CreateText("Empty", _grpEdMarkerContent, XuaSafe("该组暂无标记 — 在 Timeline 的 Loop 配置轨上添加"));
             GrpEdStyleText(_grpEdMarkerEmpty, 12, UiTextSub, TextAnchor.MiddleCenter);
             LayoutElement mEmptyLe = _grpEdMarkerEmpty.gameObject.AddComponent<LayoutElement>();
             mEmptyLe.minHeight = 40f;
@@ -852,10 +822,6 @@ namespace Timeline
                     LoopGroupEditorRefresh();
                 }, "删除循环组 \"" + g.name + "\"? (成员与标记同步移除)");
             });
-            _grpEdMkFrom.onClick.AddListener(() => GrpEdPlaceMarker("from"));
-            _grpEdMkTo.onClick.AddListener(() => GrpEdPlaceMarker("to"));
-            _grpEdMkStat.onClick.AddListener(() => GrpEdPlaceMarker("stat"));
-            _grpEdMkEnd.onClick.AddListener(() => GrpEdPlaceMarker("end"));
 
             GrpEdMarkNoTranslate(rt);
         }
@@ -1054,17 +1020,13 @@ namespace Timeline
             _grpEdJumpBtn.interactable = has;
             _grpEdBakeBtn.interactable = has;
             _grpEdDeleteBtn.interactable = has;
-            _grpEdMkFrom.interactable = has;
-            _grpEdMkTo.interactable = has;
-            _grpEdMkStat.interactable = has;
-            _grpEdMkEnd.interactable = has;
 
             List<LoopMarkerRef> markers = has ? CollectGroupMarkers(g.id) : new List<LoopMarkerRef>();
             if (_grpEdMarkerScrollRt != null)
             {
                 float mh = Mathf.Clamp(markers.Count * 30f + 8f, 44f, 120f);
-                _grpEdMarkerBottom = 60f + mh;
-                GrpEdPlace(_grpEdMarkerScrollRt, 4f, 60f, GrpEdRightW - 8f, mh);
+                _grpEdMarkerBottom = 54f + mh;
+                GrpEdPlace(_grpEdMarkerScrollRt, 4f, 54f, GrpEdRightW - 8f, mh);
             }
             List<string> errs = new List<string>();
             List<string> warns = new List<string>();
