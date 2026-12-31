@@ -1393,9 +1393,14 @@ namespace Timeline
             List<LoopGroupDefinition> groups = ResolveMarkerGroups(kf.value);
             if (groups.Count == 0)
             {
-                sb.Append('\n').Append("未加入循环组");
+                // 未归属任何循环组: 把该帧的标签值原样显示出来 (空 / 组名不存在)
+                sb.Append('\n').Append("标签: ").Append(DescribeMarkerValueText(kf.value));
                 return sb.ToString();
             }
+            var names = new List<string>();
+            foreach (LoopGroupDefinition g in groups)
+                names.Add(g.name);
+            sb.Append('\n').Append("标签: ").Append(string.Join(", ", names.ToArray()));
             string[] order = { "from", "to", "stat", "end" };
             foreach (LoopGroupDefinition g in groups)
             {

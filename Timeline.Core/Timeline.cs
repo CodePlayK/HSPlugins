@@ -2577,13 +2577,7 @@ namespace Timeline
                         if (interpolable.tags != null && interpolable.tags.Count > 0)
                             display.name.text += " [" + DescribeTagList(interpolable.tags) + "]";
                         if (interpolable.IsLoopConfigTrack())
-                        {
-                            // 循环配置轨: 展示该轨标记所属的循环组名 (Loop Stat / Loop End 等)
-                            string loopGroupNames = DescribeLoopConfigTrackGroups(interpolable);
-                            if (string.IsNullOrEmpty(loopGroupNames) == false)
-                                display.name.text += " [" + loopGroupNames + "]";
                             display.name.text += " ⚙";
-                        }
                         display.gridBackground.gameObject.SetActive(true);
                         display.gridBackground.rectTransform.SetRect(new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -height - interpolableHeight), new Vector2(0f, -height));
                         UpdateInterpolableColor(display, interpolable.color);
