@@ -229,6 +229,7 @@ namespace Timeline
         private float _zoomLevel = 1f;
         private RectTransform _textsContainer;
         private readonly List<Text> _timeTexts = new List<Text>();
+        private readonly List<Image> _timeTicks = new List<Image>();
         private RectTransform _resizeHandle;
         private GameObject _keyframeWindow;
         private Text _keyframeInterpolableNameText;
@@ -3814,6 +3815,7 @@ namespace Timeline
             int textIndex = 0;
             for (int i = 1; i < max; i++)
             {
+                float xPos = i * _blockLength * _baseGridWidth * _zoomLevel / 10;
                 Text t;
                 if (textIndex < _timeTexts.Count)
                     t = _timeTexts[textIndex];
@@ -3821,19 +3823,46 @@ namespace Timeline
                 {
                     t = UIUtility.CreateText("Time " + textIndex, _textsContainer);
                     t.alignByGeometry = true;
-                    t.alignment = TextAnchor.MiddleCenter;
-                    t.color = Color.white;
+                    t.alignment = TextAnchor.MiddleLeft;
+                    t.color = UiTextSub;
+                    t.fontSize = 10;
                     t.raycastTarget = false;
                     t.rectTransform.SetRect(Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(60f, 0f));
                     _timeTexts.Add(t);
                 }
                 t.text = $"{Mathf.FloorToInt((i * _blockLength) / 60):00}:{((i * _blockLength) % 60):00.##}";
                 t.gameObject.SetActive(true);
-                t.rectTransform.anchoredPosition = new Vector2(i * _blockLength * _baseGridWidth * _zoomLevel / 10, t.rectTransform.anchoredPosition.y);
+                t.rectTransform.anchoredPosition = new Vector2(xPos + 4f, t.rectTransform.anchoredPosition.y);
+
+                // 时间刻度线（灰色 1px 竖线）
+                Image tick;
+                if (textIndex < _timeTicks.Count)
+                    tick = _timeTicks[textIndex];
+                else
+                {
+                    GameObject tickGo = new GameObject("Time Tick " + textIndex, typeof(RectTransform));
+                    tickGo.transform.SetParent(_textsContainer, false);
+                    tick = tickGo.AddComponent<Image>();
+                    tick.sprite = ThmWhiteSprite();
+                    tick.type = Image.Type.Sliced;
+                    tick.color = ThmTickColor;
+                    tick.raycastTarget = false;
+                    RectTransform trt = (RectTransform)tickGo.transform;
+                    trt.anchorMin = new Vector2(0f, 0f);
+                    trt.anchorMax = new Vector2(0f, 1f);
+                    trt.pivot = new Vector2(0f, 0.5f);
+                    trt.sizeDelta = new Vector2(1f, 0f);
+                    tickGo.transform.SetAsFirstSibling();
+                    _timeTicks.Add(tick);
+                }
+                tick.gameObject.SetActive(true);
+                ((RectTransform)tick.transform).anchoredPosition = new Vector2(xPos, 0f);
                 ++textIndex;
             }
             for (; textIndex < _timeTexts.Count; textIndex++)
                 _timeTexts[textIndex].gameObject.SetActive(false);
+            for (int tickIndex = textIndex; tickIndex < _timeTicks.Count; tickIndex++)
+                _timeTicks[tickIndex].gameObject.SetActive(false);
 
 
             bool showAll = _allToggle.isOn;

@@ -27,7 +27,8 @@ namespace Timeline
         private static readonly Color ThmDangerBorder = new Color(0.56f, 0.34f, 0.34f, 1f);
         private static readonly Color ThmDangerText = new Color(1f, 0.90f, 0.90f, 1f);
         private static readonly Color ThmRowSelected = new Color(0.373f, 0.796f, 0.722f, 0.20f);
-        private static readonly Color ThmGridLine = new Color(0.35f, 0.44f, 0.54f, 0.55f);
+        private static readonly Color ThmGridLine = new Color(0.60f, 0.62f, 0.66f, 0.50f);   // 灰色网格线
+        private static readonly Color ThmTickColor = new Color(0.58f, 0.61f, 0.66f, 0.85f);  // 时间刻度线（灰）
         private static readonly Color ThmCheckbox = new Color(0.078f, 0.102f, 0.133f, 0.85f);
         private static readonly Color ThmSeparator = new Color(0.05f, 0.07f, 0.09f, 0.8f);
         private static readonly Color ThmSelectionFill = new Color(0.373f, 0.796f, 0.722f, 0.22f);
@@ -101,14 +102,15 @@ namespace Timeline
                 sh.enabled = false;
         }
 
-        private static void ThmText(Text t, int size, Color c, FontStyle style = FontStyle.Normal, bool bestFit = false)
+        private static Text ThmText(Text t, int size, Color c, FontStyle style = FontStyle.Normal, bool bestFit = false)
         {
             if (t == null)
-                return;
+                return null;
             t.color = c;
             t.fontSize = size;
             t.fontStyle = style;
             t.resizeTextForBestFit = bestFit;
+            return t;
         }
 
         private static Outline ThmEnsureBorder(GameObject go, Color border)
@@ -799,12 +801,12 @@ namespace Timeline
                 }
                 ThmStyleInputField(buttons.Find("Play Buttons/FrameRate").GetComponent<InputField>());
                 ThmStyleInputField(buttons.Find("Time").GetComponent<InputField>());
-                ThmText(buttons.Find("Duration Label").GetComponent<Text>(), 11, UiTextSub);
+                ThmText(buttons.Find("Duration Label").GetComponent<Text>(), 11, UiTextSub).alignment = TextAnchor.MiddleLeft;
                 ThmStyleInputField(buttons.Find("Duration").GetComponent<InputField>());
-                ThmText(buttons.Find("Block Length Label").GetComponent<Text>(), 11, UiTextSub);
+                ThmText(buttons.Find("Block Length Label").GetComponent<Text>(), 11, UiTextSub).alignment = TextAnchor.MiddleLeft;
                 ThmStyleInputField(buttons.Find("Block Divisions/Block Length").GetComponent<InputField>());
                 ThmStyleInputField(buttons.Find("Block Divisions/Divisions").GetComponent<InputField>());
-                ThmText(buttons.Find("Speed Label").GetComponent<Text>(), 11, UiTextSub);
+                ThmText(buttons.Find("Speed Label").GetComponent<Text>(), 11, UiTextSub).alignment = TextAnchor.MiddleLeft;
                 ThmStyleInputField(buttons.Find("Speed").GetComponent<InputField>());
 
                 ThmStyleButton(buttons.Find("Single Files").GetComponent<Button>(), BtnNormal, 13);
@@ -1114,16 +1116,16 @@ namespace Timeline
                 enRt.anchorMax = new Vector2(0f, 0.5f);
                 enRt.pivot = new Vector2(0f, 0.5f);
                 enRt.sizeDelta = new Vector2(12f, 12f);
-                enRt.anchoredPosition = new Vector2(4f, 0f);
+                enRt.anchoredPosition = new Vector2(6f, 0f);
 
                 Text lbl = container.Find("Label").GetComponent<Text>();
                 ThmDisableOutline(lbl.gameObject);
                 lbl.fontSize = 12;
-                // 轨道名居中
+                // 轨道名居中：文本区让开左侧勾选框，避免长名字压住勾
                 lbl.alignment = TextAnchor.MiddleCenter;
                 RectTransform lrt = (RectTransform)lbl.transform;
-                lrt.offsetMin = new Vector2(0f, 2f);
-                lrt.offsetMax = new Vector2(0f, -2f);
+                lrt.offsetMin = new Vector2(20f, 2f);
+                lrt.offsetMax = new Vector2(-6f, -2f);
 
                 Image sel = container.Find("SelectedOutline").GetComponent<Image>();
                 if (sel != null)
@@ -1139,6 +1141,9 @@ namespace Timeline
 
                 InputField rename = container.Find("InputField").GetComponent<InputField>();
                 ThmStyleInputField(rename);
+                RectTransform rrt = (RectTransform)rename.transform;
+                rrt.offsetMin = new Vector2(20f, 2f);
+                rrt.offsetMax = new Vector2(-6f, -2f);
 
                 // 行 hover：贴在行内侧的 1px 强调描边（不会像 Outline 那样被下一行盖掉底边）
                 Image ring = ThmAddHoverRing(container, UiAccent);
