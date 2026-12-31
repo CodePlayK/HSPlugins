@@ -197,6 +197,7 @@ namespace Timeline
         private Sprite _selectAllSprite;
 
         private RectTransform _timelineWindow;
+        private GameObject _toastRoot;
         private Text _toastText;
         private float _toastHideAt;
 #if IPA
@@ -420,8 +421,8 @@ namespace Timeline
             if (_toastHideAt > 0f && Time.unscaledTime >= _toastHideAt)
             {
                 _toastHideAt = 0f;
-                if (_toastText != null)
-                    _toastText.gameObject.SetActive(false);
+                if (_toastRoot != null)
+                    _toastRoot.SetActive(false);
             }
 
             //This bullshit is obligatory because when a node is selected on an object that is not selected in the workspace, the selected object doesn't get switched.
@@ -4366,27 +4367,51 @@ namespace Timeline
                 return;
             if (_toastText == null)
             {
-                GameObject toastRoot = new GameObject("Timeline Toast Root(XUAIGNORETREE)", typeof(RectTransform));
-                toastRoot.transform.SetParent(_timelineWindow, false);
-                RectTransform toastRootRt = (RectTransform)toastRoot.transform;
-                toastRootRt.anchorMin = new Vector2(0.5f, 1f);
-                toastRootRt.anchorMax = new Vector2(0.5f, 1f);
-                toastRootRt.pivot = new Vector2(0.5f, 1f);
-                toastRootRt.anchoredPosition = new Vector2(0f, -8f);
-                toastRootRt.sizeDelta = new Vector2(560f, 26f);
-                _toastText = UIUtility.CreateText("Timeline Toast", toastRoot.transform, "");
+                // 通知条不再浮在顶部标尺上：铺在窗口底部的横向滚动条这一层
+                Transform main = _timelineWindow.Find("Main Container");
+                Transform hbar = main != null ? main.Find("Scrollbar Horizontal") : null;
+                Transform toastParent = hbar != null ? hbar.parent : _timelineWindow;
+
+                _toastRoot = new GameObject("Timeline Toast Root(XUAIGNORETREE)", typeof(RectTransform));
+                _toastRoot.transform.SetParent(toastParent, false);
+                _toastRoot.transform.SetAsLastSibling();
+                RectTransform toastRootRt = (RectTransform)_toastRoot.transform;
+                if (hbar != null)
+                {
+                    RectTransform hrt = (RectTransform)hbar;
+                    toastRootRt.anchorMin = hrt.anchorMin;
+                    toastRootRt.anchorMax = hrt.anchorMax;
+                    toastRootRt.offsetMin = hrt.offsetMin;
+                    toastRootRt.offsetMax = hrt.offsetMax;
+                }
+                else
+                {
+                    toastRootRt.anchorMin = new Vector2(0f, 0f);
+                    toastRootRt.anchorMax = new Vector2(1f, 0f);
+                    toastRootRt.pivot = new Vector2(0.5f, 0f);
+                    toastRootRt.anchoredPosition = Vector2.zero;
+                    toastRootRt.sizeDelta = new Vector2(0f, 20f);
+                }
+                Image toastBg = _toastRoot.AddComponent<Image>();
+                toastBg.sprite = ThmWhiteSprite();
+                toastBg.type = Image.Type.Sliced;
+                toastBg.color = UiPanelBg;
+                toastBg.raycastTarget = false;
+                ThmEnsureBorder(_toastRoot, UiBorder);
+
+                _toastText = UIUtility.CreateText("Timeline Toast", _toastRoot.transform, "");
                 _toastText.alignment = TextAnchor.MiddleCenter;
-                _toastText.color = Color.white;
+                _toastText.color = UiAccent;
+                _toastText.fontSize = 12;
                 _toastText.raycastTarget = false;
                 RectTransform toastRect = _toastText.rectTransform;
                 toastRect.anchorMin = Vector2.zero;
                 toastRect.anchorMax = Vector2.one;
-                toastRect.offsetMin = Vector2.zero;
-                toastRect.offsetMax = Vector2.zero;
-                UIUtility.AddOutlineToObject(_toastText.transform, Color.black);
+                toastRect.offsetMin = new Vector2(8f, 0f);
+                toastRect.offsetMax = new Vector2(-8f, 0f);
             }
             _toastText.text = "\u180E" + message;
-            _toastText.gameObject.SetActive(true);
+            _toastRoot.SetActive(true);
             _toastHideAt = Time.unscaledTime + 4f;
         }
 

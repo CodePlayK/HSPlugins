@@ -59,13 +59,14 @@ namespace Timeline
             Warn
         }
 
-        private static void GrpEdAddBorder(GameObject go, Color color)
+        private static Outline GrpEdAddBorder(GameObject go, Color color)
         {
             Outline o = go.GetComponent<Outline>();
             if (o == null)
                 o = go.AddComponent<Outline>();
             o.effectColor = color;
             o.effectDistance = new Vector2(1f, -1f);
+            return o;
         }
 
         private static void GrpEdPlace(RectTransform rt, float x, float y, float w, float h)
@@ -135,12 +136,16 @@ namespace Timeline
             if (img != null)
             {
                 img.color = Color.white;
-                if (kind != GrpEdBtnKind.Primary)
-                    GrpEdAddBorder(img.gameObject, UiControlBorder);
+                // 所有按钮都有 1px 边框；hover 时边框换成强调色（不再整体变亮）
+                Color bcol = kind == GrpEdBtnKind.Primary ? UiAccent : UiControlBorder;
+                Color hcol = kind == GrpEdBtnKind.Primary ? UiAccentHi : UiAccent;
+                Outline bol = GrpEdAddBorder(img.gameObject, bcol);
+                bol.effectDistance = new Vector2(1f, -1f);
+                ThmSetBorderHover(bol, bcol, hcol);
             }
             ColorBlock cb = b.colors;
             cb.normalColor = bg;
-            cb.highlightedColor = hi;
+            cb.highlightedColor = bg;
             cb.pressedColor = pr;
             cb.selectedColor = bg;
             cb.disabledColor = new Color(0.16f, 0.20f, 0.24f, 0.7f);
@@ -245,9 +250,9 @@ namespace Timeline
                 srt.sizeDelta = new Vector2(8f, srt.sizeDelta.y);
                 sb.transition = Selectable.Transition.ColorTint;
                 ColorBlock cb = sb.colors;
-                cb.normalColor = new Color(0.80f, 0.86f, 0.92f, 0.34f);
-                cb.highlightedColor = new Color(0.80f, 0.86f, 0.92f, 0.60f);
-                cb.pressedColor = new Color(0.373f, 0.796f, 0.722f, 0.85f);
+                cb.normalColor = new Color(0.46f, 0.52f, 0.60f, 0.30f);
+                cb.highlightedColor = new Color(0.62f, 0.68f, 0.75f, 0.52f);
+                cb.pressedColor = new Color(0.373f, 0.796f, 0.722f, 0.80f);
                 cb.selectedColor = cb.normalColor;
                 cb.colorMultiplier = 1f;
                 cb.fadeDuration = 0.1f;

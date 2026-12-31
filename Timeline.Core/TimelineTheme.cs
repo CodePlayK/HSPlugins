@@ -240,30 +240,83 @@ namespace Timeline
 
         #region Hover 描边组件
 
-        // 悬停时把边框描边换成强调色（不改底色，底色由 ColorBlock 负责）
-        private sealed class ThmOutlineHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        private static PointerEventData _thmHoverRayData;
+        private static readonly List<RaycastResult> _thmHoverResults = new List<RaycastResult>();
+        private static GameObject _thmHoverTop;
+        private static int _thmHoverFrame = -1;
+
+        /// <summary>当前鼠标下最上层的界面元素。每帧只做一次射线检测，所有 hover 组件共用。</summary>
+        private static GameObject ThmHoverTop()
+        {
+            if (_thmHoverFrame == Time.frameCount)
+                return _thmHoverTop;
+            _thmHoverFrame = Time.frameCount;
+            _thmHoverTop = null;
+            EventSystem es = EventSystem.current;
+            if (es == null || !es.IsPointerOverGameObject())
+                return null;
+            if (_thmHoverRayData == null)
+                _thmHoverRayData = new PointerEventData(es);
+            _thmHoverRayData.position = Input.mousePosition;
+            _thmHoverResults.Clear();
+            es.RaycastAll(_thmHoverRayData, _thmHoverResults);
+            if (_thmHoverResults.Count > 0)
+                _thmHoverTop = _thmHoverResults[0].gameObject;
+            return _thmHoverTop;
+        }
+
+        private static bool ThmIsHovered(Transform t)
+        {
+            if (t == null)
+                return false;
+            GameObject top = ThmHoverTop();
+            if (top == null)
+                return false;
+            return top == t.gameObject || top.transform.IsChildOf(t);
+        }
+
+        // 悬停时把边框描边换成强调色（不改底色）。
+        // 用“鼠标下最上层元素”轮询来判断 hover：按钮挂在 ScrollRect / 嵌套窗口下时 IPointerEnter 并不总能收到。
+        private sealed class ThmBorderHover : MonoBehaviour
         {
             public Outline outline;
             public Color normalBorder = new Color(0f, 0f, 0f, 0f);
             public Color hoverBorder = new Color(0.373f, 0.796f, 0.722f, 1f);
+            private bool _on;
 
-            public void OnPointerEnter(PointerEventData eventData)
+            private void Update()
             {
-                if (outline != null)
-                    outline.effectColor = hoverBorder;
-            }
-
-            public void OnPointerExit(PointerEventData eventData)
-            {
-                if (outline != null)
-                    outline.effectColor = normalBorder;
+                if (outline == null)
+                    return;
+                bool on = ThmIsHovered(transform);
+                if (on != _on)
+                {
+                    _on = on;
+                    outline.effectColor = on ? hoverBorder : normalBorder;
+                }
             }
 
             public void Reset()
             {
+                _on = false;
                 if (outline != null)
                     outline.effectColor = normalBorder;
             }
+        }
+
+        private static void ThmSetBorderHover(Outline ol, Color normal, Color hover)
+        {
+            if (ol == null)
+                return;
+            ol.enabled = true;
+            ol.effectColor = normal;
+            ThmBorderHover h = ol.gameObject.GetComponent<ThmBorderHover>();
+            if (h == null)
+                h = ol.gameObject.AddComponent<ThmBorderHover>();
+            h.outline = ol;
+            h.normalBorder = normal;
+            h.hoverBorder = hover;
+            h.Reset();
         }
 
         #endregion
@@ -324,13 +377,7 @@ namespace Timeline
 
             Outline ol = ThmEnsureBorder(img.gameObject, border);
             ol.enabled = true;
-            ThmOutlineHover hov = img.gameObject.GetComponent<ThmOutlineHover>();
-            if (hov == null)
-                hov = img.gameObject.AddComponent<ThmOutlineHover>();
-            hov.outline = ol;
-            hov.normalBorder = border;
-            hov.hoverBorder = kind == BtnPrimary ? UiAccentHi : UiAccent;
-            hov.Reset();
+            ThmSetBorderHover(ol, border, kind == BtnPrimary ? UiAccentHi : UiAccent);
         }
 
         // 只有图标的按钮（播放/暂停/停止/上一帧/下一帧）：目标图形是图标 RawImage 本身
@@ -381,9 +428,9 @@ namespace Timeline
             }
             sb.transition = Selectable.Transition.ColorTint;
             ColorBlock cb = sb.colors;
-            cb.normalColor = new Color(0.80f, 0.86f, 0.92f, 0.34f);
-            cb.highlightedColor = new Color(0.80f, 0.86f, 0.92f, 0.62f);
-            cb.pressedColor = new Color(0.373f, 0.796f, 0.722f, 0.85f);
+            cb.normalColor = new Color(0.46f, 0.52f, 0.60f, 0.30f);
+            cb.highlightedColor = new Color(0.62f, 0.68f, 0.75f, 0.52f);
+            cb.pressedColor = new Color(0.373f, 0.796f, 0.722f, 0.80f);
             cb.selectedColor = cb.normalColor;
             cb.disabledColor = new Color(0.5f, 0.55f, 0.6f, 0.2f);
             cb.colorMultiplier = 1f;
@@ -456,13 +503,7 @@ namespace Timeline
                 ThmDisableOutline(box.gameObject);
                 Outline ol = ThmEnsureBorder(box.gameObject, UiControlBorder);
                 ol.enabled = true;
-                ThmOutlineHover hov = box.gameObject.GetComponent<ThmOutlineHover>();
-                if (hov == null)
-                    hov = box.gameObject.AddComponent<ThmOutlineHover>();
-                hov.outline = ol;
-                hov.normalBorder = UiControlBorder;
-                hov.hoverBorder = UiAccent;
-                hov.Reset();
+                ThmSetBorderHover(ol, UiControlBorder, UiAccent);
             }
 
             ColorBlock cb = t.colors;
@@ -484,7 +525,7 @@ namespace Timeline
         }
 
         // 切换按钮式的 Toggle（“全部”）：整块是按钮，按下=开（深青底+强调描边），未按=普通控件底
-        private sealed class ThmToggleButtonVisual : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        private sealed class ThmToggleButtonVisual : MonoBehaviour
         {
             public Image bg;
             public Outline outline;
@@ -510,25 +551,17 @@ namespace Timeline
                     label.color = on ? OnText : UiTextMain;
             }
 
-            public void OnPointerEnter(PointerEventData eventData)
-            {
-                _hover = true;
-                Refresh();
-            }
-
-            public void OnPointerExit(PointerEventData eventData)
-            {
-                _hover = false;
-                Refresh();
-            }
-
             private void Update()
             {
                 Toggle t = GetComponent<Toggle>();
                 if (t == null)
                     return;
-                if (!_inited || t.isOn != _last)
+                bool hover = ThmIsHovered(transform);
+                if (!_inited || t.isOn != _last || hover != _hover)
+                {
+                    _hover = hover;
                     Refresh();
+                }
             }
         }
 
