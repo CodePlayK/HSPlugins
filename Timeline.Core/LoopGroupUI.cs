@@ -136,12 +136,13 @@ namespace Timeline
             if (img != null)
             {
                 img.color = Color.white;
-                // 所有按钮都有 1px 边框；hover 时边框换成强调色（不再整体变亮）
+                // 所有按钮都有 1px 边框；hover 时再加一圈 2px 强调描边（比只改外边框明显）
                 Color bcol = kind == GrpEdBtnKind.Primary ? UiAccent : UiControlBorder;
                 Color hcol = kind == GrpEdBtnKind.Primary ? UiAccentHi : UiAccent;
                 Outline bol = GrpEdAddBorder(img.gameObject, bcol);
                 bol.effectDistance = new Vector2(1f, -1f);
-                ThmSetBorderHover(bol, bcol, hcol);
+                Image hring = ThmAddInnerHoverRing(img.transform, hcol);
+                ThmSetBorderHover(bol, bcol, hcol, hring);
             }
             ColorBlock cb = b.colors;
             cb.normalColor = bg;

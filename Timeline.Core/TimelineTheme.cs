@@ -157,13 +157,10 @@ namespace Timeline
 
         #region 轨道行配色（保留 interpolable.color 的自定义能力）
 
-        // 默认（未自定义）轨道行：左侧列表底 / 时间轴区底，奇偶行轻微交错
+        // 默认（未自定义）轨道行：左侧列表与时间轴带共用同一底色，整条轨道连成一条
         private static readonly Color ThmTrackBgA = new Color(0.122f, 0.157f, 0.212f, 1f);   // #1f2836
         private static readonly Color ThmTrackBgB = new Color(0.133f, 0.173f, 0.227f, 1f);   // #222c3a
-        private static readonly Color ThmTrackGridA = new Color(0.106f, 0.137f, 0.192f, 1f); // #1b2331
-        private static readonly Color ThmTrackGridB = new Color(0.114f, 0.149f, 0.204f, 1f); // #1d2634
         private static readonly Color ThmRowSelFill = new Color(0.184f, 0.353f, 0.329f, 1f); // #2f5a54 选中行底
-        private static readonly Color ThmRowSelGrid = new Color(0.153f, 0.294f, 0.275f, 1f); // #274b46 选中时间轴带
 
         private static bool ThmIsDefaultTrackColor(Color c)
         {
@@ -174,34 +171,30 @@ namespace Timeline
         private static void ThmTrackColors(Color c, bool odd, out Color bg, out Color text, out Color grid, bool selected = false)
         {
             Color baseBg = odd ? ThmTrackBgB : ThmTrackBgA;
-            Color baseGrid = odd ? ThmTrackGridB : ThmTrackGridA;
             if (ThmIsDefaultTrackColor(c))
             {
                 bg = baseBg;
                 text = UiTextMain;
-                grid = baseGrid;
             }
             else
             {
                 // 自定义色：压暗混入行底，文字提亮，保留辨认度又不刺眼
                 bg = Color.Lerp(baseBg, c, 0.34f);
-                bg.a = 1f;
-                grid = Color.Lerp(baseGrid, c, 0.17f);
-                grid.a = 1f;
                 text = Color.Lerp(c, Color.white, 0.62f);
-                text.a = 1f;
             }
+            bg.a = 1f;
+            text.a = 1f;
             if (selected)
             {
                 // 选中：整条轨道（列表头部 + 时间轴带）一起换成选中底色
                 float t = ThmIsDefaultTrackColor(c) ? 1f : 0.6f;
                 bg = Color.Lerp(bg, ThmRowSelFill, t);
-                grid = Color.Lerp(grid, ThmRowSelGrid, t);
-                text = Color.Lerp(text, Color.white, 0.5f);
                 bg.a = 1f;
-                grid.a = 1f;
+                text = Color.Lerp(text, Color.white, 0.5f);
                 text.a = 1f;
             }
+            // 时间轴带与列表行同色：整条轨道在左右两侧连成一条，不再一分为二
+            grid = bg;
         }
 
         private bool ThmIsTrackSelected(InterpolableDisplay display)
@@ -280,19 +273,23 @@ namespace Timeline
         private sealed class ThmBorderHover : MonoBehaviour
         {
             public Outline outline;
+            public Image ring;
             public Color normalBorder = new Color(0f, 0f, 0f, 0f);
             public Color hoverBorder = new Color(0.373f, 0.796f, 0.722f, 1f);
             private bool _on;
 
             private void Update()
             {
-                if (outline == null)
+                if (outline == null && ring == null)
                     return;
                 bool on = ThmIsHovered(transform);
                 if (on != _on)
                 {
                     _on = on;
-                    outline.effectColor = on ? hoverBorder : normalBorder;
+                    if (outline != null)
+                        outline.effectColor = on ? hoverBorder : normalBorder;
+                    if (ring != null)
+                        ring.enabled = on;
                 }
             }
 
@@ -301,22 +298,94 @@ namespace Timeline
                 _on = false;
                 if (outline != null)
                     outline.effectColor = normalBorder;
+                if (ring != null)
+                    ring.enabled = false;
             }
         }
 
-        private static void ThmSetBorderHover(Outline ol, Color normal, Color hover)
+        private static void ThmSetBorderHover(Outline ol, Color normal, Color hover, Image ring = null)
         {
-            if (ol == null)
+            if (ol == null && ring == null)
                 return;
-            ol.enabled = true;
-            ol.effectColor = normal;
-            ThmBorderHover h = ol.gameObject.GetComponent<ThmBorderHover>();
+            if (ol != null)
+            {
+                ol.enabled = true;
+                ol.effectColor = normal;
+            }
+            GameObject host = ol != null ? ol.gameObject : ring.gameObject;
+            ThmBorderHover h = host.GetComponent<ThmBorderHover>();
             if (h == null)
-                h = ol.gameObject.AddComponent<ThmBorderHover>();
+                h = host.AddComponent<ThmBorderHover>();
             h.outline = ol;
+            h.ring = ring;
             h.normalBorder = normal;
             h.hoverBorder = hover;
             h.Reset();
+        }
+
+        // 圆角 2px 描边（内部透明）：贴在按钮内部当 hover 边框，不会被相邻控件盖掉，也比 1px 外描边醒目
+        private static Sprite _thmRoundRing;
+
+        private static Sprite ThmRoundRingSprite()
+        {
+            if (_thmRoundRing != null)
+                return _thmRoundRing;
+            const int size = 32;
+            const float radius = 5f;
+            const float thick = 2f;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "ThmRoundRing";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float fx = Mathf.Abs(x + 0.5f - half) - (half - 1f - radius);
+                    float fy = Mathf.Abs(y + 0.5f - half) - (half - 1f - radius);
+                    float outside = Mathf.Sqrt(Mathf.Max(fx, 0f) * Mathf.Max(fx, 0f) + Mathf.Max(fy, 0f) * Mathf.Max(fy, 0f));
+                    float d = outside + Mathf.Min(Mathf.Max(fx, fy), 0f) - radius;
+                    float a = Mathf.Clamp01(-d + 0.5f) * Mathf.Clamp01(d + thick + 0.5f);
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            _thmRoundRing = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(radius + thick + 2f, radius + thick + 2f, radius + thick + 2f, radius + thick + 2f));
+            _thmRoundRing.name = "ThmRoundRing";
+            return _thmRoundRing;
+        }
+
+        /// <summary>在控件内部铺一圈 2px 圆角描边（默认隐藏，hover 时由 ThmBorderHover 打开）。</summary>
+        private static Image ThmAddInnerHoverRing(Transform host, Color color)
+        {
+            Transform old = host.Find("ThmHoverRingIn");
+            Image img;
+            if (old != null)
+                img = old.GetComponent<Image>();
+            else
+            {
+                GameObject go = new GameObject("ThmHoverRingIn", typeof(RectTransform));
+                go.transform.SetParent(host, false);
+                img = go.AddComponent<Image>();
+                img.sprite = ThmRoundRingSprite();
+                img.type = Image.Type.Sliced;
+                img.raycastTarget = false;
+                LayoutElement le = go.AddComponent<LayoutElement>();
+                le.ignoreLayout = true;
+            }
+            RectTransform rt = (RectTransform)img.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            img.color = color;
+            img.enabled = false;
+            img.transform.SetAsLastSibling();
+            return img;
         }
 
         #endregion
@@ -377,7 +446,8 @@ namespace Timeline
 
             Outline ol = ThmEnsureBorder(img.gameObject, border);
             ol.enabled = true;
-            ThmSetBorderHover(ol, border, kind == BtnPrimary ? UiAccentHi : UiAccent);
+            Image ring = ThmAddInnerHoverRing(img.transform, kind == BtnPrimary ? UiAccentHi : UiAccent);
+            ThmSetBorderHover(ol, border, kind == BtnPrimary ? UiAccentHi : UiAccent, ring);
         }
 
         // 只有图标的按钮（播放/暂停/停止/上一帧/下一帧）：目标图形是图标 RawImage 本身
@@ -529,6 +599,7 @@ namespace Timeline
         {
             public Image bg;
             public Outline outline;
+            public Image ring;
             public Text label;
             private bool _last;
             private bool _hover;
@@ -547,6 +618,8 @@ namespace Timeline
                     bg.color = on ? OnBg : UiControlBg;
                 if (outline != null)
                     outline.effectColor = (_hover || on) ? UiAccent : UiControlBorder;
+                if (ring != null)
+                    ring.enabled = _hover;
                 if (label != null)
                     label.color = on ? OnText : UiTextMain;
             }
@@ -585,6 +658,7 @@ namespace Timeline
 
             Outline ol = ThmEnsureBorder(bg.gameObject, UiControlBorder);
             ol.enabled = true;
+            Image hoverRing = ThmAddInnerHoverRing(bg.transform, UiAccent);
 
             Text label = t.GetComponentInChildren<Text>(true);
             if (label != null)
@@ -617,6 +691,7 @@ namespace Timeline
                 v = t.gameObject.AddComponent<ThmToggleButtonVisual>();
             v.bg = bg;
             v.outline = ol;
+            v.ring = hoverRing;
             v.label = label;
             v.Refresh();
         }
@@ -1085,6 +1160,34 @@ namespace Timeline
                     art.anchoredPosition = new Vector2(-4f, -2f);
                     ThmStyleToggleButton(_allToggle);
                 }
+
+                // 列表区 / 时间轴区之间：贯穿整高的 1px 分隔线，让两侧分区规整
+                Image split = timeline.Find("ThmListSplit")?.GetComponent<Image>();
+                float splitX = 225f;
+                Transform listCol = timeline.Find("Interpolables");
+                if (listCol != null)
+                {
+                    RectTransform lrt = (RectTransform)listCol;
+                    if (Mathf.Approximately(lrt.anchorMin.x, lrt.anchorMax.x))
+                        splitX = lrt.sizeDelta.x;
+                }
+                if (split == null)
+                {
+                    GameObject divGo = new GameObject("ThmListSplit", typeof(RectTransform));
+                    divGo.transform.SetParent(timeline, false);
+                    split = divGo.AddComponent<Image>();
+                    split.sprite = ThmSolidSprite();
+                    split.type = Image.Type.Simple;
+                    split.raycastTarget = false;
+                }
+                split.color = UiBorder;
+                split.transform.SetAsLastSibling();
+                RectTransform drt = (RectTransform)split.transform;
+                drt.anchorMin = new Vector2(0f, 0f);
+                drt.anchorMax = new Vector2(0f, 1f);
+                drt.pivot = new Vector2(0f, 0.5f);
+                drt.offsetMin = new Vector2(splitX, 0f);
+                drt.offsetMax = new Vector2(splitX + 1f, 0f);
             }
 
             // 搜索框
@@ -1100,7 +1203,7 @@ namespace Timeline
             {
                 RawImage ruler = _gridTop.GetComponent<RawImage>();
                 if (ruler != null)
-                    ruler.color = new Color(0.078f, 0.102f, 0.133f, 1f);   // 凹槽色
+                    ruler.color = UiPanelBg;   // 与左侧“轨道列表”表头同色，顶部连成一条
             }
             if (_gridImage != null && _gridImage.material != null)
                 _gridImage.material.SetColor("_Color", ThmGridLine);
