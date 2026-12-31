@@ -2243,8 +2243,10 @@ namespace Timeline
                 img.gameObject.SetActive(true);
                 LoopGroupDefinition loopGroupDef = FindLoopGroupByTagKey(pair.Key);
                 Color c = loopGroupDef != null ? GetLoopGroupColor(loopGroupDef) : ColorForTag(pair.Key);
-                c.a = 0.22f;
-                img.color = c;
+                // 填充压得很淡(只做底色提示)，边界用更亮更实的一条线挑出来
+                Color fill = c;
+                fill.a = 0.10f;
+                img.color = fill;
 
                 float x0 = pair.Value.from * gridWidth / _duration;
                 float x1 = pair.Value.to * gridWidth / _duration;
@@ -2254,6 +2256,10 @@ namespace Timeline
                 rt.pivot = new Vector2(0f, 0.5f);
                 rt.anchoredPosition = new Vector2(x0, 0f);
                 rt.sizeDelta = new Vector2(Mathf.Max(1f, x1 - x0), 0f);
+
+                Color edge = Color.Lerp(c, Color.white, 0.35f);
+                edge.a = 0.85f;
+                ThmLoopRegionBorders(rt, edge);
                 index++;
             }
 

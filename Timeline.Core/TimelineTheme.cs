@@ -323,7 +323,7 @@ namespace Timeline
             h.Reset();
         }
 
-        // 圆角 2px 描边（内部透明）：贴在按钮内部当 hover 边框，不会被相邻控件盖掉，也比 1px 外描边醒目
+        // 圆角描边（内部透明）：贴在按钮内部当 hover 边框，不会被相邻控件盖掉。粗细 1px，与常规边框一致
         private static Sprite _thmRoundRing;
 
         private static Sprite ThmRoundRingSprite()
@@ -332,7 +332,7 @@ namespace Timeline
                 return _thmRoundRing;
             const int size = 32;
             const float radius = 5f;
-            const float thick = 2f;
+            const float thick = 1f;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.name = "ThmRoundRing";
             tex.wrapMode = TextureWrapMode.Clamp;
@@ -764,6 +764,115 @@ namespace Timeline
 
             if (header.name != null)
                 ThmText(header.name, 13, UiAccent, FontStyle.Bold);
+        }
+
+        #endregion
+
+        #region 游标把手 / 循环区间边界
+
+        private static Sprite _thmTriSprite;
+
+        /// <summary>向下指的三角形（播放游标顶端的把手）。</summary>
+        private static Sprite ThmTriangleDownSprite()
+        {
+            if (_thmTriSprite != null)
+                return _thmTriSprite;
+            const int w = 16;
+            const int h = 12;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.name = "ThmTriDown";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                // y = 0 是底部的尖，y = h-1 是顶边
+                float t = y / (h - 1f);
+                float halfWidth = w * 0.5f * t;
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x + 0.5f - w * 0.5f);
+                    float a = Mathf.Clamp01(halfWidth - dx + 0.5f);
+                    px[y * w + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            _thmTriSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 1f), 100f, 0, SpriteMeshType.FullRect);
+            _thmTriSprite.name = "ThmTriDown";
+            return _thmTriSprite;
+        }
+
+        /// <summary>给播放游标顶端加一个向下的三角把手。</summary>
+        private static void ThmAddCursorHead(RectTransform cursor, Color color)
+        {
+            if (cursor == null)
+                return;
+            Transform old = cursor.Find("ThmCursorHead");
+            Image img;
+            if (old != null)
+                img = old.GetComponent<Image>();
+            else
+            {
+                GameObject go = new GameObject("ThmCursorHead", typeof(RectTransform));
+                go.transform.SetParent(cursor, false);
+                img = go.AddComponent<Image>();
+                img.sprite = ThmTriangleDownSprite();
+                img.type = Image.Type.Simple;
+                img.raycastTarget = false;
+            }
+            RectTransform rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, 0f);
+            rt.sizeDelta = new Vector2(13f, 10f);
+            img.color = color;
+            img.transform.SetAsLastSibling();
+        }
+
+        /// <summary>循环区间：左右各一条 2px 边界线，中间保持很淡的填充。</summary>
+        private static void ThmLoopRegionBorders(RectTransform host, Color color)
+        {
+            if (host == null)
+                return;
+            ThmEnsureVerticalStrip(host, "ThmLoopEdgeL", 0f, 2f, color);
+            ThmEnsureVerticalStrip(host, "ThmLoopEdgeR", 1f, 2f, color);
+        }
+
+        private static Image ThmEnsureVerticalStrip(RectTransform host, string name, float anchorX, float width, Color color)
+        {
+            Transform old = host.Find(name);
+            Image img;
+            if (old != null)
+                img = old.GetComponent<Image>();
+            else
+            {
+                GameObject go = new GameObject(name, typeof(RectTransform));
+                go.transform.SetParent(host, false);
+                img = go.AddComponent<Image>();
+                img.sprite = ThmSolidSprite();
+                img.type = Image.Type.Simple;
+                img.raycastTarget = false;
+            }
+            RectTransform rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(anchorX, 0f);
+            rt.anchorMax = new Vector2(anchorX, 1f);
+            if (anchorX <= 0f)
+            {
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.offsetMin = new Vector2(0f, 0f);
+                rt.offsetMax = new Vector2(width, 0f);
+            }
+            else
+            {
+                rt.pivot = new Vector2(1f, 0.5f);
+                rt.offsetMin = new Vector2(-width, 0f);
+                rt.offsetMax = new Vector2(0f, 0f);
+            }
+            img.color = color;
+            img.enabled = true;
+            return img;
         }
 
         #endregion
@@ -1212,6 +1321,8 @@ namespace Timeline
                 RawImage cursorImg = _cursor.GetComponent<RawImage>();
                 if (cursorImg != null)
                     cursorImg.color = UiAccent;
+                // 游标顶端加一个向下的三角把手，一眼能找到播放头
+                ThmAddCursorHead(_cursor, UiAccent);
             }
             if (_selectionArea != null)
             {
