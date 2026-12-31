@@ -3167,6 +3167,7 @@ namespace Timeline
                                         }, message);
                                     }
                                 });
+                                ThmLocalizeContextMenuElements(elements);
                                 UIUtility.ShowContextMenu(_ui, localPoint, elements, 220);
                             }
                             break;
@@ -3190,6 +3191,8 @@ namespace Timeline
                 display.gameObject.hideFlags = HideFlags.None;
                 display.layoutElement = display.gameObject.GetComponent<LayoutElement>();
                 display.name = display.gameObject.transform.Find("Label").GetComponent<Text>();
+                // “可用插值模型”行：暗凹槽底 + 次要文字，和已上时间轴的真实轨道区分开
+                ThmStyleModelRow(display.gameObject.transform, display.name);
 
                 display.gameObject.transform.SetParent(_verticalScrollView.content);
                 display.gameObject.transform.localPosition = Vector3.zero;
@@ -3214,6 +3217,9 @@ namespace Timeline
                 display.container = (RectTransform)display.gameObject.transform.Find("Container");
                 display.name = display.container.Find("Text").GetComponent<Text>();
                 display.inputField = display.container.Find("InputField").GetComponent<InputField>();
+                // 模型分区的组头（treeHeader=false）：用暗底 + 次要文字，和真实分组区分开
+                if (treeHeader == false)
+                    ThmStyleModelSectionHeader(display.container, display.name);
 
                 display.gameObject.transform.SetParent(_verticalScrollView.content);
                 display.gameObject.transform.localPosition = Vector3.zero;
@@ -3498,6 +3504,7 @@ namespace Timeline
                                         }, "Are you sure you want to delete this group?");
                                     }
                                 });
+                                ThmLocalizeContextMenuElements(elements);
                                 UIUtility.ShowContextMenu(_ui, localPoint, elements, 180);
                             }
                             break;
@@ -5223,12 +5230,12 @@ namespace Timeline
             IEnumerable<IGrouping<Interpolable, KeyValuePair<float, Keyframe>>> interpolableGroups = _selectedKeyframes.GroupBy(e => e.Value.parent);
             bool singleInterpolable = interpolableGroups.Count() == 1;
             Interpolable first = interpolableGroups.First().Key;
-            _keyframeInterpolableNameText.text = singleInterpolable ? (string.IsNullOrEmpty(first.alias) ? first.name : first.alias) : "Multiple selected";
+            _keyframeInterpolableNameText.text = singleInterpolable ? (string.IsNullOrEmpty(first.alias) ? first.name : first.alias) : "多个轨道";
             _keyframeSelectPrevButton.interactable = _selectedKeyframes.Count == 1;
             _keyframeSelectNextButton.interactable = _selectedKeyframes.Count == 1;
             _keyframeTimeTextField.interactable = interpolableGroups.All(g => g.Count() == 1);
             _keyframeUseCurrentTimeButton.interactable = _keyframeTimeTextField.interactable;
-            _keyframeDeleteButtonText.text = _selectedKeyframes.Count == 1 ? "Delete" : "Delete all";
+            _keyframeDeleteButtonText.text = _selectedKeyframes.Count == 1 ? "删除" : "全部删除";
 
             UpdateKeyframeTimeTextField();
             UpdateKeyframeValueText();
@@ -5246,7 +5253,7 @@ namespace Timeline
             {
                 if (t != pair.Key)
                 {
-                    _keyframeTimeTextField.text = "Multiple times";
+                    _keyframeTimeTextField.text = "多个时间";
                     return;
                 }
             }
@@ -5265,7 +5272,7 @@ namespace Timeline
                     continue;
                 if (v == null || pair.Value.value == null || v.Equals(pair.Value.value) == false)
                 {
-                    _keyframeValueText.text = "\u180E" + "Multiple values";
+                    _keyframeValueText.text = "\u180E" + "多个数值";
                     RebuildKeyframeTagSelectUI();
                     KfEditSyncField(null);
                     return;

@@ -87,7 +87,7 @@ namespace Timeline
             RectTransform row1 = KfMakeRow(mainFields, "Kf Value Edit", 24f);
             row1.SetSiblingIndex(insertAt++);
 
-            _kfEditValueLabel = UIUtility.CreateText("KfEditValueLabel", row1, XuaSafe("Edit Value"));
+            _kfEditValueLabel = UIUtility.CreateText("KfEditValueLabel", row1, XuaSafe("编辑数值"));
             GrpEdStyleText(_kfEditValueLabel, 11, UiTextSub);
             RectTransform lrt2 = (RectTransform)_kfEditValueLabel.transform;
             lrt2.anchorMin = new Vector2(0f, 0f);
@@ -107,7 +107,7 @@ namespace Timeline
                 _kfEditValueField.caretWidth = 2;
             }
 
-            _kfEditSetButton = UIUtility.CreateButton("KfEditValueSet", row1, XuaSafe("Set"));
+            _kfEditSetButton = UIUtility.CreateButton("KfEditValueSet", row1, XuaSafe("设定"));
             RectTransform srt = (RectTransform)_kfEditSetButton.transform;
             srt.anchorMin = new Vector2(1f, 0f);
             srt.anchorMax = new Vector2(1f, 1f);
@@ -123,9 +123,9 @@ namespace Timeline
             float x = 0f;
             Button sub = KfPlaceRowButton(row2, "KfEditSub", XuaSafe("−"), ref x, 26f);
             Button add = KfPlaceRowButton(row2, "KfEditAdd", XuaSafe("+"), ref x, 26f);
-            Button cur = KfPlaceRowButton(row2, "KfEditCur", XuaSafe("Current"), ref x, 56f);
-            Button kf = KfPlaceRowButton(row2, "KfEditKf", XuaSafe("Keyframe"), ref x, 66f);
-            Button def = KfPlaceRowButton(row2, "KfEditDef", XuaSafe("Default"), ref x, 58f);
+            Button cur = KfPlaceRowButton(row2, "KfEditCur", XuaSafe("当前值"), ref x, 56f);
+            Button kf = KfPlaceRowButton(row2, "KfEditKf", XuaSafe("帧值"), ref x, 66f);
+            Button def = KfPlaceRowButton(row2, "KfEditDef", XuaSafe("默认值"), ref x, 58f);
 
             sub.onClick.AddListener(() => KfEditApplyValue(2));
             add.onClick.AddListener(() => KfEditApplyValue(1));

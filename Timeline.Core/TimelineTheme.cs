@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UILib.ContextMenu;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -30,6 +31,9 @@ namespace Timeline
         private static readonly Color ThmCheckbox = new Color(0.078f, 0.102f, 0.133f, 0.85f);
         private static readonly Color ThmSeparator = new Color(0.05f, 0.07f, 0.09f, 0.8f);
         private static readonly Color ThmSelectionFill = new Color(0.373f, 0.796f, 0.722f, 0.22f);
+        // 「可用插值模型」区块（还没加到时间轴的轨道/分组）：比真实轨道更暗、更灰
+        private static readonly Color ThmModelHeaderBg = new Color(0.094f, 0.118f, 0.153f, 1f); // #181e27
+        private static readonly Color ThmModelRowBg = new Color(0.078f, 0.102f, 0.133f, 1f);    // #141a22
 
         private static Sprite _thmWhiteSprite;
 
@@ -535,6 +539,192 @@ namespace Timeline
             return img;
         }
 
+        /// <summary>在容器底部加一条 1px 分隔线（用于组与组之间的边界）。</summary>
+        private static void ThmAddBottomLine(Transform container, Color color)
+        {
+            Transform old = container.Find("ThmBottomLine");
+            Image img;
+            if (old != null)
+                img = old.GetComponent<Image>();
+            else
+            {
+                GameObject go = new GameObject("ThmBottomLine", typeof(RectTransform));
+                go.transform.SetParent(container, false);
+                img = go.AddComponent<Image>();
+            }
+            RectTransform rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.offsetMin = new Vector2(0f, 0f);
+            rt.offsetMax = new Vector2(0f, 1f);
+            img.sprite = ThmWhiteSprite();
+            img.type = Image.Type.Sliced;
+            img.color = color;
+            img.raycastTarget = false;
+        }
+
+        /// <summary>“可用插值模型”区块的组头（还没加到时间轴的）：暗凹槽底 + 次要文字，和真实分组区分开。</summary>
+        private static void ThmStyleModelSectionHeader(RectTransform container, Text label)
+        {
+            if (container != null)
+            {
+                Image bg = container.GetComponent<Image>();
+                if (bg != null)
+                {
+                    ThmApplyPalette(bg);
+                    bg.color = ThmModelHeaderBg;
+                }
+            }
+            if (label != null)
+            {
+                ThmText(label, 12, UiTextSub, FontStyle.Normal);
+                label.fontSize = 12;
+                ThmDisableOutline(label.gameObject);
+            }
+        }
+
+        /// <summary>单条“可用插值模型”行。</summary>
+        private static void ThmStyleModelRow(Transform row, Text label)
+        {
+            if (row != null)
+            {
+                Image bg = row.GetComponent<Image>();
+                if (bg != null)
+                {
+                    ThmApplyPalette(bg);
+                    bg.color = ThmModelRowBg;
+                }
+            }
+            if (label != null)
+            {
+                ThmText(label, 12, UiTextSub);
+                label.fontSize = 12;
+                ThmDisableOutline(label.gameObject);
+            }
+        }
+
+        #region 界面中文化
+
+        // 预制体里的固定英文文案 → 中文（动态生成的菜单项另走 ThmLocalizeContextMenuElements）
+        private static readonly Dictionary<string, string> ThmZh = new Dictionary<string, string>
+        {
+            { "Interpolables", "轨道列表" },
+            { "All", "全部" },
+            { "Time Scale", "时间倍率" },
+            { "Duration", "时长" },
+            { "Block Len / Divisions", "块长 / 分格" },
+            { "Single Files", "单文件" },
+            { "Single File Name", "单文件名" },
+            { "File name", "文件名" },
+            { "Help", "帮助" },
+            { "Load", "载入" },
+            { "Save / Overwrite", "保存 / 覆盖" },
+            { "Delete", "删除" },
+            { "Search interpolables...", "搜索轨道..." },
+            { "Copy", "复制" },
+            { "Paste", "粘贴" },
+            { "Invert", "反转" },
+            { "Curve", "曲线" },
+            { "Keyframe", "关键帧" },
+            { "Value", "数值" },
+            { "Time", "时间" },
+            { "Selected Point Properties", "选中点属性" },
+            { "Left Tangent", "左切线" },
+            { "Right Tangent", "右切线" },
+            { "Select Prev", "上一帧" },
+            { "Select Next", "下一帧" },
+            { "Use Current Time", "使用当前时间" },
+            { "Drag At Current Time", "拖到当前时间" },
+            { "Use Current Value", "使用当前值" },
+            { "Property name", "轨道名" },
+            { "Enter text...", "输入名称..." },
+            // 右键菜单
+            { "Select linked GuideObject", "选中关联操作柄" },
+            { "Rename", "重命名" },
+            { "Group together", "合并为组" },
+            { "Select keyframes", "选中关键帧" },
+            { "Select keyframes before cursor", "选中游标前的关键帧" },
+            { "Select keyframes after cursor", "选中游标后的关键帧" },
+            { "Color", "颜色" },
+            { "Add keyframe at cursor", "在游标处加关键帧" },
+            { "Add keyframes at cursor", "在游标处加关键帧" },
+            { "Parent to", "归入分组" },
+            { "Disable", "禁用" },
+            { "Disable all", "全部禁用" },
+            { "Enable", "启用" },
+            { "Enable all", "全部启用" },
+            { "Move up", "上移" },
+            { "Move down", "下移" },
+            { "Edit Tags...", "编辑标签..." },
+            { "Add Tag...", "添加标签..." },
+            { "Remove Tag", "移除标签" },
+            { "Clear Tags", "清空标签" },
+            { "Clear Tags in Group", "清空组内标签" },
+            { "Select Tracks With Tag", "选中含该标签的轨道" },
+            { "Bake Loop To Keyframes", "把循环烘焙为关键帧" },
+            { "Bake Loop (no tags yet)", "烘焙循环(还没有标签)" },
+            { "Select Interpolables under", "选中该组下的轨道" },
+            { "Add Tag to Group...", "给组添加标签..." },
+            { "Nothing", "（无）" },
+        };
+
+        private static string ThmLocalize(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+                return s;
+            string raw = s[0] == XuaChar ? s.Substring(1) : s;
+            string zh;
+            if (ThmZh.TryGetValue(raw.Trim(), out zh))
+                return XuaSafe(zh);
+            return s;
+        }
+
+        /// <summary>把界面里所有已知的固定英文文案换中文（含模板 prefab）。</summary>
+        private void ThmLocalizeAllTexts()
+        {
+            if (_ui != null)
+            {
+                foreach (Text t in _ui.GetComponentsInChildren<Text>(true))
+                {
+                    string loc = ThmLocalize(t.text);
+                    if (loc != t.text)
+                        t.text = loc;
+                }
+            }
+            GameObject[] templates = { _interpolablePrefab, _headerPrefab, _interpolableModelPrefab, _singleFilePrefab, _keyframePrefab };
+            foreach (GameObject go in templates)
+            {
+                if (go == null)
+                    continue;
+                foreach (Text t in go.GetComponentsInChildren<Text>(true))
+                {
+                    string loc = ThmLocalize(t.text);
+                    if (loc != t.text)
+                        t.text = loc;
+                }
+            }
+        }
+
+        /// <summary>右键菜单的元素文案中文化（ShowContextMenu 之前调用）。</summary>
+        private static void ThmLocalizeContextMenuElements(List<AContextMenuElement> elements)
+        {
+            if (elements == null)
+                return;
+            for (int i = 0; i < elements.Count; i++)
+            {
+                AContextMenuElement e = elements[i];
+                if (e == null)
+                    continue;
+                e.text = ThmLocalize(e.text);
+                GroupElement g = e as GroupElement;
+                if (g != null)
+                    ThmLocalizeContextMenuElements(g.elements);
+            }
+        }
+
+        #endregion
+
         /// <summary>在 Init() 末尾调用：把主窗口与 Keyframe 窗口整体换成 Loop 组那套视觉。</summary>
         private void ThmApplyStaticTheme()
         {
@@ -568,6 +758,9 @@ namespace Timeline
             }
 
             ThmStyleTemplates();
+
+            // 固定文案中文化（模板 prefab 的也一起）
+            ThmLocalizeAllTexts();
         }
 
         private void ThmStyleTimelineWindow(Transform tw)
@@ -915,9 +1108,22 @@ namespace Timeline
 
                 Toggle en = container.Find("Enabled").GetComponent<Toggle>();
                 ThmStyleCheckbox(en);
+                // 勾选框缩到设计稿的 12x12（原为整行高-6 的方块）
+                RectTransform enRt = (RectTransform)en.transform;
+                enRt.anchorMin = new Vector2(0f, 0.5f);
+                enRt.anchorMax = new Vector2(0f, 0.5f);
+                enRt.pivot = new Vector2(0f, 0.5f);
+                enRt.sizeDelta = new Vector2(12f, 12f);
+                enRt.anchoredPosition = new Vector2(4f, 0f);
+
                 Text lbl = container.Find("Label").GetComponent<Text>();
                 ThmDisableOutline(lbl.gameObject);
                 lbl.fontSize = 12;
+                // 轨道名居中
+                lbl.alignment = TextAnchor.MiddleCenter;
+                RectTransform lrt = (RectTransform)lbl.transform;
+                lrt.offsetMin = new Vector2(0f, 2f);
+                lrt.offsetMax = new Vector2(0f, -2f);
 
                 Image sel = container.Find("SelectedOutline").GetComponent<Image>();
                 if (sel != null)
@@ -959,9 +1165,11 @@ namespace Timeline
                 ThmDisableOutline(ht.gameObject);
                 InputField hf = hc.Find("InputField").GetComponent<InputField>();
                 ThmStyleInputField(hf);
+                // 连续多个收起的组之间要有一条边界线
+                ThmAddBottomLine(hc, UiBorder);
             }
 
-            // ---- 模型行（未加入列表的插值模型） ----
+            // ---- 模型行（未加入列表的插值模型：和真实轨道区分开，用更暗的凹槽底 + 次要文字色） ----
             if (_interpolableModelPrefab != null)
             {
                 Transform mp = _interpolableModelPrefab.transform;
@@ -969,10 +1177,11 @@ namespace Timeline
                 if (mbg != null)
                 {
                     ThmApplyPalette(mbg);
-                    mbg.color = UiPanelBg;
+                    mbg.color = ThmModelRowBg;
                 }
                 Text mt = mp.Find("Label").GetComponent<Text>();
-                ThmText(mt, 12, UiTextMain);
+                ThmText(mt, 12, UiTextSub);
+                mt.resizeTextForBestFit = false;
                 ThmDisableOutline(mt.gameObject);
             }
 
