@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Timeline UI 设计稿</title>
+<style>
+:root{
+  --window:#1b222f; --panel:#252e3c; --control:#323c4a; --control-hi:#404c5d; --control-lo:#252e3c;
+  --well:#141a22; --border:#34404d; --ctl-border:#4f5f71;
+  --accent:#5fcbb8; --accent-hi:#72d8c6; --accent-lo:#4aa196; --on-accent:#0b1f1b;
+  --txt:#e8ecf2; --sub:#93a1b1; --dim:#6d7b8c;
+  --row-sel:#2f5a54; --row-sel-bd:#4aa196;
+  --danger:#6b3c3c; --danger-hi:#804747; --danger-txt:#ffe6e6;
+  --amber:#e6b06a; --cyan:#61c7ff;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:#0f1319;font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;color:var(--txt);-webkit-font-smoothing:antialiased;}
+body{padding:28px;display:flex;flex-direction:column;gap:34px;align-items:flex-start;}
+.shot{display:inline-block;}
+.caption{font-size:12px;color:#7d8b9c;margin:0 0 8px 2px;letter-spacing:.4px;}
+
+.btn{background:var(--control);border:1px solid var(--ctl-border);border-radius:3px;color:var(--txt);
+     font-size:13px;display:flex;align-items:center;justify-content:center;height:20px;white-space:nowrap;}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;}
+.btn.danger{background:var(--danger);border-color:#8a4b4b;color:var(--danger-txt);}
+.btn.icon{font-size:9px;color:#cfd7e2;}
+.inp{background:var(--well);border:1px solid var(--border);border-radius:3px;color:var(--txt);
+     font-size:12px;height:20px;display:flex;align-items:center;padding:0 6px;font-variant-numeric:tabular-nums;}
+.lbl{font-size:11px;color:var(--sub);line-height:14px;height:14px;display:flex;align-items:center;letter-spacing:.2px;}
+.cb{width:12px;height:12px;border:1px solid var(--ctl-border);border-radius:2px;background:var(--control);display:inline-block;position:relative;flex:0 0 12px;}
+.cb.on{background:var(--row-sel);border-color:var(--row-sel-bd);}
+.cb.on::after{content:"";position:absolute;left:3px;top:0;width:4px;height:7px;border:solid var(--accent);border-width:0 1.6px 1.6px 0;transform:rotate(42deg);}
+.cb.off{background:var(--well);border-color:var(--ctl-border);}
+
+/* ==================== 主窗口 ==================== */
+#main{position:relative;width:1200px;height:330px;background:rgba(27,34,47,.985);border:1px solid var(--border);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);overflow:hidden;}
+#main .titlebar{position:absolute;left:0;top:0;width:100px;height:24px;background:var(--panel);border-right:1px solid var(--border);border-bottom:1px solid var(--border);
+     display:flex;align-items:center;justify-content:center;}
+#main .titlebar span{color:var(--accent);font-size:14px;font-weight:700;letter-spacing:.3px;}
+
+#main .leftcol{position:absolute;left:5px;top:30px;width:100px;display:flex;flex-direction:column;gap:3px;}
+#main .leftcol .row{display:flex;gap:3px;}
+#main .leftcol .row > *{flex:1;min-width:0;}
+#main .playrow{display:flex;gap:3px;}
+#main .playrow .btn{flex:1;height:18px;}
+#main .framerate .btn{flex:0 0 16px;height:20px;font-size:8px;}
+#main .framerate .inp{flex:1;justify-content:center;padding:0;}
+#main .time{justify-content:center;}
+#main .brand{margin-top:2px;font-size:11px;color:var(--accent);text-align:center;letter-spacing:.3px;}
+
+#main .content{position:absolute;left:112px;top:30px;right:8px;bottom:6px;display:flex;}
+#main .maincol{flex:1;display:flex;flex-direction:column;min-width:0;}
+
+#main .toprow{height:22px;display:flex;align-items:stretch;}
+#main .listhead{width:225px;flex:0 0 225px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;background:var(--panel);border:1px solid var(--border);border-bottom:none;border-radius:3px 3px 0 0;}
+#main .listhead .t{font-size:13px;color:var(--accent);font-weight:700;}
+#main .listhead .all{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt);}
+#main .ruler{flex:1;margin-left:4px;background:var(--well);border:1px solid var(--border);border-bottom:none;border-radius:3px 3px 0 0;position:relative;overflow:hidden;}
+#main .ruler .rk{position:absolute;top:0;bottom:0;width:1px;background:#3a4757;}
+#main .ruler span{position:absolute;top:4px;margin-left:3px;font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums;}
+
+#main .rows{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--window);border:1px solid var(--border);border-top:none;border-radius:0 0 3px 3px;position:relative;}
+#main .r{display:flex;align-items:stretch;height:20px;flex:0 0 20px;}
+#main .r.grp{background:#212b39;}
+#main .r.grp .cell{justify-content:center;color:var(--accent);font-size:11px;font-weight:700;letter-spacing:1.2px;}
+#main .r .cell{width:225px;flex:0 0 225px;display:flex;align-items:center;gap:6px;padding:0 7px;font-size:12px;color:var(--txt);border-right:1px solid var(--border);border-bottom:1px solid #1a2230;background:#1f2836;}
+#main .r.track:nth-child(odd) .cell{background:#222c3a;}
+#main .r .tag{color:var(--sub);font-size:11px;}
+#main .r.track.sel .cell{background:var(--row-sel);box-shadow:inset 0 0 0 1px var(--row-sel-bd);}
+#main .r.track.sel .grid{background-color:rgba(95,203,184,.05);}
+#main .r .grid{flex:1;position:relative;border-bottom:1px solid #1a2230;background-color:#1b2331;
+   background-image:repeating-linear-gradient(to right, rgba(63,80,99,.30) 0 1px, transparent 1px 1%);
+   background-size:100% 100%;}
+#main .r.track:nth-child(odd) .grid{background-color:#1d2634;}
+#main .r.grp .grid{background-image:none;background-color:#212b39;}
+
+.kf{position:absolute;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:#e05a5a;border:1px solid #9c3b3b;border-radius:1px;}
+.kf.baked{background:var(--cyan);border-color:#2f7fb0;}
+.kf.sel{background:var(--amber);border-color:#fff3d6;border-width:1.5px;box-shadow:0 0 0 2px rgba(230,176,106,.25);}
+.kf.dim{opacity:.45;}
+
+#main .bandlayer,#main .cursorlayer{position:absolute;left:225px;right:0;top:0;bottom:0;pointer-events:none;}
+#main .loopband{position:absolute;top:0;bottom:0;background:rgba(126,194,90,.13);border-left:1px solid rgba(126,194,90,.65);border-right:1px solid rgba(126,194,90,.65);}
+#main .loopband span{position:absolute;top:24px;left:3px;font-size:9px;color:#a8d98a;line-height:10px;}
+#main .cursor{position:absolute;top:0;bottom:0;width:0;}
+#main .cursor .line{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:var(--accent);box-shadow:0 0 6px rgba(95,203,184,.55);}
+#main .cursor .head{position:absolute;top:0;left:-6px;width:12px;height:12px;background:var(--accent);clip-path:polygon(0 0,100% 0,50% 100%);}
+
+#main .bottomrow{height:24px;margin-top:5px;display:flex;align-items:center;}
+#main .search{width:225px;flex:0 0 225px;height:22px;background:var(--well);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;padding:0 7px;font-size:12px;color:var(--dim);font-style:italic;}
+#main .hscroll{flex:1;margin-left:4px;height:8px;background:var(--well);border:1px solid var(--border);border-radius:3px;position:relative;}
+#main .hscroll i{position:absolute;left:0;top:1px;height:4px;width:16%;border-radius:2px;background:rgba(147,161,177,.45);}
+#main .vscroll{width:8px;flex:0 0 8px;margin-left:5px;background:var(--well);border:1px solid var(--border);border-radius:3px;position:relative;}
+#main .vscroll i{position:absolute;left:1px;top:3px;width:4px;height:56px;border-radius:2px;background:rgba(147,161,177,.45);}
+
+/* ==================== Keyframe 窗口 ==================== */
+#kf{position:relative;width:848px;height:354px;background:rgba(27,34,47,.985);border:1px solid var(--border);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);overflow:hidden;}
+#kf .kf-title{position:absolute;left:0;top:0;right:0;height:26px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding-left:12px;}
+#kf .kf-title .t{color:var(--accent);font-weight:700;font-size:14px;}
+#kf .kf-close{position:absolute;right:4px;top:2px;width:22px;height:22px;border-radius:3px;background:var(--control);border:1px solid var(--ctl-border);display:flex;align-items:center;justify-content:center;font-size:11px;color:#cfd7e2;}
+#kf .kf-body{position:absolute;left:8px;right:8px;top:34px;bottom:8px;display:flex;gap:8px;}
+#kf .pane{background:var(--panel);border:1px solid var(--border);border-radius:4px;position:relative;display:flex;flex-direction:column;overflow:hidden;}
+
+#kf .pane.left{flex:0 0 226px;padding:8px 10px;gap:5px;}
+#kf .pane.left .name{font-size:15px;font-weight:700;color:var(--txt);margin-bottom:2px;}
+#kf .pane.left .name small{display:block;font-size:11px;font-weight:400;color:var(--sub);margin-top:2px;}
+#kf .navrow{display:flex;gap:3px;align-items:center;}
+#kf .navrow .btn{height:20px;flex:1;font-size:11px;}
+#kf .navrow .tri{flex:0 0 18px;color:var(--accent);font-size:9px;}
+#kf .frow{display:flex;align-items:center;gap:6px;}
+#kf .frow .lbl{width:36px;flex:0 0 36px;}
+#kf .frow .inp{flex:1;height:22px;}
+#kf .vlabel{font-size:13px;color:var(--accent);font-weight:700;margin-top:2px;}
+#kf .vbox{background:var(--well);border:1px solid var(--border);border-radius:3px;padding:5px 7px;font-size:12px;color:var(--txt);line-height:16px;}
+
+#kf .pane.mid{flex:1;padding:0;}
+#kf .mid-head{height:22px;flex:0 0 22px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;background:#212b39;border-bottom:1px solid var(--border);}
+#kf .mid-head .t{font-size:11px;color:var(--sub);letter-spacing:.6px;}
+#kf .mid-head .tools{display:flex;gap:3px;}
+#kf .mid-head .tools i{width:15px;height:15px;border:1px solid var(--ctl-border);border-radius:3px;background:var(--control);display:block;}
+#kf .mid-head .tools i.on{background:var(--row-sel);border-color:var(--row-sel-bd);}
+#kf .curve{flex:1;position:relative;background:var(--well);}
+#kf .curve .cg{position:absolute;inset:0;
+  background-image:linear-gradient(to right,rgba(52,64,77,.55) 1px,transparent 1px),linear-gradient(to bottom,rgba(52,64,77,.55) 1px,transparent 1px);
+  background-size:24px 24px;}
+#kf .curve svg{position:absolute;inset:0;width:100%;height:100%;}
+#kf .pt{position:absolute;width:8px;height:8px;transform:translate(-50%,-50%) rotate(45deg);background:#e05a5a;border:1px solid #9c3b3b;}
+#kf .pt.sel{background:var(--amber);border-color:#fff3d6;box-shadow:0 0 0 2px rgba(230,176,106,.25);}
+#kf .pt.start{background:var(--accent);border-color:#2f7f72;border-radius:50%;transform:translate(-50%,-50%);}
+
+#kf .pane.right{flex:0 0 268px;padding:8px 10px;gap:5px;}
+#kf .pane.right .title{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.5px;margin-bottom:1px;}
+#kf .prop{display:flex;flex-direction:column;gap:3px;}
+#kf .prop .top{display:flex;align-items:center;gap:6px;}
+#kf .prop .lbl{width:84px;flex:0 0 84px;font-size:11px;white-space:nowrap;}
+#kf .prop .inp{flex:1;height:20px;}
+#kf .prop .pick{width:12px;height:12px;border-radius:50%;background:var(--control);border:1px solid var(--ctl-border);flex:0 0 12px;}
+#kf .slider{position:relative;height:6px;margin-left:90px;margin-right:2px;background:var(--well);border-radius:3px;border:1px solid var(--border);}
+#kf .slider i{position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--accent-lo);border-radius:2px;}
+#kf .slider b{position:absolute;left:62%;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--accent);}
+#kf .btnrow{display:flex;gap:4px;margin-top:2px;}
+#kf .btnrow .btn{flex:1;height:20px;font-size:11px;}
+#kf .presets{display:flex;gap:4px;margin-top:3px;}
+#kf .presets .p{flex:1;height:26px;background:#2a3444;border:1px solid var(--ctl-border);border-radius:3px;position:relative;overflow:hidden;}
+#kf .presets .p.on{border-color:var(--accent);background:rgba(95,203,184,.10);}
+#kf .presets svg{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);}
+#kf .kf-bottom{margin-top:auto;display:flex;gap:4px;align-items:center;}
+#kf .kf-bottom .btn{height:22px;font-size:12px;}
+#kf .kf-bottom .inp{flex:1;height:22px;color:var(--dim);font-style:italic;}
+
+/* ==================== 规范表 ==================== */
+#spec{width:1200px;background:var(--window);border:1px solid var(--border);border-radius:4px;padding:24px 28px;display:flex;flex-direction:column;gap:20px;}
+#spec h2{font-size:15px;font-weight:700;color:var(--accent);margin:0 0 10px;letter-spacing:.5px;display:flex;align-items:center;gap:8px;}
+#spec h2::before{content:"";width:3px;height:14px;background:var(--accent);display:inline-block;border-radius:2px;}
+#spec .swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;}
+#spec .sw{background:var(--panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+#spec .sw .c{height:34px;border-bottom:1px solid var(--border);}
+#spec .sw .n{padding:4px 6px;font-size:10px;color:var(--txt);display:flex;flex-direction:column;gap:1px;}
+#spec .sw .n em{font-style:normal;color:var(--sub);font-size:9px;letter-spacing:.3px;}
+#spec .cols{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;}
+#spec .demo{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:12px;}
+#spec .demo .row{display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+#spec .demo .row:last-child{margin-bottom:0;}
+#spec .demo .k{width:92px;flex:0 0 92px;font-size:11px;color:var(--sub);}
+#spec .demo .btn{height:24px;padding:0 14px;font-size:13px;}
+#spec .demo .btn.ho{border-color:var(--accent);background:#374d57;}
+#spec .demo .btn.ac{background:var(--row-sel);border-color:var(--accent);}
+#spec .rowbox{padding:3px 8px;width:150px;font-size:12px;border-radius:3px;}
+#spec .tx{font-size:12px;color:var(--txt);}
+#spec .tx.sub{color:var(--sub);}
+#spec .tx.acc{color:var(--accent);font-weight:700;}
+#spec .tx.big{font-size:14px;font-weight:700;}
+#spec .motion{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+#spec .mo{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:10px 12px;}
+#spec .mo b{display:block;font-size:12px;color:var(--txt);margin-bottom:4px;}
+#spec .mo span{font-size:11px;color:var(--sub);line-height:16px;display:block;}
+#spec .mo em{font-style:normal;color:var(--accent);}
+#spec .legend{display:flex;gap:18px;font-size:11px;color:var(--sub);flex-wrap:wrap;}
+#spec .legend i{display:inline-block;width:9px;height:9px;transform:rotate(45deg);margin-right:6px;vertical-align:middle;}
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. 主窗口 ==================== -->
+<div class="shot">
+  <p class="caption">设计稿 01 · Timeline 主窗口（1200 × 330，对齐 Loop 组窗口的配色与控件质感）</p>
+  <div id="main">
+    <div class="titlebar"><span>Timeline</span></div>
+
+    <div class="leftcol">
+      <div class="playrow"><div class="btn icon">▶</div><div class="btn icon">❚❚</div><div class="btn icon">■</div></div>
+      <div class="row framerate"><div class="btn icon">◀</div><div class="inp">60</div><div class="btn icon">▶</div></div>
+      <div class="inp time">00:00.000</div>
+      <div class="lbl">Duration</div>
+      <div class="inp">09:10.00</div>
+      <div class="lbl two">Block Len / Divisions</div>
+      <div class="row"><div class="inp">10</div><div class="inp">10</div></div>
+      <div class="lbl">Time Scale</div>
+      <div class="inp">1</div>
+      <div class="btn">Single Files</div>
+      <div class="btn">Help</div>
+      <div class="btn primary">循环组</div>
+      <div class="brand">ShalltyUtils</div>
+    </div>
+
+    <div class="content">
+      <div class="maincol">
+        <div class="toprow">
+          <div class="listhead"><span class="t">Interpolables</span><span class="all"><span class="cb off"></span>All</span></div>
+          <div class="ruler">
+            <span style="left:0%">00:00</span><span style="left:10%">00:10</span><span style="left:20%">00:20</span><span style="left:30%">00:30</span><span style="left:40%">00:40</span><span style="left:50%">00:50</span><span style="left:60%">01:00</span><span style="left:70%">01:10</span><span style="left:80%">01:20</span><span style="left:90%">01:30</span>
+            <div class="rk" style="left:0%"></div><div class="rk" style="left:10%"></div><div class="rk" style="left:20%"></div><div class="rk" style="left:30%"></div><div class="rk" style="left:40%"></div><div class="rk" style="left:50%"></div><div class="rk" style="left:60%"></div><div class="rk" style="left:70%"></div><div class="rk" style="left:80%"></div><div class="rk" style="left:90%"></div>
+          </div>
+        </div>
+
+        <div class="rows">
+          <div class="r grp"><div class="cell">COMMON</div><div class="grid"></div></div>
+          <div class="r track"><div class="cell"><span class="cb on"></span>Time Scale</div><div class="grid">
+            <div class="kf" style="left:0%;top:50%"></div><div class="kf" style="left:16.6%;top:50%"></div><div class="kf" style="left:30%;top:50%"></div>
+          </div></div>
+          <div class="r track"><div class="cell"><span class="cb on"></span>Flow command</div><div class="grid">
+            <div class="kf" style="left:0%;top:50%"></div><div class="kf sel" style="left:1.2%;top:50%"></div>
+          </div></div>
+
+          <div class="r grp"><div class="cell">CAMERA</div><div class="grid"></div></div>
+          <div class="r track sel"><div class="cell"><span class="cb on"></span>Camera Zoom <span class="tag">[ccb1.1]</span></div><div class="grid">
+            <div class="kf" style="left:0%;top:50%"></div><div class="kf" style="left:3.3%;top:50%"></div><div class="kf" style="left:11%;top:50%"></div><div class="kf" style="left:12.6%;top:50%"></div><div class="kf" style="left:15.4%;top:50%"></div><div class="kf" style="left:15.9%;top:50%"></div><div class="kf" style="left:17.6%;top:50%"></div><div class="kf" style="left:19.8%;top:50%"></div><div class="kf" style="left:23%;top:50%"></div><div class="kf baked" style="left:23.7%;top:50%"></div><div class="kf" style="left:25.3%;top:50%"></div><div class="kf" style="left:27.6%;top:50%"></div><div class="kf" style="left:30%;top:50%"></div>
+          </div></div>
+          <div class="r track"><div class="cell"><span class="cb on"></span>Camera FOV <span class="tag">[ccb1.1]</span></div><div class="grid">
+            <div class="kf" style="left:0%;top:50%"></div><div class="kf" style="left:3.3%;top:50%"></div><div class="kf" style="left:11%;top:50%"></div><div class="kf" style="left:12.6%;top:50%"></div><div class="kf" style="left:15.4%;top:50%"></div><div class="kf" style="left:15.9%;top:50%"></div><div class="kf" style="left:17.6%;top:50%"></div><div class="kf" style="left:19.8%;top:50%"></div><div class="kf" style="left:23%;top:50%"></div><div class="kf" style="left:23.7%;top:50%"></div><div class="kf" style="left:25.3%;top:50%"></div><div class="kf" style="left:27.6%;top:50%"></div><div class="kf" style="left:30%;top:50%"></div>
+          </div></div>
+          <div class="r track"><div class="cell"><span class="cb on"></span>Camera Position <span class="tag">[ccb1.1]</span></div><div class="grid">
+            <div class="kf" style="left:0%;top:50%"></div><div class="kf" style="left:3.3%;top:50%"></div><div class="kf" style="left:11%;top:50%"></div><div class="kf" style="left:12.6%;top:50%"></div><div class="kf" style="left:15.4%;top:50%"></div><div class="kf" style="left:15.9%;top:50%"></div><div class="kf" style="left:17.6%;top:50%"></div><div class="kf" style="left:19.8%;top:50%"></div><div class="kf" style="left:23%;top:50%"></div><div class="kf" style="left:23.7%;top:50%"></div><div class="kf" style="left:25.3%;top:50%"></div><div class="kf" style="left:27.6%;top:50%"></div><div class="kf" style="left:30%;top:50%"></div>
+          </div></div>
+          <div class="r track"><div class="cell"><span class="cb on"></span>Camera Rotation <span class="tag">[ccb1.1]</span></div><div class="grid">
+            <div class="kf" style="left:0%;top:50%"></div><div class="kf" style="left:3.3%;top:50%"></div><div class="kf" style="left:11%;top:50%"></div><div class="kf" style="left:12.6%;top:50%"></div><div class="kf" style="left:15.4%;top:50%"></div><div class="kf" style="left:15.9%;top:50%"></div><div class="kf" style="left:17.6%;top:50%"></div><div class="kf" style="left:19.8%;top:50%"></div><div class="kf" style="left:23%;top:50%"></div><div class="kf" style="left:23.7%;top:50%"></div><div class="kf" style="left:25.3%;top:50%"></div><div class="kf" style="left:27.6%;top:50%"></div><div class="kf" style="left:30%;top:50%"></div>
+          </div></div>
+
+          <div class="r grp"><div class="cell">NC</div><div class="grid"></div></div>
+          <div class="r track"><div class="cell"><span class="cb"></span>NC Eye Tracking <span class="tag">[ccb2]</span></div><div class="grid">
+            <div class="kf dim" style="left:6.5%;top:50%"></div><div class="kf dim" style="left:21%;top:50%"></div>
+          </div></div>
+          <div class="r track"><div class="cell"><span class="cb"></span>NC Neck <span class="tag">[ccb2]</span></div><div class="grid">
+            <div class="kf dim" style="left:8%;top:50%"></div><div class="kf dim" style="left:22%;top:50%"></div>
+          </div></div>
+
+          <div class="bandlayer"><div class="loopband" style="left:15.4%;width:2.2%"><span>ccb1.1</span></div></div>
+          <div class="cursorlayer"><div class="cursor" style="left:20.4%"><div class="head"></div><div class="line"></div></div></div>
+        </div>
+
+        <div class="bottomrow">
+          <div class="search">Search interpolables...</div>
+          <div class="hscroll"><i></i></div>
+        </div>
+      </div>
+      <div class="vscroll"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. Keyframe 窗口 ==================== -->
+<div class="shot">
+  <p class="caption">设计稿 02 · Keyframe 窗口（848 × 354，三栏：字段 / 曲线编辑 / 选中点属性）</p>
+  <div id="kf">
+    <div class="kf-title"><span class="t">Keyframe</span></div>
+    <div class="kf-close">✕</div>
+    <div class="kf-body">
+      <div class="pane left">
+        <div class="name">Flow command<small>Time Scale · 当前关键帧</small></div>
+        <div class="navrow">
+          <div class="btn tri">◀</div><div class="btn">Select Prev</div><div class="btn">Select Next</div><div class="btn tri">▶</div>
+        </div>
+        <div class="frow"><span class="lbl">Time</span><div class="inp">00:01.000</div></div>
+        <div class="btn">Use Current Time</div>
+        <div class="btn">Drag At Current Time</div>
+        <div class="vlabel">Value</div>
+        <div class="vbox">DO (JumpToTimeAbsolute 10)</div>
+        <div class="btn">Use Current Value</div>
+        <div class="btn danger">Delete</div>
+      </div>
+
+      <div class="pane mid">
+        <div class="mid-head"><span class="t">GRAPH EDITOR</span><span class="tools"><i class="on"></i><i></i></span></div>
+        <div class="curve">
+          <div class="cg"></div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline points="0,92 22,72 44,55 67,34 100,11" fill="none" stroke="#5fcbb8" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <line x1="44" y1="55" x2="44" y2="100" stroke="rgba(95,203,184,.35)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="pt start" style="left:3%;top:88%"></div>
+          <div class="pt" style="left:22%;top:72%"></div>
+          <div class="pt sel" style="left:44%;top:55%"></div>
+          <div class="pt" style="left:67%;top:34%"></div>
+        </div>
+      </div>
+
+      <div class="pane right">
+        <div class="title">SELECTED POINT PROPERTIES</div>
+        <div class="prop"><div class="top"><span class="lbl">Time</span><div class="inp">4.00000</div><span class="pick"></span></div></div>
+        <div class="prop"><div class="top"><span class="lbl">Value</span><div class="inp">0.00000</div><span class="pick"></span></div></div>
+        <div class="prop"><div class="top"><span class="lbl">Left Tangent</span><div class="inp">0.000</div><span class="pick"></span></div><div class="slider"><i></i><b></b></div></div>
+        <div class="prop"><div class="top"><span class="lbl">Right Tangent</span><div class="inp">0.000</div><span class="pick"></span></div><div class="slider"><i style="width:38%"></i><b style="left:38%"></b></div></div>
+        <div class="btnrow"><div class="btn">Copy</div><div class="btn">Paste</div><div class="btn">Invert</div></div>
+        <div class="presets">
+          <div class="p"><svg viewBox="0 0 40 20"><polyline points="2,18 38,2" fill="none" stroke="#5fcbb8" stroke-width="2"/></svg></div>
+          <div class="p"><svg viewBox="0 0 40 20"><path d="M2,18 Q6,3 38,2" fill="none" stroke="#5fcbb8" stroke-width="2"/></svg></div>
+          <div class="p"><svg viewBox="0 0 40 20"><path d="M2,18 Q34,17 38,2" fill="none" stroke="#5fcbb8" stroke-width="2"/></svg></div>
+          <div class="p on"><svg viewBox="0 0 40 20"><path d="M2,18 C14,18 26,2 38,2" fill="none" stroke="#5fcbb8" stroke-width="2"/></svg></div>
+          <div class="p"><svg viewBox="0 0 40 20"><path d="M2,18 L20,18 L20,2 L38,2" fill="none" stroke="#5fcbb8" stroke-width="2"/></svg></div>
+        </div>
+        <div class="kf-bottom">
+          <div class="btn danger" style="flex:0 0 62px">Delete</div>
+          <div class="btn" style="flex:0 0 62px">Save</div>
+          <div class="inp">Curve name...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3. 设计规范 ==================== -->
+<div class="shot">
+  <p class="caption">设计稿 03 · 设计规范（配色 / 控件状态 / 动效）</p>
+  <div id="spec">
+    <div>
+      <h2>配色（与循环组管理窗口同一套）</h2>
+      <div class="swatches">
+        <div class="sw"><div class="c" style="background:#1b222f"></div><div class="n"><span>窗口底</span><em>#1b222f</em></div></div>
+        <div class="sw"><div class="c" style="background:#252e3c"></div><div class="n"><span>面板 / 顶栏</span><em>#252e3c</em></div></div>
+        <div class="sw"><div class="c" style="background:#323c4a"></div><div class="n"><span>控件</span><em>#323c4a</em></div></div>
+        <div class="sw"><div class="c" style="background:#404c5d"></div><div class="n"><span>控件 hover</span><em>#404c5d</em></div></div>
+        <div class="sw"><div class="c" style="background:#141a22"></div><div class="n"><span>凹槽 / 输入</span><em>#141a22</em></div></div>
+        <div class="sw"><div class="c" style="background:#34404d"></div><div class="n"><span>面板边框</span><em>#34404d</em></div></div>
+        <div class="sw"><div class="c" style="background:#4f5f71"></div><div class="n"><span>控件边框</span><em>#4f5f71</em></div></div>
+        <div class="sw"><div class="c" style="background:#5fcbb8"></div><div class="n"><span>强调</span><em>#5fcbb8</em></div></div>
+        <div class="sw"><div class="c" style="background:#72d8c6"></div><div class="n"><span>强调 hover</span><em>#72d8c6</em></div></div>
+        <div class="sw"><div class="c" style="background:#2f5a54"></div><div class="n"><span>选中底</span><em>#2f5a54</em></div></div>
+        <div class="sw"><div class="c" style="background:#e8ecf2"></div><div class="n"><span>主文字</span><em>#e8ecf2</em></div></div>
+        <div class="sw"><div class="c" style="background:#93a1b1"></div><div class="n"><span>次文字</span><em>#93a1b1</em></div></div>
+        <div class="sw"><div class="c" style="background:#6b3c3c"></div><div class="n"><span>危险</span><em>#6b3c3c</em></div></div>
+        <div class="sw"><div class="c" style="background:#e6b06a"></div><div class="n"><span>选中关键帧</span><em>#e6b06a</em></div></div>
+        <div class="sw"><div class="c" style="background:#61c7ff"></div><div class="n"><span>烘焙关键帧</span><em>#61c7ff</em></div></div>
+        <div class="sw"><div class="c" style="background:#7ec25a"></div><div class="n"><span>循环区间带</span><em>#7ec25a</em></div></div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div>
+        <h2>控件状态</h2>
+        <div class="demo">
+          <div class="row"><span class="k">按钮 常态</span><div class="btn">Help</div><div class="btn">Single Files</div></div>
+          <div class="row"><span class="k">按钮 hover</span><div class="btn ho">Help</div><div class="btn ho">Single Files</div></div>
+          <div class="row"><span class="k">按钮 pressed</span><div class="btn ac">Help</div><div class="btn ac">Single Files</div></div>
+          <div class="row"><span class="k">主按钮</span><div class="btn primary">循环组</div><div class="btn danger">Delete</div></div>
+          <div class="row"><span class="k">输入 常态</span><div class="inp" style="width:120px">09:10.00</div></div>
+          <div class="row"><span class="k">输入 聚焦</span><div class="inp" style="width:120px;border-color:var(--accent);box-shadow:0 0 0 1px rgba(95,203,184,.25)">09:10.00</div></div>
+          <div class="row"><span class="k">列表行 常态</span><div class="rowbox" style="background:#1f2836;border:1px solid #1a222f">Camera Zoom</div></div>
+          <div class="row"><span class="k">列表行 hover</span><div class="rowbox" style="background:#374d57;border:1px solid var(--accent)">Camera Zoom</div></div>
+          <div class="row"><span class="k">列表行 选中</span><div class="rowbox" style="background:var(--row-sel);border:1px solid var(--row-sel-bd)">Camera Zoom</div></div>
+          <div class="row"><span class="k">复选框</span><span class="cb off"></span><span class="cb on"></span></div>
+        </div>
+      </div>
+      <div>
+        <h2>文字层级</h2>
+        <div class="demo" style="display:flex;flex-direction:column;gap:8px;">
+          <div><span class="tx big">Timeline / Keyframe 标题 · 14px 粗体 强调色</span></div>
+          <div><span class="tx acc">Interpolables / 分组标题 · 12px 粗体 强调色</span></div>
+          <div><span class="tx">列表项 / 按钮 / 输入 · 13px 主色</span></div>
+          <div><span class="tx sub">标签 Duration / Time Scale · 11px 次要色</span></div>
+          <div><span class="tx sub">时间值 00:00.000 · 12px 等宽数字</span></div>
+        </div>
+        <h2 style="margin-top:18px">关键帧图例</h2>
+        <div class="legend" style="background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:12px;">
+          <span><i style="background:#e05a5a;border:1px solid #9c3b3b"></i>普通关键帧（取轨道自身色）</span>
+          <span><i style="background:#e6b06a;border:1px solid #fff3d6"></i>选中关键帧</span>
+          <span><i style="background:#61c7ff;border:1px solid #2f7fb0"></i>烘焙关键帧</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2>动效规范（沿用 Loop 组窗口的过渡风格）</h2>
+      <div class="motion">
+        <div class="mo"><b>悬停描边</b><span>边框 <em>→ #5fcbb8</em>，底色向强调色混合 <em>12%</em>；<em>0.12s</em> ease-out，离开 0.16s 淡回。</span></div>
+        <div class="mo"><b>按下</b><span>底色 → 深青 <em>#2f5a54</em>，边框保持强调色；<em>0.06s</em>，松开回弹。</span></div>
+        <div class="mo"><b>选中行</b><span>底色 <em>#2f5a54</em> + 1px 强调描边；切换时 0.10s 交叉淡化。</span></div>
+        <div class="mo"><b>窗口出现</b><span>透明度 <em>0 → 1</em> 0.18s，缩放 <em>0.96 → 1</em> 0.18s ease-out；关闭 0.12s。</span></div>
+        <div class="mo"><b>面板展开</b><span>Help / Single Files 面板：高度展开 + 淡入 0.16s；收起 0.12s。</span></div>
+        <div class="mo"><b>滚动条</b><span>细条 6px，半透明 grabber（34% → hover 62% → 按下强调色）；鼠标离开 0.3s 淡出。</span></div>
+        <div class="mo"><b>播放头</b><span>2px 强调色竖线 + 12px 顶部三角手柄，外发光 6px；拖动保持高亮。</span></div>
+        <div class="mo"><b>关键帧悬停</b><span>菱形放大 <em>1.25×</em> 0.10s，并显示 tooltip。</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

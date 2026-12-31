@@ -1,0 +1,850 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Timeline
+{
+    // Timeline / Keyframe 窗口的主题层：
+    // 只负责外观（配色、边框、hover 描边、字体层级），不改动任何功能逻辑。
+    // 配色与 Loop 组管理窗口（LoopGroupUI.cs）共用同一套 Ui* 常量。
+    public partial class Timeline
+    {
+        #region 主题常量
+
+        // 关键帧颜色
+        private static readonly Color ThmKfNormal = new Color(0.878f, 0.353f, 0.353f, 1f);   // #e05a5a
+        private static readonly Color ThmKfSelected = new Color(0.902f, 0.690f, 0.416f, 1f); // #e6b06a
+
+        // 派生色
+        private static readonly Color ThmButtonHover = new Color(0.217f, 0.302f, 0.341f, 1f);   // 控件底向强调色混 12%
+        private static readonly Color ThmInputHover = new Color(0.118f, 0.153f, 0.196f, 1f);
+        private static readonly Color ThmHeaderBg = new Color(0.129f, 0.169f, 0.224f, 1f);     // #212b39
+        private static readonly Color ThmDangerBg = new Color(0.42f, 0.235f, 0.235f, 1f);
+        private static readonly Color ThmDangerHi = new Color(0.50f, 0.28f, 0.28f, 1f);
+        private static readonly Color ThmDangerPr = new Color(0.34f, 0.19f, 0.19f, 1f);
+        private static readonly Color ThmDangerBorder = new Color(0.56f, 0.34f, 0.34f, 1f);
+        private static readonly Color ThmDangerText = new Color(1f, 0.90f, 0.90f, 1f);
+        private static readonly Color ThmRowSelected = new Color(0.373f, 0.796f, 0.722f, 0.20f);
+        private static readonly Color ThmGridLine = new Color(0.35f, 0.44f, 0.54f, 0.55f);
+        private static readonly Color ThmCheckbox = new Color(0.078f, 0.102f, 0.133f, 0.85f);
+        private static readonly Color ThmSeparator = new Color(0.05f, 0.07f, 0.09f, 0.8f);
+        private static readonly Color ThmSelectionFill = new Color(0.373f, 0.796f, 0.722f, 0.22f);
+
+        private static Sprite _thmWhiteSprite;
+
+        #endregion
+
+        #region 基础工具
+
+        /// <summary>统一使用的白色圆角九宫格，用于替换原灰底贴图，从而可以任意上色。</summary>
+        private static Sprite ThmWhiteSprite()
+        {
+            if (_thmWhiteSprite != null)
+                return _thmWhiteSprite;
+            const int size = 24;
+            const float radius = 4f;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "ThmWhiteSprite";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float fx = x + 0.5f;
+                    float fy = y + 0.5f;
+                    float cx = Mathf.Clamp(fx, radius, size - radius);
+                    float cy = Mathf.Clamp(fy, radius, size - radius);
+                    float d = Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));
+                    float a = Mathf.Clamp01(radius - d + 0.5f);
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            _thmWhiteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(radius + 1f, radius + 1f, radius + 1f, radius + 1f));
+            _thmWhiteSprite.name = "ThmWhite";
+            return _thmWhiteSprite;
+        }
+
+        /// <summary>把原 prefab 的灰底贴图换成白色九宫格（保留节点自身颜色由后续调用者设定）。</summary>
+        private static void ThmSwapSprite(Image img)
+        {
+            if (img == null || img.sprite == null)
+                return;
+            if (img.gameObject.name == "SelectedOutline")
+                return;
+            string n = img.sprite.name;
+            if (n == "Background" || n == "InputFieldBackground" || n == "UISprite")
+            {
+                img.sprite = ThmWhiteSprite();
+                img.type = Image.Type.Sliced;
+            }
+        }
+
+        private static void ThmDisableOutline(GameObject go)
+        {
+            if (go == null)
+                return;
+            Outline ol = go.GetComponent<Outline>();
+            if (ol != null)
+                ol.enabled = false;
+            Shadow sh = go.GetComponent<Shadow>();
+            if (sh != null)
+                sh.enabled = false;
+        }
+
+        private static void ThmText(Text t, int size, Color c, FontStyle style = FontStyle.Normal, bool bestFit = false)
+        {
+            if (t == null)
+                return;
+            t.color = c;
+            t.fontSize = size;
+            t.fontStyle = style;
+            t.resizeTextForBestFit = bestFit;
+        }
+
+        private static Outline ThmEnsureBorder(GameObject go, Color border)
+        {
+            Outline o = go.GetComponent<Outline>();
+            if (o == null)
+                o = go.AddComponent<Outline>();
+            o.effectColor = border;
+            o.effectDistance = new Vector2(1f, -1f);
+            o.useGraphicAlpha = false;
+            o.enabled = true;
+            return o;
+        }
+
+        private static void ThmApplyPalette(Image img)
+        {
+            if (img == null)
+                return;
+            img.sprite = ThmWhiteSprite();
+            img.type = Image.Type.Sliced;
+        }
+
+        #endregion
+
+        #region 轨道行配色（保留 interpolable.color 的自定义能力）
+
+        // 默认（未自定义）轨道行：左侧列表底 / 时间轴区底，奇偶行轻微交错
+        private static readonly Color ThmTrackBgA = new Color(0.122f, 0.157f, 0.212f, 1f);   // #1f2836
+        private static readonly Color ThmTrackBgB = new Color(0.133f, 0.173f, 0.227f, 1f);   // #222c3a
+        private static readonly Color ThmTrackGridA = new Color(0.106f, 0.137f, 0.192f, 1f); // #1b2331
+        private static readonly Color ThmTrackGridB = new Color(0.114f, 0.149f, 0.204f, 1f); // #1d2634
+
+        private static bool ThmIsDefaultTrackColor(Color c)
+        {
+            return c.r > 0.93f && c.g > 0.93f && c.b > 0.93f;
+        }
+
+        /// <summary>把轨道色（默认白 = 未自定义）映射为深色主题下的行底 / 文字 / 网格底。</summary>
+        private static void ThmTrackColors(Color c, bool odd, out Color bg, out Color text, out Color grid)
+        {
+            Color baseBg = odd ? ThmTrackBgB : ThmTrackBgA;
+            Color baseGrid = odd ? ThmTrackGridB : ThmTrackGridA;
+            if (ThmIsDefaultTrackColor(c))
+            {
+                bg = baseBg;
+                text = UiTextMain;
+                grid = baseGrid;
+                return;
+            }
+            // 自定义色：压暗混入行底，文字提亮，保留辨认度又不刺眼
+            bg = Color.Lerp(baseBg, c, 0.34f);
+            bg.a = 1f;
+            grid = Color.Lerp(baseGrid, c, 0.17f);
+            grid.a = 1f;
+            text = Color.Lerp(c, Color.white, 0.62f);
+            text.a = 1f;
+        }
+
+        private void ThmApplyTrackColor(InterpolableDisplay display, Color c)
+        {
+            bool odd = (display.gameObject.transform.GetSiblingIndex() & 1) == 1;
+            ThmTrackColors(c, odd, out Color bg, out Color text, out Color grid);
+            display.background.color = bg;
+            display.name.color = text;
+            display.gridBackground.color = grid;
+        }
+
+        /// <summary>定位某轨道时的强调色脉冲（0 = 常态，1 = 强调色峰值）。</summary>
+        private void ThmTrackFlash(InterpolableDisplay display, Color c, float t)
+        {
+            bool odd = (display.gameObject.transform.GetSiblingIndex() & 1) == 1;
+            ThmTrackColors(c, odd, out Color bg, out Color text, out Color grid);
+            if (t > 0f)
+            {
+                bg = Color.Lerp(bg, Color.Lerp(bg, UiAccent, 0.42f), t);
+                grid = Color.Lerp(grid, Color.Lerp(grid, UiAccent, 0.24f), t);
+                text = Color.Lerp(text, UiAccent, t);
+                bg.a = 1f; grid.a = 1f; text.a = 1f;
+            }
+            display.background.color = bg;
+            display.name.color = text;
+            display.gridBackground.color = grid;
+        }
+
+        #endregion
+
+        #region Hover 描边组件
+
+        // 悬停时把边框描边换成强调色（不改底色，底色由 ColorBlock 负责）
+        private sealed class ThmOutlineHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public Outline outline;
+            public Color normalBorder = new Color(0f, 0f, 0f, 0f);
+            public Color hoverBorder = new Color(0.373f, 0.796f, 0.722f, 1f);
+
+            public void OnPointerEnter(PointerEventData eventData)
+            {
+                if (outline != null)
+                    outline.effectColor = hoverBorder;
+            }
+
+            public void OnPointerExit(PointerEventData eventData)
+            {
+                if (outline != null)
+                    outline.effectColor = normalBorder;
+            }
+
+            public void Reset()
+            {
+                if (outline != null)
+                    outline.effectColor = normalBorder;
+            }
+        }
+
+        #endregion
+
+        #region 静态界面换肤
+
+        private const int BtnNormal = 0;
+        private const int BtnPrimary = 1;
+        private const int BtnDanger = 2;
+
+        private static void ThmStyleButton(Button b, int kind = BtnNormal, int fontSize = 13)
+        {
+            if (b == null)
+                return;
+            Image img = b.targetGraphic as Image;
+            if (img == null)
+                img = b.GetComponent<Image>();
+            if (img == null)
+                return;
+
+            Color bg, hi, pr, txt, border;
+            if (kind == BtnPrimary)
+            {
+                bg = UiAccent; hi = UiAccentHi; pr = UiAccentLo; txt = UiOnAccent; border = UiAccent;
+            }
+            else if (kind == BtnDanger)
+            {
+                bg = ThmDangerBg; hi = ThmDangerHi; pr = ThmDangerPr; txt = ThmDangerText; border = ThmDangerBorder;
+            }
+            else
+            {
+                bg = UiControlBg; hi = ThmButtonHover; pr = UiToggleOn; txt = UiTextMain; border = UiControlBorder;
+            }
+
+            ThmApplyPalette(img);
+            img.color = Color.white;
+
+            ColorBlock cb = b.colors;
+            cb.normalColor = bg;
+            cb.highlightedColor = hi;
+            cb.pressedColor = pr;
+            cb.selectedColor = bg;
+            cb.disabledColor = new Color(0.16f, 0.20f, 0.24f, 0.7f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.10f;
+            b.colors = cb;
+            b.transition = Selectable.Transition.ColorTint;
+
+            Text lbl = b.GetComponentInChildren<Text>(true);
+            if (lbl != null)
+            {
+                lbl.color = txt;
+                lbl.fontSize = fontSize;
+                lbl.resizeTextForBestFit = false;
+                ThmDisableOutline(lbl.gameObject);
+            }
+
+            Outline ol = ThmEnsureBorder(img.gameObject, border);
+            ol.enabled = kind != BtnPrimary;
+            ThmOutlineHover hov = img.gameObject.GetComponent<ThmOutlineHover>();
+            if (hov == null)
+                hov = img.gameObject.AddComponent<ThmOutlineHover>();
+            hov.outline = ol;
+            hov.normalBorder = border;
+            hov.hoverBorder = kind == BtnPrimary ? UiAccentHi : UiAccent;
+            hov.Reset();
+        }
+
+        // 只有图标的按钮（播放/暂停/停止/上一帧/下一帧）：目标图形是图标 RawImage 本身
+        private static void ThmStyleIconButton(Button b)
+        {
+            if (b == null)
+                return;
+            ColorBlock cb = b.colors;
+            cb.normalColor = UiTextMain;
+            cb.highlightedColor = UiAccentHi;
+            cb.pressedColor = UiAccentLo;
+            cb.selectedColor = UiTextMain;
+            cb.disabledColor = new Color(0.35f, 0.40f, 0.46f, 0.7f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.10f;
+            b.colors = cb;
+            b.transition = Selectable.Transition.ColorTint;
+            Graphic g = b.targetGraphic;
+            if (g != null)
+            {
+                g.color = Color.white;
+                ThmDisableOutline(g.gameObject);
+            }
+        }
+
+        private static void ThmStyleInputField(InputField f)
+        {
+            if (f == null)
+                return;
+            GrpEdStyleInput(f);
+            if (f.placeholder != null)
+            {
+                Text ph = f.placeholder.GetComponent<Text>();
+                if (ph != null)
+                    ph.color = UiTextSub;
+            }
+        }
+
+        private static void ThmStyleScrollbar(Scrollbar sb)
+        {
+            if (sb == null)
+                return;
+            Image bgImg = sb.GetComponent<Image>();
+            if (bgImg != null)
+            {
+                ThmSwapSprite(bgImg);
+                bgImg.color = new Color(0.078f, 0.102f, 0.133f, 0.9f);
+            }
+            sb.transition = Selectable.Transition.ColorTint;
+            ColorBlock cb = sb.colors;
+            cb.normalColor = new Color(0.80f, 0.86f, 0.92f, 0.34f);
+            cb.highlightedColor = new Color(0.80f, 0.86f, 0.92f, 0.62f);
+            cb.pressedColor = new Color(0.373f, 0.796f, 0.722f, 0.85f);
+            cb.selectedColor = cb.normalColor;
+            cb.disabledColor = new Color(0.5f, 0.55f, 0.6f, 0.2f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.10f;
+            sb.colors = cb;
+            if (sb.targetGraphic != null)
+                sb.targetGraphic.color = Color.white;
+        }
+
+        private static void ThmStyleToggle(Toggle t, Color bg, Color checkColor)
+        {
+            if (t == null)
+                return;
+            if (t.targetGraphic != null)
+            {
+                ThmSwapSprite(t.targetGraphic as Image);
+                t.targetGraphic.color = bg;
+            }
+            if (t.graphic != null)
+                t.graphic.color = checkColor;
+            ColorBlock cb = t.colors;
+            cb.normalColor = new Color(1f, 1f, 1f, 1f);
+            cb.highlightedColor = new Color(1.30f, 1.30f, 1.30f, 1f);
+            cb.pressedColor = new Color(0.85f, 0.92f, 0.95f, 1f);
+            cb.selectedColor = new Color(1f, 1f, 1f, 1f);
+            cb.disabledColor = new Color(1f, 1f, 1f, 0.4f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.10f;
+            t.colors = cb;
+            t.transition = Selectable.Transition.ColorTint;
+        }
+
+        /// <summary>在 Init() 末尾调用：把主窗口与 Keyframe 窗口整体换成 Loop 组那套视觉。</summary>
+        private void ThmApplyStaticTheme()
+        {
+            if (_ui == null)
+                return;
+            Transform root = _ui.transform;
+
+            // 1) 全量替换灰底贴图为白色九宫格
+            foreach (Image img in root.GetComponentsInChildren<Image>(true))
+                ThmSwapSprite(img);
+
+            Transform tw = root.Find("Timeline Window");
+            if (tw != null)
+                ThmStyleTimelineWindow(tw);
+
+            Transform kw = root.Find("Keyframe Window");
+            if (kw != null)
+                ThmStyleKeyframeWindow(kw);
+
+            Transform tip = root.Find("Tooltip");
+            if (tip != null)
+            {
+                Image tipBg = tip.GetComponent<Image>();
+                if (tipBg != null)
+                {
+                    ThmApplyPalette(tipBg);
+                    tipBg.color = new Color(UiPanelBg.r, UiPanelBg.g, UiPanelBg.b, 0.96f);
+                }
+                Text tipText = tip.Find("Text").GetComponent<Text>();
+                ThmText(tipText, 12, UiTextMain);
+            }
+
+            ThmStyleTemplates();
+        }
+
+        private void ThmStyleTimelineWindow(Transform tw)
+        {
+            Image winBg = tw.GetComponent<Image>();
+            if (winBg != null)
+            {
+                ThmApplyPalette(winBg);
+                winBg.color = UiWindowBg;
+            }
+
+            // 顶栏
+            Transform top = tw.Find("Top Container");
+            if (top != null)
+            {
+                Image topImg = top.GetComponent<Image>();
+                if (topImg != null)
+                {
+                    ThmApplyPalette(topImg);
+                    topImg.color = UiPanelBg;
+                }
+                Text title = top.Find("Title Text").GetComponent<Text>();
+                ThmText(title, 14, UiAccent, FontStyle.Bold);
+                ThmDisableOutline(title.gameObject);
+            }
+
+            // 左侧按钮列
+            Transform buttons = tw.Find("Buttons");
+            if (buttons != null)
+            {
+                foreach (string n in new[] { "Play", "Pause", "Stop", "PrevFrame", "NextFrame" })
+                {
+                    Transform t = buttons.Find("Play Buttons/" + n);
+                    if (t != null)
+                        ThmStyleIconButton(t.GetComponent<Button>());
+                }
+                ThmStyleInputField(buttons.Find("Play Buttons/FrameRate").GetComponent<InputField>());
+                ThmStyleInputField(buttons.Find("Time").GetComponent<InputField>());
+                ThmText(buttons.Find("Duration Label").GetComponent<Text>(), 11, UiTextSub);
+                ThmStyleInputField(buttons.Find("Duration").GetComponent<InputField>());
+                ThmText(buttons.Find("Block Length Label").GetComponent<Text>(), 11, UiTextSub);
+                ThmStyleInputField(buttons.Find("Block Divisions/Block Length").GetComponent<InputField>());
+                ThmStyleInputField(buttons.Find("Block Divisions/Divisions").GetComponent<InputField>());
+                ThmText(buttons.Find("Speed Label").GetComponent<Text>(), 11, UiTextSub);
+                ThmStyleInputField(buttons.Find("Speed").GetComponent<InputField>());
+
+                ThmStyleButton(buttons.Find("Single Files").GetComponent<Button>(), BtnNormal, 13);
+                ThmStyleButton(buttons.Find("Help").GetComponent<Button>(), BtnNormal, 13);
+                Transform loopBtn = buttons.Find("Loop Groups");
+                if (loopBtn != null)
+                    ThmStyleButton(loopBtn.GetComponent<Button>(), BtnPrimary, 13);
+            }
+
+            // 主区域背景
+            Transform timeline = tw.Find("Main Container/Timeline");
+            if (timeline != null)
+            {
+                Image tlImg = timeline.GetComponent<Image>();
+                if (tlImg != null)
+                {
+                    ThmApplyPalette(tlImg);
+                    tlImg.color = UiWellBg;
+                }
+
+                // Interpolables 列表表头
+                Transform listTop = timeline.Find("Interpolables/Top");
+                if (listTop != null)
+                {
+                    Image ltImg = listTop.GetComponent<Image>();
+                    if (ltImg != null)
+                    {
+                        ThmApplyPalette(ltImg);
+                        ltImg.color = UiPanelBg;
+                    }
+                    ThmText(listTop.Find("Title").GetComponent<Text>(), 13, UiAccent, FontStyle.Bold);
+                }
+                if (_allToggle != null)
+                {
+                    ThmStyleToggle(_allToggle, UiToggleBg, UiAccent);
+                    Text allLabel = _allToggle.GetComponentInChildren<Text>(true);
+                    if (allLabel != null)
+                        ThmText(allLabel, 12, UiTextMain);
+                }
+            }
+
+            // 搜索框
+            if (_interpolablesSearchField != null)
+                ThmStyleInputField(_interpolablesSearchField);
+
+            // 滚动条
+            ThmStyleScrollbar(tw.Find("Main Container/Scrollbar Vertical")?.GetComponent<Scrollbar>());
+            ThmStyleScrollbar(tw.Find("Main Container/Scrollbar Horizontal")?.GetComponent<Scrollbar>());
+
+            // 时间轴网格
+            if (_gridTop != null)
+            {
+                RawImage ruler = _gridTop.GetComponent<RawImage>();
+                if (ruler != null)
+                    ruler.color = new Color(0.078f, 0.102f, 0.133f, 1f);   // 凹槽色
+            }
+            if (_gridImage != null && _gridImage.material != null)
+                _gridImage.material.SetColor("_Color", ThmGridLine);
+            if (_cursor != null)
+            {
+                RawImage cursorImg = _cursor.GetComponent<RawImage>();
+                if (cursorImg != null)
+                    cursorImg.color = UiAccent;
+            }
+            if (_selectionArea != null)
+            {
+                Image sel = _selectionArea.GetComponent<Image>();
+                if (sel != null)
+                    sel.color = ThmSelectionFill;
+            }
+
+            // Help / Single Files 面板外框
+            foreach (string panelName in new[] { "Help Panel", "Single Files Panel" })
+            {
+                Transform panel = tw.Find(panelName);
+                if (panel == null)
+                    continue;
+                Image pi = panel.GetComponent<Image>();
+                if (pi != null)
+                {
+                    ThmApplyPalette(pi);
+                    pi.color = UiPanelBg;
+                }
+                Scrollbar vsb = panel.Find("Main Container/Scroll View/Scrollbar Vertical")?.GetComponent<Scrollbar>();
+                ThmStyleScrollbar(vsb);
+            }
+
+            // Single Files 面板按钮与输入框
+            Transform sfp = tw.Find("Single Files Panel/Main Container");
+            if (sfp != null)
+            {
+                ThmStyleInputField(sfp.Find("Buttons/Name")?.GetComponent<InputField>());
+                ThmStyleButton(sfp.Find("Buttons/Load")?.GetComponent<Button>(), BtnNormal, 13);
+                ThmStyleButton(sfp.Find("Buttons/Save")?.GetComponent<Button>(), BtnNormal, 13);
+                ThmStyleButton(sfp.Find("Buttons/Delete")?.GetComponent<Button>(), BtnDanger, 13);
+                Transform sfScroll = sfp.Find("Scroll View");
+                Image sfScrollImg = sfScroll != null ? sfScroll.GetComponent<Image>() : null;
+                if (sfScrollImg != null)
+                {
+                    ThmApplyPalette(sfScrollImg);
+                    sfScrollImg.color = UiWellBg;
+                }
+            }
+
+            // Help 面板文字
+            Transform helpText = tw.Find("Help Panel/Main Container/Scroll View/Viewport/Content/Text");
+            if (helpText != null)
+            {
+                Text ht = helpText.GetComponent<Text>();
+                ThmText(ht, 13, UiTextMain);
+                helpText.GetComponent<Image>();
+            }
+        }
+
+        private void ThmStyleKeyframeWindow(Transform kw)
+        {
+            Image winBg = kw.GetComponent<Image>();
+            if (winBg != null)
+            {
+                ThmApplyPalette(winBg);
+                winBg.color = UiWindowBg;
+            }
+
+            Transform top = kw.Find("Top Container");
+            if (top != null)
+            {
+                Image topImg = top.GetComponent<Image>();
+                if (topImg != null)
+                {
+                    ThmApplyPalette(topImg);
+                    topImg.color = UiPanelBg;
+                }
+                Text title = top.Find("Title Text").GetComponent<Text>();
+                ThmText(title, 14, UiAccent, FontStyle.Bold);
+                ThmDisableOutline(title.gameObject);
+            }
+            ThmStyleButton(kw.Find("Close")?.GetComponent<Button>(), BtnNormal, 12);
+
+            Transform main = kw.Find("Main Container");
+            if (main == null)
+                return;
+
+            // 左列：字段
+            Transform mf = main.Find("Main Fields");
+            if (mf != null)
+            {
+                Text nameText = mf.Find("Interpolable Name").GetComponent<Text>();
+                ThmText(nameText, 15, UiTextMain, FontStyle.Bold);
+                ThmStyleButton(mf.Find("Prev Next/Prev")?.GetComponent<Button>(), BtnNormal, 12);
+                ThmStyleButton(mf.Find("Prev Next/Next")?.GetComponent<Button>(), BtnNormal, 12);
+                foreach (Transform tri in mf.Find("Prev Next"))
+                {
+                    if (tri.name == "Triangle")
+                    {
+                        RawImage ri = tri.GetComponent<RawImage>();
+                        if (ri != null)
+                            ri.color = UiAccent;
+                    }
+                }
+                ThmText(mf.Find("Time/Label")?.GetComponent<Text>(), 12, UiTextSub);
+                ThmStyleInputField(mf.Find("Time/InputField")?.GetComponent<InputField>());
+                ThmStyleButton(mf.Find("Use Current Time")?.GetComponent<Button>(), BtnNormal, 12);
+                ThmStyleButton(mf.Find("Drag At Current Time")?.GetComponent<Button>(), BtnNormal, 12);
+                ThmText(mf.Find("Value/Label")?.GetComponent<Text>(), 12, UiTextSub);
+                Image valueBg = mf.Find("Value/Background")?.GetComponent<Image>();
+                if (valueBg != null)
+                {
+                    ThmApplyPalette(valueBg);
+                    valueBg.color = UiWellBg;
+                }
+                ThmText(mf.Find("Value/Background/Text")?.GetComponent<Text>(), 12, UiTextMain);
+                ThmStyleButton(mf.Find("Use Current")?.GetComponent<Button>(), BtnNormal, 12);
+                ThmStyleButton(mf.Find("Delete")?.GetComponent<Button>(), BtnDanger, 12);
+            }
+
+            // 右列：曲线编辑 + 选中点属性
+            Transform cf = main.Find("Curve Fields");
+            if (cf != null)
+            {
+                Image cfImg = cf.GetComponent<Image>();
+                if (cfImg != null)
+                {
+                    ThmApplyPalette(cfImg);
+                    cfImg.color = UiPanelBg;
+                }
+                ThmText(cf.Find("Header")?.GetComponent<Text>(), 12, UiAccent, FontStyle.Bold);
+
+                Transform fields = cf.Find("Fields");
+                if (fields != null)
+                {
+                    Image fImg = fields.GetComponent<Image>();
+                    if (fImg != null)
+                    {
+                        ThmApplyPalette(fImg);
+                        fImg.color = UiPanelBg;
+                    }
+                    ThmText(fields.Find("Header")?.GetComponent<Text>(), 12, UiAccent, FontStyle.Bold);
+
+                    foreach (string prop in new[] { "Curve Point Time", "Curve Point Value", "Curve Point InTangent", "Curve Point OutTangent" })
+                    {
+                        Transform p = fields.Find(prop);
+                        if (p == null)
+                            continue;
+                        ThmText(p.Find("Label")?.GetComponent<Text>(), 11, UiTextSub);
+                        ThmStyleInputField(p.Find("InputField")?.GetComponent<InputField>());
+                        ThmStyleSlider(p.Find("Slider")?.GetComponent<Slider>());
+                    }
+
+                    Transform btnRow = fields.Find("Buttons");
+                    if (btnRow != null)
+                    {
+                        foreach (string bn in new[] { "Copy", "Paste", "Invert" })
+                            ThmStyleButton(btnRow.Find(bn)?.GetComponent<Button>(), BtnNormal, 12);
+                    }
+
+                    Transform presets = fields.Find("Presets");
+                    if (presets != null)
+                    {
+                        foreach (Transform preset in presets)
+                        {
+                            Button pb = preset.GetComponent<Button>();
+                            if (pb != null)
+                            {
+                                ColorBlock cb = pb.colors;
+                                cb.normalColor = UiControlBg;
+                                cb.highlightedColor = ThmButtonHover;
+                                cb.pressedColor = UiToggleOn;
+                                cb.selectedColor = UiControlBg;
+                                cb.colorMultiplier = 1f;
+                                cb.fadeDuration = 0.10f;
+                                pb.colors = cb;
+                            }
+                            RawImage ri = preset.GetComponent<RawImage>();
+                            if (ri != null)
+                                ri.color = UiAccent;
+                            ThmDisableOutline(preset.gameObject);
+                        }
+                    }
+                }
+
+                // 曲线区域
+                Transform curveGrid = cf.Find("Curve/Grid");
+                if (curveGrid != null)
+                {
+                    RawImage gridImg = curveGrid.GetComponent<RawImage>();
+                    if (gridImg != null)
+                        gridImg.color = new Color(0.078f, 0.102f, 0.133f, 1f);
+                    RawImage gridCursor = curveGrid.Find("Cursor")?.GetComponent<RawImage>();
+                    if (gridCursor != null)
+                        gridCursor.color = UiAccent;
+                }
+                if (_curveContainer != null && _curveContainer.material != null)
+                    _curveContainer.material.SetColor("_Color", UiAccent);
+            }
+
+            // 新增的「编辑关键帧值」两行控件
+            ThmStyleKfEditUI();
+        }
+
+        private static void ThmStyleSlider(Slider s)
+        {
+            if (s == null)
+                return;
+            Image bg = s.transform.Find("Background")?.GetComponent<Image>();
+            if (bg != null)
+            {
+                ThmApplyPalette(bg);
+                bg.color = UiWellBg;
+            }
+            Image fill = s.fillRect != null ? s.fillRect.GetComponent<Image>() : null;
+            if (fill != null)
+                fill.color = UiAccentLo;
+            Image handle = s.handleRect != null ? s.handleRect.GetComponent<Image>() : null;
+            if (handle != null)
+                handle.color = UiAccent;
+            ColorBlock cb = s.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+            cb.pressedColor = new Color(0.9f, 1f, 0.98f, 1f);
+            cb.selectedColor = Color.white;
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.10f;
+            s.colors = cb;
+        }
+
+        /// <summary>列表行、分组头、单文件行这些模板 prefab 的样式（它们是克隆源，改一次全局生效）。</summary>
+        private void ThmStyleTemplates()
+        {
+            // ---- 轨道行（颜色由 track color 决定，这里只换贴图与控件外观） ----
+            if (_interpolablePrefab != null)
+            {
+                Transform ip = _interpolablePrefab.transform;
+                Transform container = ip.Find("Container");
+                Image bg = container.GetComponent<Image>();
+                if (bg != null)
+                    ThmApplyPalette(bg);
+
+                Toggle en = container.Find("Enabled").GetComponent<Toggle>();
+                ThmStyleToggle(en, ThmCheckbox, UiAccent);
+                Text lbl = container.Find("Label").GetComponent<Text>();
+                ThmDisableOutline(lbl.gameObject);
+                lbl.fontSize = 12;
+
+                Image sel = container.Find("SelectedOutline").GetComponent<Image>();
+                if (sel != null)
+                {
+                    sel.sprite = ThmWhiteSprite();
+                    sel.type = Image.Type.Sliced;
+                    sel.color = ThmRowSelected;
+                    sel.raycastTarget = false;
+                    sel.transform.SetAsFirstSibling();
+                }
+
+                InputField rename = container.Find("InputField").GetComponent<InputField>();
+                ThmStyleInputField(rename);
+
+                // 行 hover：强调描边
+                Image rowBg = bg;
+                Outline rowOl = ThmEnsureBorder(container.gameObject, new Color(0f, 0f, 0f, 0f));
+                ThmOutlineHover hov = container.gameObject.GetComponent<ThmOutlineHover>();
+                if (hov == null)
+                    hov = container.gameObject.AddComponent<ThmOutlineHover>();
+                hov.outline = rowOl;
+                hov.normalBorder = new Color(0f, 0f, 0f, 0f);
+                hov.hoverBorder = UiAccent;
+            }
+
+            // ---- 分组头 ----
+            if (_headerPrefab != null)
+            {
+                Transform hp = _headerPrefab.transform;
+                Transform hc = hp.Find("Container");
+                Image hbg = hc.GetComponent<Image>();
+                if (hbg != null)
+                {
+                    ThmApplyPalette(hbg);
+                    hbg.color = ThmHeaderBg;
+                }
+                Text ht = hc.Find("Text").GetComponent<Text>();
+                ThmText(ht, 11, UiAccent, FontStyle.Bold);
+                ht.fontSize = 11;
+                ThmDisableOutline(ht.gameObject);
+                InputField hf = hc.Find("InputField").GetComponent<InputField>();
+                ThmStyleInputField(hf);
+            }
+
+            // ---- 模型行（未加入列表的插值模型） ----
+            if (_interpolableModelPrefab != null)
+            {
+                Transform mp = _interpolableModelPrefab.transform;
+                Image mbg = mp.GetComponent<Image>();
+                if (mbg != null)
+                {
+                    ThmApplyPalette(mbg);
+                    mbg.color = UiPanelBg;
+                }
+                Text mt = mp.Find("Label").GetComponent<Text>();
+                ThmText(mt, 12, UiTextMain);
+                ThmDisableOutline(mt.gameObject);
+            }
+
+            // ---- Single Files 行 ----
+            if (_singleFilePrefab != null)
+            {
+                Transform sp = _singleFilePrefab.transform;
+                Toggle st = sp.GetComponent<Toggle>();
+                Image sbg = sp.Find("Background")?.GetComponent<Image>();
+                if (sbg != null)
+                {
+                    ThmApplyPalette(sbg);
+                    sbg.color = UiControlBg;
+                }
+                Image ssel = sp.Find("Background/Selected")?.GetComponent<Image>();
+                if (ssel != null)
+                {
+                    ThmApplyPalette(ssel);
+                    ssel.color = new Color(0.373f, 0.796f, 0.722f, 0.30f);
+                }
+                Text sl = sp.Find("Label")?.GetComponent<Text>();
+                ThmText(sl, 13, UiTextMain);
+                if (st != null)
+                {
+                    ColorBlock cb = st.colors;
+                    cb.normalColor = Color.white;
+                    cb.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+                    cb.pressedColor = new Color(0.9f, 1f, 0.98f, 1f);
+                    cb.selectedColor = Color.white;
+                    cb.colorMultiplier = 1f;
+                    cb.fadeDuration = 0.10f;
+                    st.colors = cb;
+                }
+            }
+
+            // ---- 关键帧 / 曲线点 ----
+            if (_keyframePrefab != null)
+                ThmDisableOutline(_keyframePrefab.transform.Find("RawImage")?.gameObject);
+            if (_curveKeyframePrefab != null)
+                ThmDisableOutline(_curveKeyframePrefab.transform.Find("RawImage")?.gameObject);
+        }
+
+        #endregion
+    }
+}

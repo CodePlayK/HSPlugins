@@ -485,6 +485,28 @@ namespace Timeline
                         ToggleKeyframeWindowHotkey();
                 }
 
+                // Ctrl+Z 撤销 / Ctrl+Shift+Z、Ctrl+Y 重做 / T 加关键帧 / F2 重命名（原 ShalltyUtils 快捷键）
+                {
+                    GameObject hotSel = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+                    bool typing = hotSel != null && hotSel.GetComponentInParent<InputField>() != null;
+                    if (typing == false)
+                    {
+                        bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                        bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                        if (ctrl && shift == false && alt == false && Input.GetKeyDown(KeyCode.Z))
+                            KfUndo();
+                        else if (ctrl && shift && alt == false && Input.GetKeyDown(KeyCode.Z))
+                            KfRedo();
+                        else if (ctrl && shift == false && alt == false && Input.GetKeyDown(KeyCode.Y))
+                            KfRedo();
+                        else if (ctrl == false && shift == false && alt == false && Input.GetKeyDown(KeyCode.T))
+                            KfHotkeyAddKeyframe();
+                        else if (ctrl == false && shift == false && alt == false && Input.GetKeyDown(KeyCode.F2))
+                            KfHotkeyRename();
+                    }
+                }
+
                 if (_speedInputField.isFocused == false)
                     _speedInputField.text = Time.timeScale.ToString("0.#####");
             }
@@ -1176,6 +1198,9 @@ namespace Timeline
             _keyframeUseCurrentValueButton.onClick.AddListener(UseCurrentValue);
             deleteButton.onClick.AddListener(DeleteSelectedKeyframes);
 
+            // 内置「编辑关键帧值」两行控件（原 ShalltyUtils 功能）
+            KfEditBuildUI(_keyframeWindow.transform.Find("Main Container/Main Fields"));
+
 
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Line").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_linePreset));
             _keyframeWindow.transform.Find("Main Container/Curve Fields/Fields/Presets/Top").GetComponent<Button>().onClick.AddListener(() => ApplyKeyframeCurvePreset(_topPreset));
@@ -1198,6 +1223,9 @@ namespace Timeline
             _curveInTangentSlider.onValueChanged.AddListener(UpdateCurvePointInTangent);
             _curveOutTangentInputField.onEndEdit.AddListener(UpdateCurvePointOutTangent);
             _curveOutTangentSlider.onValueChanged.AddListener(UpdateCurvePointOutTangent);
+
+            // 统一外观：把主窗口 / Keyframe 窗口换成 Loop 组那套配色（纯外观，不动功能）
+            ThmApplyStaticTheme();
 
             _ui.gameObject.SetActive(false);
             _helpPanel.gameObject.SetActive(false);
@@ -2621,9 +2649,7 @@ namespace Timeline
 
         private void UpdateInterpolableColor(InterpolableDisplay display, Color c)
         {
-            display.background.color = c;
-            display.name.color = c.GetContrastingColor();
-            display.gridBackground.color = new Color(c.r, c.g, c.b, 0.825f);
+            ThmApplyTrackColor(display, c);
         }
 
         private void UpdateSeparators()
@@ -2637,7 +2663,7 @@ namespace Timeline
                 else
                 {
                     separator = UIUtility.CreateRawImage("Separator", _miscContainer);
-                    separator.color = new Color(0f, 0f, 0f, 0.5f);
+                    separator.color = ThmSeparator;
                     _interpolableSeparators.Add(separator);
                 }
                 separator.gameObject.SetActive(true);
@@ -2878,8 +2904,10 @@ namespace Timeline
                                     onClick = p =>
                                     {
                                         float time = _playbackTime % _duration;
+                                        KfUndoBatchBegin(currentlySelectedInterpolables);
                                         foreach (Interpolable selectedInterpolable in currentlySelectedInterpolables.ToArray())
                                             TryAddKeyframe(selectedInterpolable, time);
+                                        KfUndoBatchEnd("Add keyframes");
                                         UpdateGrid();
                                     }
                                 });
@@ -3321,8 +3349,10 @@ namespace Timeline
                                             if (n.type == INodeType.Leaf)
                                                 leaves.Add(((LeafNode<Interpolable>)n).obj);
                                         });
+                                        KfUndoBatchBegin(leaves);
                                         foreach (Interpolable leaf in leaves)
                                             TryAddKeyframe(leaf, time);
+                                        KfUndoBatchEnd("Add keyframes");
                                         UpdateGrid();
                                     }
                                 });
@@ -3579,24 +3609,22 @@ namespace Timeline
         {
             if (display != null)
             {
-                Color first = interpolable.color.GetContrastingColor();
-                Color second = first.GetContrastingColor();
                 float startTime = Time.unscaledTime;
                 while (Time.unscaledTime - startTime < 0.25f)
                 {
-                    UpdateInterpolableColor(display, Color.Lerp(interpolable.color, first, (Time.unscaledTime - startTime) * 4f));
+                    ThmTrackFlash(display, interpolable.color, Mathf.Clamp01((Time.unscaledTime - startTime) * 4f));
                     yield return null;
                 }
                 startTime = Time.unscaledTime;
                 while (Time.unscaledTime - startTime < 1f)
                 {
-                    UpdateInterpolableColor(display, Color.Lerp(second, first, (Mathf.Cos((Time.unscaledTime - startTime) * Mathf.PI * 4) + 1f) / 2f));
+                    ThmTrackFlash(display, interpolable.color, (Mathf.Cos((Time.unscaledTime - startTime) * Mathf.PI * 4f) + 1f) / 2f);
                     yield return null;
                 }
                 startTime = Time.unscaledTime;
                 while (Time.unscaledTime - startTime < 0.25f)
                 {
-                    UpdateInterpolableColor(display, Color.Lerp(first, interpolable.color, (Time.unscaledTime - startTime) * 4f));
+                    ThmTrackFlash(display, interpolable.color, 1f - Mathf.Clamp01((Time.unscaledTime - startTime) * 4f));
                     yield return null;
                 }
                 UpdateInterpolableColor(display, interpolable.color);
@@ -4008,6 +4036,7 @@ namespace Timeline
                                         bool forward = ordered[0].Value >= referenceOldTime;
                                         ordered.Sort((a, b) => forward ? b.Value.CompareTo(a.Value) : a.Value.CompareTo(b.Value));
 
+                                        KfUndoBatchBegin(ordered.Select(m => m.Key.parent));
                                         foreach (KeyValuePair<Keyframe, float> move in ordered)
                                         {
                                             if (!TryMoveKeyframe(move.Key, move.Value))
@@ -4015,6 +4044,7 @@ namespace Timeline
                                                 Logger.LogError("Move to " + move.Value + " failed despite passing the collision precheck");
                                             }
                                         }
+                                        KfUndoBatchEnd("Move keyframes");
                                     }
 
                                     e.Reset();
@@ -4087,7 +4117,7 @@ namespace Timeline
         private void UpdateKeyframeSelection()
         {
             foreach (KeyframeDisplay display in _displayedKeyframes)
-                display.image.color = _selectedKeyframes.Any(k => k.Value == display.keyframe) ? Color.green : (display.keyframe != null && display.keyframe.baked ? BakedKeyframeColor : Color.red);
+                display.image.color = _selectedKeyframes.Any(k => k.Value == display.keyframe) ? ThmKfSelected : (display.keyframe != null && display.keyframe.baked ? BakedKeyframeColor : ThmKfNormal);
         }
 
         private void ScaleKeyframeSelection(float scrollDelta)
@@ -4133,6 +4163,7 @@ namespace Timeline
                     return;
             } while (conflicting);
 
+            KfUndoBatchBegin(_selectedKeyframes.Select(k => k.Value.parent));
             for (int i = 0; i < _selectedKeyframes.Count; i++)
             {
                 KeyValuePair<float, Keyframe> pair = _selectedKeyframes[i];
@@ -4143,6 +4174,8 @@ namespace Timeline
                     Logger.LogError("Scale to " + newTime + " failed despite passing the collision precheck");
                 }
             }
+            KfUndoBatchEnd("Scale keyframes");
+
             UpdateKeyframeWindow(false);
             UpdateGrid();
         }
@@ -4163,8 +4196,10 @@ namespace Timeline
                 }
                 if (Input.GetKey(KeyCode.LeftAlt) && _selectedInterpolables.Count != 0)
                 {
+                    KfUndoBatchBegin(_selectedInterpolables);
                     foreach (Interpolable selectedInterpolable in _selectedInterpolables.ToArray())
                         TryAddKeyframe(selectedInterpolable, time);
+                    KfUndoBatchEnd("Add keyframes");
                     UpdateGrid();
                 }
                 else
@@ -4227,6 +4262,7 @@ namespace Timeline
                 Logger.LogMessage("A keyframe already exists at " + time);
                 return false;
             }
+            KfUndoEntry kfUndo = KfUndoBegin(new[] { interpolable });
             try
             {
                 Keyframe keyframe;
@@ -4243,6 +4279,7 @@ namespace Timeline
                 Logger.LogError("couldn't add keyframe to interpolable with value:" + interpolable + "\n" + e);
                 return false;
             }
+            KfUndoFinish(kfUndo, "Add keyframe");
             try
             {
                 UpdateGrid();
@@ -4333,7 +4370,11 @@ namespace Timeline
             if (time == 0f && _playbackTime == _duration)
                 time = _duration;
             float startOffset = _copiedKeyframes.Min(k => k.Key);
-            if (Input.GetKey(KeyCode.LeftAlt))
+            bool insertMode = Input.GetKey(KeyCode.LeftAlt);
+            if (insertMode == false && _copiedKeyframes.Any(k => k.Value.parent.keyframes.ContainsKey(time + k.Key - startOffset)))
+                return;
+            KfUndoBatchBegin(_copiedKeyframes.Select(k => k.Value.parent));
+            if (insertMode)
             {
                 float max = _copiedKeyframes.Max(k => k.Key);
                 //// If they keyframe(s) that are at the end of the selection would conflict with any pushed keyframes (those that are currently on the cursor), then cancel
@@ -4349,8 +4390,6 @@ namespace Timeline
                     }
                 }
             }
-            else if (_copiedKeyframes.Any(k => k.Value.parent.keyframes.ContainsKey(time + k.Key - startOffset)))
-                return;
             foreach (KeyValuePair<float, Keyframe> pair in _copiedKeyframes)
             {
                 float finalTime = time + pair.Key - startOffset;
@@ -4359,6 +4398,7 @@ namespace Timeline
                 // This is dumb as shit but I have no choice
                 toSelect.Add(new KeyValuePair<float, Keyframe>(finalTime, newKeyframe));
             }
+            KfUndoBatchEnd("Paste keyframes");
             SelectKeyframes(toSelect);
             UpdateGrid();
         }
@@ -4388,11 +4428,13 @@ namespace Timeline
             int index = keyframes.IndexOfValue(keyframe);
             if (index < 0)
                 return false;
+            KfUndoEntry kfUndo = KfUndoBegin(new[] { keyframe.parent });
             keyframes.RemoveAt(index);
             keyframes.Add(destinationTime, keyframe);
             int i = _selectedKeyframes.FindIndex(k => k.Value == keyframe);
             if (i != -1)
                 _selectedKeyframes[i] = new KeyValuePair<float, Keyframe>(destinationTime, keyframe);
+            KfUndoFinish(kfUndo, "Move keyframe");
             return true;
         }
 
@@ -4659,6 +4701,7 @@ namespace Timeline
                     return;
             }
 
+            KfUndoEntry kfUndo = KfUndoBegin(_selectedKeyframes.Select(k => k.Value.parent));
             foreach (KeyValuePair<float, Keyframe> pair in _selectedKeyframes)
                 pair.Value.parent.keyframes.Remove(pair.Key);
 
@@ -4670,6 +4713,7 @@ namespace Timeline
                 _selectedKeyframes[i] = new KeyValuePair<float, Keyframe>(time, pair.Value);
             }
 
+            KfUndoFinish(kfUndo, "Drag keyframes to current time");
             UpdateKeyframeTimeTextField();
             this.ExecuteDelayed2(UpdateCursor2);
             UpdateGrid();
@@ -4685,6 +4729,7 @@ namespace Timeline
 
         private void UseCurrentValue()
         {
+            KfUndoEntry kfUndo = KfUndoBegin(_selectedKeyframes.Select(k => k.Value.parent), _selectedKeyframes.Select(k => k.Value));
             if (_selectedKeyframes.Count > 0 && _selectedKeyframes.All(k => k.Value.parent.IsLoopConfigTrack()))
             {
                 // Loop config: cycle to next registered tag instead of GetValue()
@@ -4700,12 +4745,14 @@ namespace Timeline
                 foreach (KeyValuePair<float, Keyframe> pair in _selectedKeyframes)
                     pair.Value.value = next;
                 LoopLog("Use Current cycled tag to [" + next + "]");
+                KfUndoFinish(kfUndo, "Use current value");
                 UpdateKeyframeValueText();
                 return;
             }
 
             foreach (KeyValuePair<float, Keyframe> pair in _selectedKeyframes)
                 pair.Value.value = pair.Value.parent.GetValue();
+            KfUndoFinish(kfUndo, "Use current value");
             UpdateKeyframeValueText();
         }
 
@@ -5080,6 +5127,7 @@ namespace Timeline
         private void DeleteKeyframes(IEnumerable<KeyValuePair<float, Keyframe>> keyframes, bool removeInterpolables = true)
         {
             keyframes = keyframes.ToList();
+            KfUndoBatchBegin(keyframes.Where(k => k.Value != null).Select(k => k.Value.parent));
             Dictionary<Interpolable, float> deletedMin = new Dictionary<Interpolable, float>();
             Dictionary<Interpolable, float> deletedMax = new Dictionary<Interpolable, float>();
             foreach (KeyValuePair<float, Keyframe> pair in keyframes)
@@ -5125,12 +5173,14 @@ namespace Timeline
             }
             _selectedKeyframes.RemoveAll(elem => elem.Value == null || keyframes.Any(k => k.Value == elem.Value));
 
+            KfUndoBatchEnd("Delete keyframe(s)");
             UpdateGrid();
             UpdateKeyframeWindow(false);
         }
 
         private void SaveKeyframeTime(float time)
         {
+            KfUndoEntry kfUndo = KfUndoBegin(_selectedKeyframes.Select(k => k.Value.parent));
             for (int i = 0; i < _selectedKeyframes.Count; i++)
             {
                 KeyValuePair<float, Keyframe> pair = _selectedKeyframes[i];
@@ -5142,6 +5192,7 @@ namespace Timeline
                 _selectedKeyframes[i] = new KeyValuePair<float, Keyframe>(time, pair.Value);
             }
 
+            KfUndoFinish(kfUndo, "Change keyframe time");
             UpdateKeyframeTimeTextField();
             this.ExecuteDelayed2(UpdateCursor2);
             UpdateGrid();
@@ -5214,12 +5265,14 @@ namespace Timeline
                 {
                     _keyframeValueText.text = "\u180E" + "Multiple values";
                     RebuildKeyframeTagSelectUI();
+                    KfEditSyncField(null);
                     return;
                 }
             }
             bool loopCfgSelection = _selectedKeyframes.Count > 0 && _selectedKeyframes.All(k => k.Value.parent.IsLoopConfigTrack());
             _keyframeValueText.text = "\u180E" + (v != null ? (loopCfgSelection && v is string ? DescribeMarkerValueText(v) : v.ToString()) : "null");
             RebuildKeyframeTagSelectUI();
+            KfEditSyncField(v);
         }
 
         private void UpdateCurve()
@@ -5385,7 +5438,7 @@ namespace Timeline
                 // the shared tooltip panel sits at the mouse cursor with raycastTarget enabled and
                 // UpdateCurve() recycles curve displays while hovered without firing OnPointerExit,
                 // leaving it stuck to the cursor everywhere. Tangent values remain in the Keyframe Window.
-                display.image.color = i == _selectedKeyframeCurvePointIndex ? Color.green : (Color)new Color32(44, 153, 160, 255);
+                display.image.color = i == _selectedKeyframeCurvePointIndex ? ThmKfSelected : UiAccent;
                 display.gameObject.SetActive(true);
                 ((RectTransform)display.gameObject.transform).anchoredPosition = new Vector2(curveKeyframe.time * _curveContainer.rectTransform.rect.width, curveKeyframe.value * _curveContainer.rectTransform.rect.height);
                 ++displayIndex;

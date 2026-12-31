@@ -19,6 +19,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)MaterialEditorTimelineFix.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Timeline.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TimelineButton.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Timeline.KfTools.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TimelineTheme.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Tree.cs" />
   </ItemGroup>
   <ItemGroup>
