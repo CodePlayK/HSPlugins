@@ -29,7 +29,7 @@ namespace Timeline
         private static readonly Color ThmRowSelected = new Color(0.373f, 0.796f, 0.722f, 0.20f);
         private static readonly Color ThmGridLine = new Color(0.60f, 0.62f, 0.66f, 0.50f);   // 灰色网格线
         private static readonly Color ThmTickColor = new Color(0.82f, 0.85f, 0.90f, 0.95f);  // 时间刻度线（浅灰）
-        private static readonly Color ThmGridTickColor = new Color(0.82f, 0.86f, 0.92f, 0.62f); // 轨道区里的亮色时间刻度竖线
+        private static readonly Color ThmGridTickColor = new Color(0.80f, 0.84f, 0.90f, 0.42f); // 轨道区里的亮色时间刻度竖线（比标尺刻度淡一些）
         private static readonly Color ThmCheckbox = new Color(0.078f, 0.102f, 0.133f, 0.85f);
         private static readonly Color ThmSeparator = new Color(0.05f, 0.07f, 0.09f, 0.8f);
         private static readonly Color ThmSelectionFill = new Color(0.373f, 0.796f, 0.722f, 0.22f);
@@ -827,7 +827,7 @@ namespace Timeline
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, 0f);
-            rt.sizeDelta = new Vector2(13f, 10f);
+            rt.sizeDelta = new Vector2(20f, 15f);
             img.color = color;
             img.transform.SetAsLastSibling();
         }
