@@ -136,6 +136,8 @@ namespace Timeline
         private static readonly Color ThmTrackBgB = new Color(0.133f, 0.173f, 0.227f, 1f);   // #222c3a
         private static readonly Color ThmTrackGridA = new Color(0.106f, 0.137f, 0.192f, 1f); // #1b2331
         private static readonly Color ThmTrackGridB = new Color(0.114f, 0.149f, 0.204f, 1f); // #1d2634
+        private static readonly Color ThmRowSelFill = new Color(0.184f, 0.353f, 0.329f, 1f); // #2f5a54 选中行底
+        private static readonly Color ThmRowSelGrid = new Color(0.153f, 0.294f, 0.275f, 1f); // #274b46 选中时间轴带
 
         private static bool ThmIsDefaultTrackColor(Color c)
         {
@@ -143,7 +145,7 @@ namespace Timeline
         }
 
         /// <summary>把轨道色（默认白 = 未自定义）映射为深色主题下的行底 / 文字 / 网格底。</summary>
-        private static void ThmTrackColors(Color c, bool odd, out Color bg, out Color text, out Color grid)
+        private static void ThmTrackColors(Color c, bool odd, out Color bg, out Color text, out Color grid, bool selected = false)
         {
             Color baseBg = odd ? ThmTrackBgB : ThmTrackBgA;
             Color baseGrid = odd ? ThmTrackGridB : ThmTrackGridA;
@@ -152,21 +154,40 @@ namespace Timeline
                 bg = baseBg;
                 text = UiTextMain;
                 grid = baseGrid;
-                return;
             }
-            // 自定义色：压暗混入行底，文字提亮，保留辨认度又不刺眼
-            bg = Color.Lerp(baseBg, c, 0.34f);
-            bg.a = 1f;
-            grid = Color.Lerp(baseGrid, c, 0.17f);
-            grid.a = 1f;
-            text = Color.Lerp(c, Color.white, 0.62f);
-            text.a = 1f;
+            else
+            {
+                // 自定义色：压暗混入行底，文字提亮，保留辨认度又不刺眼
+                bg = Color.Lerp(baseBg, c, 0.34f);
+                bg.a = 1f;
+                grid = Color.Lerp(baseGrid, c, 0.17f);
+                grid.a = 1f;
+                text = Color.Lerp(c, Color.white, 0.62f);
+                text.a = 1f;
+            }
+            if (selected)
+            {
+                // 选中：整条轨道（列表头部 + 时间轴带）一起换成选中底色
+                float t = ThmIsDefaultTrackColor(c) ? 1f : 0.6f;
+                bg = Color.Lerp(bg, ThmRowSelFill, t);
+                grid = Color.Lerp(grid, ThmRowSelGrid, t);
+                text = Color.Lerp(text, Color.white, 0.5f);
+                bg.a = 1f;
+                grid.a = 1f;
+                text.a = 1f;
+            }
+        }
+
+        private bool ThmIsTrackSelected(InterpolableDisplay display)
+        {
+            return display != null && display.interpolable != null && _selectedInterpolables != null
+                && _selectedInterpolables.Contains(display.interpolable.obj);
         }
 
         private void ThmApplyTrackColor(InterpolableDisplay display, Color c)
         {
             bool odd = (display.gameObject.transform.GetSiblingIndex() & 1) == 1;
-            ThmTrackColors(c, odd, out Color bg, out Color text, out Color grid);
+            ThmTrackColors(c, odd, out Color bg, out Color text, out Color grid, ThmIsTrackSelected(display));
             display.background.color = bg;
             display.name.color = text;
             display.gridBackground.color = grid;
@@ -176,7 +197,7 @@ namespace Timeline
         private void ThmTrackFlash(InterpolableDisplay display, Color c, float t)
         {
             bool odd = (display.gameObject.transform.GetSiblingIndex() & 1) == 1;
-            ThmTrackColors(c, odd, out Color bg, out Color text, out Color grid);
+            ThmTrackColors(c, odd, out Color bg, out Color text, out Color grid, ThmIsTrackSelected(display));
             if (t > 0f)
             {
                 bg = Color.Lerp(bg, Color.Lerp(bg, UiAccent, 0.42f), t);
@@ -437,7 +458,6 @@ namespace Timeline
 
         // 1px 纯描边九宫格（内部透明）：贴在控件自己身上的描边，不会被相邻行盖掉下边
         private static Sprite _thmRingSprite;
-        private static Sprite _thmRowFrameSprite;
 
         private static Sprite ThmBuildFrameSprite(ref Sprite cache, string name, float innerAlpha)
         {
@@ -447,7 +467,7 @@ namespace Timeline
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.name = name;
             tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
+            tex.filterMode = FilterMode.Point;   // 点采样：1px 描边硬边清晰，不会糊成发光
             Color[] px = new Color[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -467,12 +487,6 @@ namespace Timeline
         private static Sprite ThmRingSprite()
         {
             return ThmBuildFrameSprite(ref _thmRingSprite, "ThmRing", 0f);
-        }
-
-        /// <summary>选中行框：1px 描边 + 内部淡填充（颜色由调用方给，一般用强调色）。</summary>
-        private static Sprite ThmRowFrameSprite()
-        {
-            return ThmBuildFrameSprite(ref _thmRowFrameSprite, "ThmRowFrame", 0.24f);
         }
 
         private sealed class ThmRingHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
@@ -908,9 +922,10 @@ namespace Timeline
                 Image sel = container.Find("SelectedOutline").GetComponent<Image>();
                 if (sel != null)
                 {
-                    sel.sprite = ThmRowFrameSprite();
+                    // 只留 1px 硬边描边（底色变化在 ThmTrackColors 里整条换）
+                    sel.sprite = ThmRingSprite();
                     sel.type = Image.Type.Sliced;
-                    sel.color = UiAccent;
+                    sel.color = UiAccentLo;
                     sel.raycastTarget = false;
                     sel.gameObject.SetActive(false);
                     sel.transform.SetAsFirstSibling();
@@ -939,8 +954,8 @@ namespace Timeline
                     hbg.color = ThmHeaderBg;
                 }
                 Text ht = hc.Find("Text").GetComponent<Text>();
-                ThmText(ht, 11, UiAccent, FontStyle.Bold);
-                ht.fontSize = 11;
+                ThmText(ht, 13, UiAccent, FontStyle.Bold);
+                ht.fontSize = 13;
                 ThmDisableOutline(ht.gameObject);
                 InputField hf = hc.Find("InputField").GetComponent<InputField>();
                 ThmStyleInputField(hf);

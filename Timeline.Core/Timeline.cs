@@ -3782,10 +3782,11 @@ namespace Timeline
             {
                 bool selected = _selectedInterpolables.Any(e => e == display.interpolable.obj);
                 display.selectedOutline.gameObject.SetActive(selected);
-                // 选中不再用棋盘底(Checkers)标记，改由 SelectedOutline 的行框表现
+                // 选中不再用棋盘底(Checkers)标记，整条轨道的底色变化在 ThmApplyTrackColor 里按选中态给
                 display.background.material.SetFloat("_DrawChecker", 0f);
                 display.gridBackground.material.SetFloat("_DrawChecker", 0f);
                 display.name.fontStyle = selected ? FontStyle.Bold : FontStyle.Normal;
+                ThmApplyTrackColor(display, display.interpolable.obj.color);
                 // Forcing the texture to refresh
                 display.background.enabled = false;
                 display.background.enabled = true;
