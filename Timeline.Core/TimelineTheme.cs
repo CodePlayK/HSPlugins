@@ -345,27 +345,180 @@ namespace Timeline
                 sb.targetGraphic.color = Color.white;
         }
 
-        private static void ThmStyleToggle(Toggle t, Color bg, Color checkColor)
+        // 勾选框：Toggle 的 targetGraphic/graphic 往往都是那张对勾图（Background 是没绑定的子图）
+        private sealed class ThmToggleVisual : MonoBehaviour
+        {
+            public Image box;
+            public Color onBg = new Color(0.184f, 0.353f, 0.329f, 1f);   // 选中：深青底
+            public Color offBg = new Color(0.196f, 0.235f, 0.290f, 1f);  // 常态：控件底
+            private bool _last;
+
+            public void ApplyNow()
+            {
+                Toggle t = GetComponent<Toggle>();
+                _last = t != null && t.isOn;
+                if (box != null)
+                    box.color = _last ? onBg : offBg;
+            }
+
+            private void Update()
+            {
+                Toggle t = GetComponent<Toggle>();
+                if (t == null)
+                    return;
+                if (t.isOn != _last)
+                {
+                    _last = t.isOn;
+                    if (box != null)
+                        box.color = _last ? onBg : offBg;
+                }
+            }
+        }
+
+        private static void ThmStyleCheckbox(Toggle t)
         {
             if (t == null)
                 return;
-            if (t.targetGraphic != null)
+
+            Graphic check = t.graphic;
+            Image box = t.targetGraphic as Image;
+            if (box == check)
+                box = null;
+            if (box == null)
             {
-                ThmSwapSprite(t.targetGraphic as Image);
-                t.targetGraphic.color = bg;
+                Transform bgTf = t.transform.Find("Background");
+                if (bgTf != null)
+                {
+                    Image bi = bgTf.GetComponent<Image>();
+                    if (bi != null && bi != check)
+                        box = bi;
+                }
             }
-            if (t.graphic != null)
-                t.graphic.color = checkColor;
+
+            if (check != null)
+            {
+                check.color = UiAccent;
+                ThmDisableOutline(check.gameObject);
+            }
+
+            if (box != null)
+            {
+                ThmApplyPalette(box);
+                box.color = t.isOn ? new Color(0.184f, 0.353f, 0.329f, 1f) : UiToggleBg;
+                ThmDisableOutline(box.gameObject);
+                Outline ol = ThmEnsureBorder(box.gameObject, UiControlBorder);
+                ol.enabled = true;
+                ThmOutlineHover hov = box.gameObject.GetComponent<ThmOutlineHover>();
+                if (hov == null)
+                    hov = box.gameObject.AddComponent<ThmOutlineHover>();
+                hov.outline = ol;
+                hov.normalBorder = UiControlBorder;
+                hov.hoverBorder = UiAccent;
+                hov.Reset();
+            }
+
             ColorBlock cb = t.colors;
-            cb.normalColor = new Color(1f, 1f, 1f, 1f);
-            cb.highlightedColor = new Color(1.30f, 1.30f, 1.30f, 1f);
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f);
             cb.pressedColor = new Color(0.85f, 0.92f, 0.95f, 1f);
-            cb.selectedColor = new Color(1f, 1f, 1f, 1f);
-            cb.disabledColor = new Color(1f, 1f, 1f, 0.4f);
+            cb.selectedColor = Color.white;
+            cb.disabledColor = new Color(1f, 1f, 1f, 0.45f);
             cb.colorMultiplier = 1f;
-            cb.fadeDuration = 0.10f;
+            cb.fadeDuration = 0.08f;
             t.colors = cb;
             t.transition = Selectable.Transition.ColorTint;
+
+            ThmToggleVisual tv = t.gameObject.GetComponent<ThmToggleVisual>();
+            if (tv == null)
+                tv = t.gameObject.AddComponent<ThmToggleVisual>();
+            tv.box = box;
+            tv.ApplyNow();
+        }
+
+        // 1px 纯描边九宫格（内部透明）：贴在控件自己身上的描边，不会被相邻行盖掉下边
+        private static Sprite _thmRingSprite;
+        private static Sprite _thmRowFrameSprite;
+
+        private static Sprite ThmBuildFrameSprite(ref Sprite cache, string name, float innerAlpha)
+        {
+            if (cache != null)
+                return cache;
+            const int size = 24;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = name;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool edge = x == 0 || y == 0 || x == size - 1 || y == size - 1;
+                    px[y * size + x] = new Color(1f, 1f, 1f, edge ? 1f : innerAlpha);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            cache = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(1f, 1f, 1f, 1f));
+            cache.name = name;
+            return cache;
+        }
+
+        private static Sprite ThmRingSprite()
+        {
+            return ThmBuildFrameSprite(ref _thmRingSprite, "ThmRing", 0f);
+        }
+
+        /// <summary>选中行框：1px 描边 + 内部淡填充（颜色由调用方给，一般用强调色）。</summary>
+        private static Sprite ThmRowFrameSprite()
+        {
+            return ThmBuildFrameSprite(ref _thmRowFrameSprite, "ThmRowFrame", 0.24f);
+        }
+
+        private sealed class ThmRingHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public Graphic ring;
+
+            public void OnPointerEnter(PointerEventData eventData)
+            {
+                if (ring != null)
+                    ring.enabled = true;
+            }
+
+            public void OnPointerExit(PointerEventData eventData)
+            {
+                if (ring != null)
+                    ring.enabled = false;
+            }
+        }
+
+        /// <summary>在宿主控件内部加一圈描边（铺满宿主），hover 时才显示。</summary>
+        private static Image ThmAddHoverRing(Transform host, Color color)
+        {
+            Transform old = host.Find("ThmHoverRing");
+            Image img;
+            if (old != null)
+            {
+                img = old.GetComponent<Image>();
+            }
+            else
+            {
+                GameObject go = new GameObject("ThmHoverRing", typeof(RectTransform));
+                go.transform.SetParent(host, false);
+                img = go.AddComponent<Image>();
+            }
+            RectTransform rt = (RectTransform)img.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            img.sprite = ThmRingSprite();
+            img.type = Image.Type.Sliced;
+            img.color = color;
+            img.raycastTarget = false;
+            img.enabled = false;
+            img.transform.SetAsLastSibling();
+            return img;
         }
 
         /// <summary>在 Init() 末尾调用：把主窗口与 Keyframe 窗口整体换成 Loop 组那套视觉。</summary>
@@ -479,7 +632,7 @@ namespace Timeline
                 }
                 if (_allToggle != null)
                 {
-                    ThmStyleToggle(_allToggle, UiToggleBg, UiAccent);
+                    ThmStyleCheckbox(_allToggle);
                     Text allLabel = _allToggle.GetComponentInChildren<Text>(true);
                     if (allLabel != null)
                         ThmText(allLabel, 12, UiTextMain);
@@ -615,7 +768,8 @@ namespace Timeline
                     ThmApplyPalette(valueBg);
                     valueBg.color = UiWellBg;
                 }
-                ThmText(mf.Find("Value/Background/Text")?.GetComponent<Text>(), 12, UiTextMain);
+                Text valueText = _keyframeValueText != null ? _keyframeValueText : mf.Find("Value/Background/Text")?.GetComponent<Text>();
+                ThmText(valueText, 12, UiTextMain);
                 ThmStyleButton(mf.Find("Use Current")?.GetComponent<Button>(), BtnNormal, 12);
                 ThmStyleButton(mf.Find("Delete")?.GetComponent<Button>(), BtnDanger, 12);
             }
@@ -668,14 +822,17 @@ namespace Timeline
                             Button pb = preset.GetComponent<Button>();
                             if (pb != null)
                             {
+                                // 图标本身的颜色在 RawImage 上，tint 必须保持白，否则会被乘暗
                                 ColorBlock cb = pb.colors;
-                                cb.normalColor = UiControlBg;
-                                cb.highlightedColor = ThmButtonHover;
-                                cb.pressedColor = UiToggleOn;
-                                cb.selectedColor = UiControlBg;
+                                cb.normalColor = Color.white;
+                                cb.highlightedColor = new Color(1.28f, 1.28f, 1.28f, 1f);
+                                cb.pressedColor = new Color(0.80f, 0.86f, 0.86f, 1f);
+                                cb.selectedColor = Color.white;
+                                cb.disabledColor = new Color(1f, 1f, 1f, 0.35f);
                                 cb.colorMultiplier = 1f;
-                                cb.fadeDuration = 0.10f;
+                                cb.fadeDuration = 0.08f;
                                 pb.colors = cb;
+                                pb.transition = Selectable.Transition.ColorTint;
                             }
                             RawImage ri = preset.GetComponent<RawImage>();
                             if (ri != null)
@@ -743,7 +900,7 @@ namespace Timeline
                     ThmApplyPalette(bg);
 
                 Toggle en = container.Find("Enabled").GetComponent<Toggle>();
-                ThmStyleToggle(en, ThmCheckbox, UiAccent);
+                ThmStyleCheckbox(en);
                 Text lbl = container.Find("Label").GetComponent<Text>();
                 ThmDisableOutline(lbl.gameObject);
                 lbl.fontSize = 12;
@@ -751,25 +908,23 @@ namespace Timeline
                 Image sel = container.Find("SelectedOutline").GetComponent<Image>();
                 if (sel != null)
                 {
-                    sel.sprite = ThmWhiteSprite();
+                    sel.sprite = ThmRowFrameSprite();
                     sel.type = Image.Type.Sliced;
-                    sel.color = ThmRowSelected;
+                    sel.color = UiAccent;
                     sel.raycastTarget = false;
+                    sel.gameObject.SetActive(false);
                     sel.transform.SetAsFirstSibling();
                 }
 
                 InputField rename = container.Find("InputField").GetComponent<InputField>();
                 ThmStyleInputField(rename);
 
-                // 行 hover：强调描边
-                Image rowBg = bg;
-                Outline rowOl = ThmEnsureBorder(container.gameObject, new Color(0f, 0f, 0f, 0f));
-                ThmOutlineHover hov = container.gameObject.GetComponent<ThmOutlineHover>();
-                if (hov == null)
-                    hov = container.gameObject.AddComponent<ThmOutlineHover>();
-                hov.outline = rowOl;
-                hov.normalBorder = new Color(0f, 0f, 0f, 0f);
-                hov.hoverBorder = UiAccent;
+                // 行 hover：贴在行内侧的 1px 强调描边（不会像 Outline 那样被下一行盖掉底边）
+                Image ring = ThmAddHoverRing(container, UiAccent);
+                ThmRingHover rh = container.gameObject.GetComponent<ThmRingHover>();
+                if (rh == null)
+                    rh = container.gameObject.AddComponent<ThmRingHover>();
+                rh.ring = ring;
             }
 
             // ---- 分组头 ----

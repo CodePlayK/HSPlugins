@@ -437,7 +437,77 @@ namespace UILib
             RectTransform rt = (RectTransform)obj.transform;
             rt.pivot = Vector2.zero;
             obj.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // ---- 外观（深色工位风，与 Timeline / 循环组窗口同一套配色）----
+            Image bg = obj.AddComponent<Image>();
+            bg.sprite = ContextMenuWhiteSprite();
+            bg.type = Image.Type.Sliced;
+            bg.color = CmBg;
+            bg.raycastTarget = true;
+
+            Shadow sh = obj.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.45f);
+            sh.effectDistance = new Vector2(2f, -2f);
+            sh.useGraphicAlpha = true;
+
+            Outline ol = obj.AddComponent<Outline>();
+            ol.effectColor = CmBorder;
+            ol.effectDistance = new Vector2(1f, -1f);
+            ol.useGraphicAlpha = false;
+
+            VerticalLayoutGroup vlg = obj.GetComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(4, 4, 4, 4);
+            vlg.spacing = 1f;
             return rt;
+        }
+
+        // ---- 右键菜单主题 ----
+        private static readonly Color CmBg = new Color(0.137f, 0.176f, 0.227f, 0.99f);        // #232d3a
+        private static readonly Color CmBorder = new Color(0.204f, 0.251f, 0.302f, 1f);       // #34404d
+        private static readonly Color CmText = new Color(0.910f, 0.922f, 0.941f, 1f);         // #e8ecf2
+        private static readonly Color CmTextDim = new Color(0.576f, 0.631f, 0.694f, 1f);      // #93a1b1
+        private static readonly Color CmHover = new Color(0.251f, 0.298f, 0.365f, 1f);        // #404c5d
+        private static readonly Color CmPressed = new Color(0.184f, 0.353f, 0.329f, 1f);      // #2f5a54
+        private static readonly Color CmAccent = new Color(0.373f, 0.796f, 0.722f, 1f);       // #5fcbb8
+
+        private static Sprite _contextMenuWhiteSprite;
+
+        private static Sprite ContextMenuWhiteSprite()
+        {
+            if (_contextMenuWhiteSprite != null)
+                return _contextMenuWhiteSprite;
+            const int size = 24;
+            const float radius = 4f;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "ContextMenuWhite";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float fx = x + 0.5f;
+                    float fy = y + 0.5f;
+                    float cx = Mathf.Clamp(fx, radius, size - radius);
+                    float cy = Mathf.Clamp(fy, radius, size - radius);
+                    float d = Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));
+                    float a = Mathf.Clamp01(radius - d + 0.5f);
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            _contextMenuWhiteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(radius + 1f, radius + 1f, radius + 1f, radius + 1f));
+            _contextMenuWhiteSprite.name = "ContextMenuWhite";
+            return _contextMenuWhiteSprite;
+        }
+
+        private static Color ContextMenuIconColor(Color c)
+        {
+            // 调用方没指定颜色（默认黑）时用主题强调色，避免图标在深色面板上看不见
+            return c.r < 0.02f && c.g < 0.02f && c.b < 0.02f ? CmAccent : c;
         }
 
         private static ContextMenuUIElement GetContextMenuUIElement(int index)
@@ -457,25 +527,47 @@ namespace UILib
         private static RectTransform ConstuctContextMenuElement()
         {
             RectTransform root = CreateNewUIObject("ContextMenuElement");
-            root.gameObject.AddComponent<LayoutElement>().preferredHeight = 25;
+            root.gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
             Button b = CreateButton("Button", root);
             b.transform.SetRect();
             UnityEngine.Object.Destroy(b.GetComponent<Image>());
             UnityEngine.Object.Destroy(b.GetComponent<CanvasRenderer>());
-            b.targetGraphic = CreateImage("Background", b.transform, standardSprite);
-            b.targetGraphic.rectTransform.SetRect();
-            ((Image)b.targetGraphic).type = Image.Type.Sliced;
+            Image bg = CreateImage("Background", b.transform, ContextMenuWhiteSprite());
+            bg.type = Image.Type.Sliced;
+            bg.color = Color.white;
+            bg.rectTransform.SetRect();
+            b.targetGraphic = bg;
+
+            // 常态透明(面板底色透出)，悬停高亮，按下深青
+            ColorBlock cb = b.colors;
+            cb.normalColor = new Color(1f, 1f, 1f, 0f);
+            cb.highlightedColor = CmHover;
+            cb.pressedColor = CmPressed;
+            cb.selectedColor = new Color(1f, 1f, 1f, 0f);
+            cb.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.3f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.06f;
+            b.colors = cb;
+            b.transition = Selectable.Transition.ColorTint;
+
             Image icon = CreateImage("Icon", b.transform);
             icon.rectTransform.pivot = new Vector2(0f, 0.5f);
-            icon.rectTransform.SetRect(new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(2f, 2f), new Vector2(23f, -2f));
+            icon.rectTransform.SetRect(new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(4f, 2f), new Vector2(25f, -2f));
             Text t = b.GetComponentInChildren<Text>();
-            t.rectTransform.SetRect(new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(25f, 0f), new Vector2(-25f, 0f));
+            t.rectTransform.SetRect(new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(27f, 0f), new Vector2(-24f, 0f));
             t.rectTransform.SetAsLastSibling();
             t.alignment = TextAnchor.MiddleLeft;
             t.alignByGeometry = true;
+            t.color = CmText;
+            t.fontSize = 13;
+            t.fontStyle = FontStyle.Normal;
+            t.resizeTextForBestFit = false;
+            t.resizeTextMinSize = 2;
+            t.resizeTextMaxSize = 18;
             RawImage childIcon = CreateRawImage("ChildIcon", b.transform, dropdownArrow.texture);
             childIcon.rectTransform.localRotation = Quaternion.AngleAxis(90, Vector3.forward);
-            childIcon.rectTransform.SetRect(new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-26.5f, -2f), new Vector2(2.5f, 2f));
+            childIcon.rectTransform.SetRect(new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-22.5f, -2f), new Vector2(2.5f, 2f));
+            childIcon.color = CmTextDim;
             return root;
         }
 
@@ -496,7 +588,7 @@ namespace UILib
 
             uiElement.icon.gameObject.SetActive(element.icon != null);
             uiElement.icon.sprite = element.icon;
-            uiElement.icon.color = element.icon != null ? element.iconColor : Color.clear;
+            uiElement.icon.color = element.icon != null ? ContextMenuIconColor(element.iconColor) : Color.clear;
             uiElement.childIcon.gameObject.SetActive(false);
             uiElement.text.rectTransform.offsetMax = Vector2.zero;
 
@@ -520,8 +612,9 @@ namespace UILib
 
             uiElement.icon.gameObject.SetActive(element.icon != null);
             uiElement.icon.sprite = element.icon;
-            uiElement.icon.color = element.icon != null ? element.iconColor : Color.clear;
+            uiElement.icon.color = element.icon != null ? ContextMenuIconColor(element.iconColor) : Color.clear;
             uiElement.childIcon.gameObject.SetActive(true);
+            uiElement.childIcon.color = CmTextDim;
             uiElement.text.rectTransform.offsetMax = new Vector2(20f, 0f);
             ++elementIndex;
 
