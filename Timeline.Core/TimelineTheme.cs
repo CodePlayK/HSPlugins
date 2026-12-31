@@ -804,11 +804,23 @@ namespace Timeline
             return _thmTriSprite;
         }
 
-        /// <summary>给播放游标顶端加一个向下的三角把手。</summary>
-        private static void ThmAddCursorHead(RectTransform cursor, Color color)
+        /// <summary>给播放游标顶端加一个向下的三角把手（高度与顶部时间标尺条一致）。</summary>
+        private void ThmAddCursorHead(RectTransform cursor)
         {
             if (cursor == null)
                 return;
+
+            // 标尺条在嵌套 Canvas 里，实际渲染尺寸要按 lossyScale 折算到游标所在的空间
+            float barHeight = 20f;
+            if (_gridTop != null)
+            {
+                float scale = _gridTop.lossyScale.y / Mathf.Max(0.0001f, cursor.lossyScale.y);
+                float layoutHeight = _gridTop.rect.height;
+                barHeight = (layoutHeight > 1f ? layoutHeight : 20f) * scale;
+            }
+            if (barHeight < 8f)
+                barHeight = 20f;
+
             Transform old = cursor.Find("ThmCursorHead");
             Image img;
             if (old != null)
@@ -827,8 +839,8 @@ namespace Timeline
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, 0f);
-            rt.sizeDelta = new Vector2(20f, 15f);
-            img.color = color;
+            rt.sizeDelta = new Vector2(barHeight * 1.25f, barHeight);
+            img.color = UiAccent;
             img.transform.SetAsLastSibling();
         }
 
@@ -1322,8 +1334,8 @@ namespace Timeline
                 RawImage cursorImg = _cursor.GetComponent<RawImage>();
                 if (cursorImg != null)
                     cursorImg.color = UiAccent;
-                // 游标顶端加一个向下的三角把手，一眼能找到播放头
-                ThmAddCursorHead(_cursor, UiAccent);
+                // 游标顶端加一个向下的三角把手，高度与顶部时间标尺条一致
+                ThmAddCursorHead(_cursor);
             }
             if (_selectionArea != null)
             {
