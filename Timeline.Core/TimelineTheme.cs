@@ -13,9 +13,9 @@ namespace Timeline
     {
         #region 主题常量
 
-        // 关键帧颜色
-        private static readonly Color ThmKfNormal = new Color(0.878f, 0.353f, 0.353f, 1f);   // #e05a5a
-        private static readonly Color ThmKfSelected = new Color(0.902f, 0.690f, 0.416f, 1f); // #e6b06a
+        // 关键帧颜色（亮色，深色背景下要一眼能看到）
+        private static readonly Color ThmKfNormal = new Color(1f, 0.44f, 0.42f, 1f);   // #ff706b
+        private static readonly Color ThmKfSelected = new Color(1f, 0.84f, 0.36f, 1f); // #ffd65c
 
         // 派生色
         private static readonly Color ThmButtonHover = new Color(0.217f, 0.302f, 0.341f, 1f);   // 控件底向强调色混 12%
@@ -29,6 +29,7 @@ namespace Timeline
         private static readonly Color ThmRowSelected = new Color(0.373f, 0.796f, 0.722f, 0.20f);
         private static readonly Color ThmGridLine = new Color(0.60f, 0.62f, 0.66f, 0.50f);   // 灰色网格线
         private static readonly Color ThmTickColor = new Color(0.82f, 0.85f, 0.90f, 0.95f);  // 时间刻度线（浅灰）
+        private static readonly Color ThmGridTickColor = new Color(0.82f, 0.86f, 0.92f, 0.62f); // 轨道区里的亮色时间刻度竖线
         private static readonly Color ThmCheckbox = new Color(0.078f, 0.102f, 0.133f, 0.85f);
         private static readonly Color ThmSeparator = new Color(0.05f, 0.07f, 0.09f, 0.8f);
         private static readonly Color ThmSelectionFill = new Color(0.373f, 0.796f, 0.722f, 0.22f);
@@ -1684,9 +1685,24 @@ namespace Timeline
 
             // ---- 关键帧 / 曲线点 ----
             if (_keyframePrefab != null)
-                ThmDisableOutline(_keyframePrefab.transform.Find("RawImage")?.gameObject);
+            {
+                // 亮色菱形 + 一圈暗描边，在浅色刻度线和深色行底上都能看清
+                Transform kf = _keyframePrefab.transform.Find("RawImage");
+                if (kf != null)
+                {
+                    Outline kfo = ThmEnsureBorder(kf.gameObject, new Color(0.04f, 0.05f, 0.06f, 0.9f));
+                    kfo.effectDistance = new Vector2(1f, -1f);
+                }
+            }
             if (_curveKeyframePrefab != null)
-                ThmDisableOutline(_curveKeyframePrefab.transform.Find("RawImage")?.gameObject);
+            {
+                Transform ckf = _curveKeyframePrefab.transform.Find("RawImage");
+                if (ckf != null)
+                {
+                    Outline cko = ThmEnsureBorder(ckf.gameObject, new Color(0.04f, 0.05f, 0.06f, 0.9f));
+                    cko.effectDistance = new Vector2(1f, -1f);
+                }
+            }
         }
 
         #endregion

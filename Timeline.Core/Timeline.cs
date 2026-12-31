@@ -231,6 +231,7 @@ namespace Timeline
         private RectTransform _textsContainer;
         private readonly List<Text> _timeTexts = new List<Text>();
         private readonly List<Image> _timeTicks = new List<Image>();
+        private readonly List<Image> _gridTicks = new List<Image>();
         private RectTransform _resizeHandle;
         private GameObject _keyframeWindow;
         private Text _keyframeInterpolableNameText;
@@ -3869,12 +3870,39 @@ namespace Timeline
                 }
                 tick.gameObject.SetActive(true);
                 ((RectTransform)tick.transform).anchoredPosition = new Vector2(xPos, 0f);
+
+                // 贯穿轨道区的亮色时间刻度竖线（底层网格线太暗，这里补一条亮的）
+                Image gridTick;
+                if (textIndex < _gridTicks.Count)
+                    gridTick = _gridTicks[textIndex];
+                else
+                {
+                    Transform lineHost = _keyframesContainer != null ? (Transform)_keyframesContainer : _miscContainer;
+                    GameObject gtGo = new GameObject("Grid Tick " + textIndex, typeof(RectTransform));
+                    gtGo.transform.SetParent(lineHost, false);
+                    gridTick = gtGo.AddComponent<Image>();
+                    gridTick.sprite = ThmSolidSprite();
+                    gridTick.type = Image.Type.Simple;
+                    gridTick.color = ThmGridTickColor;
+                    gridTick.raycastTarget = false;
+                    RectTransform grt = (RectTransform)gtGo.transform;
+                    grt.anchorMin = new Vector2(0f, 0f);
+                    grt.anchorMax = new Vector2(0f, 1f);
+                    grt.pivot = new Vector2(0f, 0.5f);
+                    grt.sizeDelta = new Vector2(1f, 0f);
+                    gtGo.transform.SetAsFirstSibling();
+                    _gridTicks.Add(gridTick);
+                }
+                gridTick.gameObject.SetActive(true);
+                ((RectTransform)gridTick.transform).anchoredPosition = new Vector2(xPos, 0f);
                 ++textIndex;
             }
             for (; textIndex < _timeTexts.Count; textIndex++)
                 _timeTexts[textIndex].gameObject.SetActive(false);
             for (int tickIndex = textIndex; tickIndex < _timeTicks.Count; tickIndex++)
                 _timeTicks[tickIndex].gameObject.SetActive(false);
+            for (int gtIndex = textIndex; gtIndex < _gridTicks.Count; gtIndex++)
+                _gridTicks[gtIndex].gameObject.SetActive(false);
 
 
             bool showAll = _allToggle.isOn;
