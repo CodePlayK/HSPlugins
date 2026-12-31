@@ -2524,6 +2524,8 @@ namespace Timeline
                 header.container.offsetMin = Vector2.zero;
                 header.group = null;
                 header.name.text = ownerPair.Key;
+                // 复用同一个对象池，所以每次都重新按“模型区块组头”上色
+                ThmStyleModelSectionHeader(header.container, header.name);
                 height += interpolableHeight;
                 _gridHeights.Add(height);
 
@@ -2542,6 +2544,7 @@ namespace Timeline
                         display.gameObject.transform.SetAsLastSibling();
                         display.model = model;
                         display.name.text = model.name;
+                        ThmStyleModelRow(display.gameObject.transform, display.name);
                         display.layoutElement.preferredHeight = interpolableHeight;
                         height += interpolableHeight;
                         _gridHeights.Add(height);
@@ -2626,11 +2629,13 @@ namespace Timeline
                         headerDisplay.container.offsetMin = new Vector2(indent, 0f);
                         headerDisplay.group = (GroupNode<InterpolableGroup>)node;
                         headerDisplay.name.text = group.obj.name;
+                        // 分组层级：按缩进深度上色 + 左侧层级色条
+                        ThmApplyGroupHeader(headerDisplay, indent);
                         height += Math.Max(interpolableHeight * 2f / 3f, _interpolableMinHeight);
                         _gridHeights.Add(height);
                         ++headerDisplayIndex;
                         if (group.obj.expanded)
-                            UpdateInterpolablesViewTree(((GroupNode<InterpolableGroup>)node).children, showAll, ref interpolableDisplayIndex, ref headerDisplayIndex, ref height, indent + 8);
+                            UpdateInterpolablesViewTree(((GroupNode<InterpolableGroup>)node).children, showAll, ref interpolableDisplayIndex, ref headerDisplayIndex, ref height, indent + ThmIndentStep);
                         break;
                 }
             }
@@ -3843,8 +3848,8 @@ namespace Timeline
                     GameObject tickGo = new GameObject("Time Tick " + textIndex, typeof(RectTransform));
                     tickGo.transform.SetParent(_textsContainer, false);
                     tick = tickGo.AddComponent<Image>();
-                    tick.sprite = ThmWhiteSprite();
-                    tick.type = Image.Type.Sliced;
+                    tick.sprite = ThmSolidSprite();
+                    tick.type = Image.Type.Simple;
                     tick.color = ThmTickColor;
                     tick.raycastTarget = false;
                     RectTransform trt = (RectTransform)tickGo.transform;

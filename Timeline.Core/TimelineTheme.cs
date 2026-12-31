@@ -28,7 +28,7 @@ namespace Timeline
         private static readonly Color ThmDangerText = new Color(1f, 0.90f, 0.90f, 1f);
         private static readonly Color ThmRowSelected = new Color(0.373f, 0.796f, 0.722f, 0.20f);
         private static readonly Color ThmGridLine = new Color(0.60f, 0.62f, 0.66f, 0.50f);   // 灰色网格线
-        private static readonly Color ThmTickColor = new Color(0.58f, 0.61f, 0.66f, 0.85f);  // 时间刻度线（灰）
+        private static readonly Color ThmTickColor = new Color(0.82f, 0.85f, 0.90f, 0.95f);  // 时间刻度线（浅灰）
         private static readonly Color ThmCheckbox = new Color(0.078f, 0.102f, 0.133f, 0.85f);
         private static readonly Color ThmSeparator = new Color(0.05f, 0.07f, 0.09f, 0.8f);
         private static readonly Color ThmSelectionFill = new Color(0.373f, 0.796f, 0.722f, 0.22f);
@@ -37,6 +37,7 @@ namespace Timeline
         private static readonly Color ThmModelRowBg = new Color(0.078f, 0.102f, 0.133f, 1f);    // #141a22
 
         private static Sprite _thmWhiteSprite;
+        private static Sprite _thmSolidSprite;
 
         #endregion
 
@@ -73,6 +74,25 @@ namespace Timeline
                 new Vector4(radius + 1f, radius + 1f, radius + 1f, radius + 1f));
             _thmWhiteSprite.name = "ThmWhite";
             return _thmWhiteSprite;
+        }
+
+        /// <summary>纯白实心贴图（无圆角）：细线、色条这类 1~3px 的装饰用它，避免九宫格圆角被压扁。</summary>
+        private static Sprite ThmSolidSprite()
+        {
+            if (_thmSolidSprite != null)
+                return _thmSolidSprite;
+            Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            tex.name = "ThmSolid";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Point;
+            Color[] px = new Color[16];
+            for (int i = 0; i < 16; i++)
+                px[i] = Color.white;
+            tex.SetPixels(px);
+            tex.Apply();
+            _thmSolidSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            _thmSolidSprite.name = "ThmSolid";
+            return _thmSolidSprite;
         }
 
         /// <summary>把原 prefab 的灰底贴图换成白色九宫格（保留节点自身颜色由后续调用者设定）。</summary>
@@ -264,31 +284,32 @@ namespace Timeline
             if (img == null)
                 return;
 
-            Color bg, hi, pr, txt, border;
+            Color bg, pr, txt, border;
             if (kind == BtnPrimary)
             {
-                bg = UiAccent; hi = UiAccentHi; pr = UiAccentLo; txt = UiOnAccent; border = UiAccent;
+                bg = UiAccent; pr = UiAccentLo; txt = UiOnAccent; border = UiAccent;
             }
             else if (kind == BtnDanger)
             {
-                bg = ThmDangerBg; hi = ThmDangerHi; pr = ThmDangerPr; txt = ThmDangerText; border = ThmDangerBorder;
+                bg = ThmDangerBg; pr = ThmDangerPr; txt = ThmDangerText; border = ThmDangerBorder;
             }
             else
             {
-                bg = UiControlBg; hi = ThmButtonHover; pr = UiToggleOn; txt = UiTextMain; border = UiControlBorder;
+                bg = UiControlBg; pr = UiToggleOn; txt = UiTextMain; border = UiControlBorder;
             }
 
             ThmApplyPalette(img);
             img.color = Color.white;
 
+            // hover 不改底色(不整体变亮)，只靠边框描边变强调色来提示
             ColorBlock cb = b.colors;
             cb.normalColor = bg;
-            cb.highlightedColor = hi;
+            cb.highlightedColor = bg;
             cb.pressedColor = pr;
             cb.selectedColor = bg;
             cb.disabledColor = new Color(0.16f, 0.20f, 0.24f, 0.7f);
             cb.colorMultiplier = 1f;
-            cb.fadeDuration = 0.10f;
+            cb.fadeDuration = 0.08f;
             b.colors = cb;
             b.transition = Selectable.Transition.ColorTint;
 
@@ -302,7 +323,7 @@ namespace Timeline
             }
 
             Outline ol = ThmEnsureBorder(img.gameObject, border);
-            ol.enabled = kind != BtnPrimary;
+            ol.enabled = true;
             ThmOutlineHover hov = img.gameObject.GetComponent<ThmOutlineHover>();
             if (hov == null)
                 hov = img.gameObject.AddComponent<ThmOutlineHover>();
@@ -446,7 +467,7 @@ namespace Timeline
 
             ColorBlock cb = t.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f);
+            cb.highlightedColor = Color.white;
             cb.pressedColor = new Color(0.85f, 0.92f, 0.95f, 1f);
             cb.selectedColor = Color.white;
             cb.disabledColor = new Color(1f, 1f, 1f, 0.45f);
@@ -461,6 +482,183 @@ namespace Timeline
             tv.box = box;
             tv.ApplyNow();
         }
+
+        // 切换按钮式的 Toggle（“全部”）：整块是按钮，按下=开（深青底+强调描边），未按=普通控件底
+        private sealed class ThmToggleButtonVisual : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public Image bg;
+            public Outline outline;
+            public Text label;
+            private bool _last;
+            private bool _hover;
+            private bool _inited;
+
+            private static readonly Color OnBg = new Color(0.184f, 0.353f, 0.329f, 1f);   // #2f5a54
+            private static readonly Color OnText = new Color(0.659f, 0.871f, 0.831f, 1f); // #a8ded4
+
+            public void Refresh()
+            {
+                Toggle t = GetComponent<Toggle>();
+                bool on = t != null && t.isOn;
+                _last = on;
+                _inited = true;
+                if (bg != null)
+                    bg.color = on ? OnBg : UiControlBg;
+                if (outline != null)
+                    outline.effectColor = (_hover || on) ? UiAccent : UiControlBorder;
+                if (label != null)
+                    label.color = on ? OnText : UiTextMain;
+            }
+
+            public void OnPointerEnter(PointerEventData eventData)
+            {
+                _hover = true;
+                Refresh();
+            }
+
+            public void OnPointerExit(PointerEventData eventData)
+            {
+                _hover = false;
+                Refresh();
+            }
+
+            private void Update()
+            {
+                Toggle t = GetComponent<Toggle>();
+                if (t == null)
+                    return;
+                if (!_inited || t.isOn != _last)
+                    Refresh();
+            }
+        }
+
+        private static void ThmStyleToggleButton(Toggle t)
+        {
+            if (t == null)
+                return;
+
+            // 原来的勾选框（Background/Checkmark）不再显示，整块按钮本身就是状态指示
+            Transform cb = t.transform.Find("Background");
+            if (cb != null)
+                cb.gameObject.SetActive(false);
+
+            Image bg = t.GetComponent<Image>();
+            if (bg == null)
+                bg = t.gameObject.AddComponent<Image>();
+            bg.sprite = ThmWhiteSprite();
+            bg.type = Image.Type.Sliced;
+            bg.color = UiControlBg;
+            bg.raycastTarget = true;
+
+            Outline ol = ThmEnsureBorder(bg.gameObject, UiControlBorder);
+            ol.enabled = true;
+
+            Text label = t.GetComponentInChildren<Text>(true);
+            if (label != null)
+            {
+                ThmText(label, 12, UiTextMain);
+                label.alignment = TextAnchor.MiddleCenter;
+                RectTransform lrt = (RectTransform)label.transform;
+                lrt.anchorMin = Vector2.zero;
+                lrt.anchorMax = Vector2.one;
+                lrt.offsetMin = new Vector2(4f, 0f);
+                lrt.offsetMax = new Vector2(-4f, -2f);
+                label.raycastTarget = false;
+                ThmDisableOutline(label.gameObject);
+            }
+
+            // 不用 ColorTint 整体变色，状态由 ThmToggleButtonVisual 控制
+            ColorBlock c = t.colors;
+            c.normalColor = Color.white;
+            c.highlightedColor = Color.white;
+            c.pressedColor = new Color(0.88f, 0.95f, 0.94f, 1f);
+            c.selectedColor = Color.white;
+            c.disabledColor = new Color(1f, 1f, 1f, 0.5f);
+            c.colorMultiplier = 1f;
+            c.fadeDuration = 0.08f;
+            t.colors = c;
+            t.transition = Selectable.Transition.ColorTint;
+
+            ThmToggleButtonVisual v = t.gameObject.GetComponent<ThmToggleButtonVisual>();
+            if (v == null)
+                v = t.gameObject.AddComponent<ThmToggleButtonVisual>();
+            v.bg = bg;
+            v.outline = ol;
+            v.label = label;
+            v.Refresh();
+        }
+
+        #region 分组层级
+
+        // 嵌套层级：每层缩进 12px；组头底色按层级变暗，左侧一条 3px 层级色条，子级再加一条 1px 缩进竖线
+        private const int ThmIndentStep = 12;
+
+        private static Color ThmHeaderDepthBg(int level)
+        {
+            int lv = Mathf.Clamp(level, 0, 2);
+            float k = 1f - 0.12f * lv;
+            return new Color(0.186f * k, 0.291f * k, 0.323f * k, 1f);
+        }
+
+        private static Color ThmHeaderDepthBar(int level)
+        {
+            int lv = Mathf.Clamp(level, 0, 2);
+            float k = 1f - 0.22f * lv;
+            return new Color(0.373f * k, 0.796f * k, 0.722f * k, 1f);
+        }
+
+        private static Image ThmEnsureLeftStrip(RectTransform container, string name, float width, float x)
+        {
+            Transform old = container.Find(name);
+            Image img;
+            if (old != null)
+                img = old.GetComponent<Image>();
+            else
+            {
+                GameObject go = new GameObject(name, typeof(RectTransform));
+                go.transform.SetParent(container, false);
+                img = go.AddComponent<Image>();
+                img.sprite = ThmSolidSprite();
+                img.type = Image.Type.Simple;
+                img.raycastTarget = false;
+            }
+            RectTransform rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.offsetMin = new Vector2(x, 1f);
+            rt.offsetMax = new Vector2(x + width, -1f);
+            img.transform.SetAsFirstSibling();
+            return img;
+        }
+
+        /// <summary>树形分组的组头：按嵌套深度上色 + 左侧层级色条 + 子级缩进竖线。</summary>
+        private void ThmApplyGroupHeader(HeaderDisplay header, int indent)
+        {
+            if (header == null || header.container == null)
+                return;
+            int level = Mathf.Max(0, indent / ThmIndentStep);
+
+            Image bg = header.container.GetComponent<Image>();
+            if (bg != null)
+            {
+                ThmApplyPalette(bg);
+                bg.color = ThmHeaderDepthBg(level);
+            }
+
+            Image bar = ThmEnsureLeftStrip(header.container, "ThmDepthBar", 3f, 1f);
+            bar.enabled = true;
+            bar.color = ThmHeaderDepthBar(level);
+
+            Image spine = ThmEnsureLeftStrip(header.container, "ThmDepthSpine", 1f, 0f);
+            spine.enabled = level > 0;
+            spine.color = new Color(0.24f, 0.30f, 0.36f, 1f);
+
+            if (header.name != null)
+                ThmText(header.name, 13, UiAccent, FontStyle.Bold);
+        }
+
+        #endregion
 
         // 1px 纯描边九宫格（内部透明）：贴在控件自己身上的描边，不会被相邻行盖掉下边
         private static Sprite _thmRingSprite;
@@ -577,6 +775,13 @@ namespace Timeline
                     ThmApplyPalette(bg);
                     bg.color = ThmModelHeaderBg;
                 }
+                // 这些组头不属于树形层级：隐藏分组层级装饰
+                Transform bar = container.Find("ThmDepthBar");
+                if (bar != null)
+                    bar.gameObject.SetActive(false);
+                Transform spine = container.Find("ThmDepthSpine");
+                if (spine != null)
+                    spine.gameObject.SetActive(false);
             }
             if (label != null)
             {
@@ -841,10 +1046,11 @@ namespace Timeline
                 }
                 if (_allToggle != null)
                 {
-                    ThmStyleCheckbox(_allToggle);
-                    Text allLabel = _allToggle.GetComponentInChildren<Text>(true);
-                    if (allLabel != null)
-                        ThmText(allLabel, 12, UiTextMain);
+                    // 「全部」原来是勾选框，改成切换按钮（按下=显示全部轨道）
+                    RectTransform art = (RectTransform)_allToggle.transform;
+                    art.sizeDelta = new Vector2(54f, -4f);
+                    art.anchoredPosition = new Vector2(-4f, -2f);
+                    ThmStyleToggleButton(_allToggle);
                 }
             }
 
@@ -1034,7 +1240,7 @@ namespace Timeline
                                 // 图标本身的颜色在 RawImage 上，tint 必须保持白，否则会被乘暗
                                 ColorBlock cb = pb.colors;
                                 cb.normalColor = Color.white;
-                                cb.highlightedColor = new Color(1.28f, 1.28f, 1.28f, 1f);
+                                cb.highlightedColor = Color.white;
                                 cb.pressedColor = new Color(0.80f, 0.86f, 0.86f, 1f);
                                 cb.selectedColor = Color.white;
                                 cb.disabledColor = new Color(1f, 1f, 1f, 0.35f);
@@ -1168,8 +1374,15 @@ namespace Timeline
                 ThmText(ht, 13, UiAccent, FontStyle.Bold);
                 ht.fontSize = 13;
                 ThmDisableOutline(ht.gameObject);
+                // 左侧给层级色条让出位置（只对横向铺满的文本生效）
+                RectTransform htr = (RectTransform)ht.transform;
+                if (htr.anchorMin.x == 0f && htr.anchorMax.x == 1f)
+                    htr.offsetMin = new Vector2(Mathf.Max(htr.offsetMin.x, 12f), htr.offsetMin.y);
                 InputField hf = hc.Find("InputField").GetComponent<InputField>();
                 ThmStyleInputField(hf);
+                RectTransform hfr = (RectTransform)hf.transform;
+                if (hfr.anchorMin.x == 0f && hfr.anchorMax.x == 1f)
+                    hfr.offsetMin = new Vector2(Mathf.Max(hfr.offsetMin.x, 12f), hfr.offsetMin.y);
                 // 连续多个收起的组之间要有一条边界线
                 ThmAddBottomLine(hc, UiBorder);
             }
