@@ -46,6 +46,10 @@ namespace WorkspaceUI
             DumpPath = Config.Bind("Diagnostics", "Dump file", "workspace_dump.txt",
                 new ConfigDescription("转储文件名，相对 BepInEx 目录；也可写绝对路径"));
 
+            BindWindowPosConfig();
+            // 退出工作室时记住面板位置（Application.quitting 在正常退出时触发）
+            Application.quitting += SaveWindowPos;
+
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
@@ -54,11 +58,14 @@ namespace WorkspaceUI
             TryStart("Start");
             if (Enable.Value)
                 StartCoroutine(StyleRoutine());
+            // 记位置与美化无关，始终启动；内部会等窗口大小稳定后再生效
+            StartCoroutine(RestoreWindowPosWhenReady());
         }
 
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SaveWindowPos();
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)

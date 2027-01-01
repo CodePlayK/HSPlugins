@@ -333,6 +333,8 @@ namespace Timeline
         internal static ConfigEntry<Autoplay> ConfigAutoplay { get; private set; }
         internal static ConfigEntry<float> ConfigLoopGroupWindowX { get; private set; }
         internal static ConfigEntry<float> ConfigLoopGroupWindowY { get; private set; }
+        internal static ConfigEntry<float> ConfigWindowX { get; private set; }
+        internal static ConfigEntry<float> ConfigWindowY { get; private set; }
 
         internal enum Autoplay
         {
@@ -355,6 +357,11 @@ namespace Timeline
             ConfigAutoplay = Config.Bind("Config", "Autoplay", Autoplay.Ignore);
             ConfigLoopGroupWindowX = Config.Bind("Loop Group Editor", "Window X", -999f, "Remembered editor window X");
             ConfigLoopGroupWindowY = Config.Bind("Loop Group Editor", "Window Y", -999f, "Remembered editor window Y");
+            ConfigWindowX = Config.Bind("Window Position", "Window X", WindowPosUnset, "Remembered timeline main window X (canvas coordinates, auto-written on exit)");
+            ConfigWindowY = Config.Bind("Window Position", "Window Y", WindowPosUnset, "Remembered timeline main window Y (canvas coordinates, auto-written on exit)");
+
+            // 退出时把主窗口位置写进配置，下次启动等窗口大小稳定后恢复
+            Application.quitting += SaveWindowPos;
 
             _self = this;
             Logger = base.Logger;
@@ -549,6 +556,78 @@ namespace Timeline
 
             InterpolateAfter();
         }
+
+        #region Window Position Memory
+
+        private const float WindowPosUnset = -99999f;
+
+        /// <summary>退出前记录时间轴主窗口位置；下次启动在窗口大小稳定后恢复。</summary>
+        private void SaveWindowPos()
+        {
+            if (_timelineWindow == null)
+                return;
+            try
+            {
+                ConfigWindowX.Value = _timelineWindow.anchoredPosition.x;
+                ConfigWindowY.Value = _timelineWindow.anchoredPosition.y;
+                Config.Save();
+            }
+            catch (Exception e)
+            {
+                Logger.LogError("Failed to save window position: " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// 等 Screen 尺寸连续 20 帧不变后再恢复窗口位置。
+        /// KKS_StartupWindowSize 会在进入工作室几帧后才应用配置的分辨率并可能移动窗口，
+        /// 恢复得太早会被分辨率变化顶掉，夹取范围也会用错屏幕尺寸；超时 15 秒则兜底直接恢复。
+        /// </summary>
+        private IEnumerator RestoreWindowPosWhenReady()
+        {
+            int lastW = -1;
+            int lastH = -1;
+            int stableFrames = 0;
+            float deadline = Time.realtimeSinceStartup + 15f;
+            while (stableFrames < 20 && Time.realtimeSinceStartup < deadline)
+            {
+                if (Screen.width == lastW && Screen.height == lastH)
+                    stableFrames++;
+                else
+                {
+                    stableFrames = 0;
+                    lastW = Screen.width;
+                    lastH = Screen.height;
+                }
+                yield return null;
+            }
+
+            if (_timelineWindow == null || ConfigWindowX.Value < -90000f || ConfigWindowY.Value < -90000f)
+                yield break;
+
+            _timelineWindow.anchoredPosition = new Vector2(ConfigWindowX.Value, ConfigWindowY.Value);
+            ClampWindowInsideCanvas(_timelineWindow, (RectTransform)_ui.transform);
+        }
+
+        /// <summary>与拖动时的 MovableWindow.Limit 同一套夹取：窗口整体保持在画布内。</summary>
+        private static void ClampWindowInsideCanvas(RectTransform window, RectTransform canvas)
+        {
+            if (window == null || canvas == null || !window.gameObject.activeInHierarchy)
+                return;
+            Vector3[] w = new Vector3[4];
+            Vector3[] c = new Vector3[4];
+            window.GetWorldCorners(w);
+            canvas.GetWorldCorners(c);
+            Vector3 shift = Vector3.zero;
+            if (w[0].x < c[0].x) shift.x = c[0].x - w[0].x;
+            if (w[2].x > c[2].x) shift.x = c[2].x - w[2].x;
+            if (w[0].y < c[0].y) shift.y = c[0].y - w[0].y;
+            if (w[2].y > c[2].y) shift.y = c[2].y - w[2].y;
+            if (shift != Vector3.zero)
+                window.position += shift;
+        }
+
+        #endregion
         #endregion
 
         #region Public Methods
@@ -952,6 +1031,7 @@ namespace Timeline
             //Timeline window
             _timelineWindow = (RectTransform)_ui.transform.Find("Timeline Window");
             UIUtility.MakeObjectDraggable((RectTransform)_ui.transform.Find("Timeline Window/Top Container"), _timelineWindow, (RectTransform)_ui.transform);
+            StartCoroutine(RestoreWindowPosWhenReady());
             _helpPanel = _ui.transform.Find("Timeline Window/Help Panel").gameObject;
             _singleFilesPanel = _ui.transform.Find("Timeline Window/Single Files Panel").gameObject;
             _singleFilesContainer = (RectTransform)_singleFilesPanel.transform.Find("Main Container/Scroll View/Viewport/Content");
