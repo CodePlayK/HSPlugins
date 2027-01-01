@@ -335,6 +335,8 @@ namespace Timeline
         internal static ConfigEntry<float> ConfigLoopGroupWindowY { get; private set; }
         internal static ConfigEntry<float> ConfigWindowX { get; private set; }
         internal static ConfigEntry<float> ConfigWindowY { get; private set; }
+        internal static ConfigEntry<float> ConfigWindowWidth { get; private set; }
+        internal static ConfigEntry<float> ConfigWindowHeight { get; private set; }
 
         internal enum Autoplay
         {
@@ -359,6 +361,8 @@ namespace Timeline
             ConfigLoopGroupWindowY = Config.Bind("Loop Group Editor", "Window Y", -999f, "Remembered editor window Y");
             ConfigWindowX = Config.Bind("Window Position", "Window X", WindowPosUnset, "Remembered timeline main window X (canvas coordinates, auto-written on exit)");
             ConfigWindowY = Config.Bind("Window Position", "Window Y", WindowPosUnset, "Remembered timeline main window Y (canvas coordinates, auto-written on exit)");
+            ConfigWindowWidth = Config.Bind("Window Position", "Window Width", WindowSizeUnset, "Remembered timeline main window width (auto-written on exit)");
+            ConfigWindowHeight = Config.Bind("Window Position", "Window Height", WindowSizeUnset, "Remembered timeline main window height (auto-written on exit)");
 
             // 退出时把主窗口位置写进配置，下次启动等窗口大小稳定后恢复
             Application.quitting += SaveWindowPos;
@@ -560,8 +564,9 @@ namespace Timeline
         #region Window Position Memory
 
         private const float WindowPosUnset = -99999f;
+        private const float WindowSizeUnset = -1f;
 
-        /// <summary>退出前记录时间轴主窗口位置；下次启动在窗口大小稳定后恢复。</summary>
+        /// <summary>退出前记录时间轴主窗口位置与尺寸；下次启动在窗口大小稳定后恢复。</summary>
         private void SaveWindowPos()
         {
             if (_timelineWindow == null)
@@ -570,6 +575,8 @@ namespace Timeline
             {
                 ConfigWindowX.Value = _timelineWindow.anchoredPosition.x;
                 ConfigWindowY.Value = _timelineWindow.anchoredPosition.y;
+                ConfigWindowWidth.Value = _timelineWindow.sizeDelta.x;
+                ConfigWindowHeight.Value = _timelineWindow.sizeDelta.y;
                 Config.Save();
             }
             catch (Exception e)
@@ -604,6 +611,15 @@ namespace Timeline
 
             if (_timelineWindow == null || ConfigWindowX.Value < -90000f || ConfigWindowY.Value < -90000f)
                 yield break;
+
+            // 尺寸：与 Resize Handle（OnResizeWindow）同一套夹取范围
+            if (ConfigWindowWidth.Value > 300f && ConfigWindowHeight.Value > 150f)
+            {
+                Vector2 canvasSize = ((RectTransform)_ui.transform).rect.size;
+                float w = Mathf.Clamp(ConfigWindowWidth.Value, 615f, canvasSize.x * 0.85f);
+                float h = Mathf.Clamp(ConfigWindowHeight.Value, 330f, canvasSize.y * 0.85f);
+                _timelineWindow.sizeDelta = new Vector2(w, h);
+            }
 
             _timelineWindow.anchoredPosition = new Vector2(ConfigWindowX.Value, ConfigWindowY.Value);
             ClampWindowInsideCanvas(_timelineWindow, (RectTransform)_ui.transform);

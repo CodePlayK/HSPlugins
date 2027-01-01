@@ -6,9 +6,12 @@ namespace WorkspaceUI
 {
     /// <summary>
     /// Workspace 面板「记住窗口位置」。
-    /// 面板可以用原生标题栏拖到任何位置；退出工作室时把位置写进配置，
-    /// 下次启动等到窗口大小稳定（KKS_StartupWindowSize 会在进入工作室几帧后才应用配置的分辨率）
-    /// 再恢复，并按原生拖动的同一套规则把整个面板夹回屏幕内。
+    /// 面板结构：Canvas Object List 是缩放适配屏幕的子 Canvas 容器（永远停在屏幕中心，不会动），
+    /// 真正被拖动的是它下面带 DragObject 组件的 Image Bar（名义上是标题栏，实际承载了整个窗口：
+    /// 标题、关闭按钮、树视图都是它的子物体，拖动时 DragObject 改的是它自己的 anchoredPosition）。
+    /// 所以保存/恢复的目标必须是 Image Bar，而不是外层 Canvas 容器。
+    /// 退出工作室时把位置写进配置，下次启动等到窗口大小稳定（KKS_StartupWindowSize 会在进入工作室
+    /// 几帧后才应用配置的分辨率）再恢复，并按 DragObject 同一套思路把窗口夹回画布内。
     /// 该功能独立于主题美化的 Enable 开关：关掉美化也照样记位置。
     /// </summary>
     public partial class WorkspaceUIPlugin
@@ -45,7 +48,10 @@ namespace WorkspaceUI
             if (panel == null)
                 yield break;
 
-            _panelRt = panel as RectTransform;
+            // 真正被拖动的是带 DragObject 的 Image Bar；外层 Canvas 容器永远在屏幕中心，保存它没有意义
+            DragObject drag = panel.GetComponentInChildren<DragObject>(true);
+            _panelRt = (drag != null ? drag.transform : panel) as RectTransform;
+            Log.LogInfo("窗口位置：拖动节点 = " + FullPath(_panelRt) + ", pos = " + _panelRt.anchoredPosition);
             yield return null;
 
             // 等窗口大小稳定：恢复得太早会被 StartupWindowSize 的分辨率变化顶掉，夹取也会用错屏幕尺寸
@@ -71,6 +77,7 @@ namespace WorkspaceUI
 
             _panelRt.anchoredPosition = new Vector2(WindowPosX.Value, WindowPosY.Value);
             ClampWindowInsideCanvas(_panelRt);
+            Log.LogInfo("窗口位置：已恢复 pos = " + _panelRt.anchoredPosition);
         }
 
         /// <summary>退出前记录面板位置。</summary>
@@ -83,11 +90,25 @@ namespace WorkspaceUI
                 WindowPosX.Value = _panelRt.anchoredPosition.x;
                 WindowPosY.Value = _panelRt.anchoredPosition.y;
                 Config.Save();
+                Log.LogInfo("窗口位置：已保存 pos = " + _panelRt.anchoredPosition);
             }
             catch (System.Exception e)
             {
                 Log.LogWarning("Failed to save window position: " + e.Message);
             }
+        }
+
+        private static string FullPath(Transform t)
+        {
+            if (t == null)
+                return "null";
+            string path = t.name;
+            while (t.parent != null)
+            {
+                t = t.parent;
+                path = t.name + "/" + path;
+            }
+            return path;
         }
 
         /// <summary>与原生 UI_DragWindow 的夹取同一套思路：整个面板保持在画布（屏幕）内。</summary>
