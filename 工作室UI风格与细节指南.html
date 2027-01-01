@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作室 UI 风格与细节指南</title>
+<!-- cover:variant=title, reason=设计规范类文档用居中封面，克制正式 -->
+<!-- visual:images=0, art=none, icons=none, motion=none, reason=规范文档以数据与色卡为主，装饰会干扰查阅 -->
+<style>
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { min-height: 100%; }
+body {
+  position: relative;
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", "Noto Sans SC", sans-serif;
+  color: #1F2329;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  background: linear-gradient(160deg, #F9FAFC 0%, #FFFFFF 45%, #E3EEFF 100%);
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 35% at 12% 8%, rgba(255,255,255,0.55) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 88% 90%, rgba(255,255,255,0.45) 0%, transparent 55%);
+}
+body > * { position: relative; z-index: 1; }
+
+/* ========== 封面 ========== */
+.title {
+  position: relative;
+  overflow: hidden;
+  padding: 56px 40px;
+  text-align: center;
+  background: linear-gradient(135deg, #3C67FF 0%, #4E8CFF 50%, #13C2C2 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+}
+.title::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 18% 82%, rgba(255,255,255,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 40% at 82% 18%, rgba(255,255,255,0.08) 0%, transparent 55%);
+  pointer-events: none;
+}
+.title > *:not([data-decor="true"]) { position: relative; z-index: 1; }
+.title h1 { font-size: 28px; font-weight: 800; margin: 0 0 14px 0; letter-spacing: 1px; color: #ffffff; }
+.title .accent-line {
+  width: 48px; height: 3px; background: rgba(255,255,255,0.85);
+  margin: 0 auto 18px; border-radius: 2px;
+}
+.title p { font-size: 15px; color: rgba(255,255,255,0.88); margin: 0; line-height: 1.7; }
+
+/* ========== 章节标题 ========== */
+h1.heading {
+  font-size: 28px;
+  color: #3C67FF;
+  margin: 36px 0 16px 0;
+  font-weight: 700;
+  border-left: 4px solid #13C2C2;
+  padding-left: 16px;
+}
+h2.heading {
+  font-size: 22px;
+  color: #3C67FF;
+  margin: 28px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #DCE6FF;
+  font-weight: 600;
+}
+h3.sub {
+  font-size: 17px;
+  color: #2B4FD4;
+  margin: 22px 0 10px;
+  font-weight: 700;
+}
+
+/* ========== 正文 / 列表 ========== */
+.paragraph { font-size: 15px; color: #1F2329; line-height: 1.8; margin: 0 0 16px 0; }
+.list { margin: 0 0 16px 0; padding-left: 24px; font-size: 15px; color: #1F2329; line-height: 1.8; }
+.list li { margin-bottom: 8px; }
+.list li::marker { color: #13C2C2; }
+
+/* ========== 正文区卡片化容器 ========== */
+.doc-section {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin: 0 0 16px 0;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+}
+.doc-section.alt { background: #E9F1FD; box-shadow: none; }
+.doc-section > :last-child { margin-bottom: 0; }
+
+/* ========== callout ========== */
+.callout {
+  margin: 0 0 16px 0;
+  padding: 16px 24px;
+  background: #D8F5F5;
+  border-left: 4px solid #13C2C2;
+  border-radius: 8px;
+}
+.callout[data-variant="warning"] { background: #FFF3E0; border-left-color: #FE9611; }
+.callout[data-variant="quote"]   { background: #f0fdfa; border-left-color: #14b8a6; }
+.callout p { font-size: 15px; color: #1F2329; margin: 0; line-height: 1.8; }
+
+/* ========== 表格 ========== */
+.table-wrap {
+  background: #FFFFFF;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  overflow: hidden;
+  margin: 0 0 16px 0;
+}
+.table-caption {
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #DCE6FF, #D8F5F5);
+  color: #3C67FF;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  border-bottom: 1px solid #E3E6EB;
+}
+table.table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+table.table thead th {
+  padding: 10px 12px;
+  text-align: left;
+  background: #DCE6FF;
+  color: #3C67FF;
+  font-weight: 700;
+  border-bottom: 2px solid #E3E6EB;
+  word-break: break-word;
+}
+table.table tbody td { padding: 10px 12px; border-bottom: 1px solid #E3E6EB; color: #1F2329; word-break: break-word; vertical-align: top; }
+table.table tbody tr:last-child td { border-bottom: none; }
+table.table tbody tr:hover { background: #D8F5F5; }
+table.table code { font-size: 12.5px; color: #2B4FD4; background: #EAF2FF; padding: 1px 4px; border-radius: 3px; }
+
+/* ========== 色卡 ========== */
+.swatch {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.22);
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.swatch-lg {
+  display: inline-block;
+  width: 100%; height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.15);
+}
+.hex { font-family: 'Cascadia Code', 'SF Mono', Consolas, monospace; font-size: 12.5px; color: #5C6273; }
+
+/* ========== stat ========== */
+.stat-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px 0; }
+.stat {
+  flex: 1 1 170px;
+  min-width: 0;
+  text-align: center;
+  padding: 20px 16px;
+  background: #FFFFFF;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border-top: 3px solid #13C2C2;
+}
+.stat .num { font-size: 26px; color: #0FA0A0; font-weight: 800; line-height: 1.1; }
+.stat .label { font-size: 12px; color: #5C6273; margin-top: 6px; }
+
+/* ========== card ========== */
+.card-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 16px 0; }
+.card-grid[data-cols="2"] .card { flex: 1 1 calc((100% - 16px) / 2); min-width: 0; }
+.card-grid[data-cols="3"] .card { flex: 1 1 calc((100% - 32px) / 3); min-width: 0; }
+.card {
+  flex: 1;
+  background: #FFFFFF;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border-top: 3px solid #13C2C2;
+}
+.card h3 { font-size: 17px; color: #3C67FF; margin: 0 0 8px 0; font-weight: 700; }
+.card p  { font-size: 14px; color: #5C6273; margin: 0; line-height: 1.7; }
+
+/* ========== code ========== */
+.code {
+  background: #1e293b;
+  color: #e2e8f0;
+  padding: 16px 24px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-x: auto;
+  margin: 0 0 16px 0;
+  font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', 'Source Code Pro', Consolas, monospace;
+}
+
+/* ========== 尾页 ========== */
+.end_page {
+  margin-top: 24px;
+  padding: 56px 24px;
+  text-align: center;
+  background: linear-gradient(135deg, #DCE6FF 0%, #D8F5F5 100%);
+  border-radius: 16px;
+}
+.end_page h1 { font-size: 28px; color: #3C67FF; margin: 0 0 16px 0; font-weight: 800; }
+.end_page p  { font-size: 15px; color: #5C6273; margin: 0; line-height: 1.8; }
+
+/* ========== 响应式 ========== */
+@media screen and (max-width: 600px) {
+  body { padding: 16px !important; }
+  h1.heading { font-size: 22px; }
+  h2.heading { font-size: 18px; }
+  .card-grid { flex-direction: column; }
+}
+
+/* ========== 打印优化 ========== */
+@media print {
+  body {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #F7F8FA;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body::before { display: none; }
+  .title, .end_page { border-radius: 0; box-shadow: none; }
+  .doc-section, .card, .stat, .table-wrap { box-shadow: none; border: 1px solid #E3E6EB; }
+  section { break-inside: auto !important; }
+  .stat-grid[data-cols="4"] { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat-grid[data-cols="4"] .stat { flex: none; min-width: 0; padding: 16px 8px; }
+  .stat-grid[data-cols="4"] .stat .num { font-size: 22px; }
+  .stat-grid[data-cols="4"] .stat .label { font-size: 10px; margin-top: 4px; }
+}
+</style>
+</head>
+<body class="mode-doc" data-palette="ink-blue">
+
+  <section class="title">
+    <h1>工作室 UI 风格与细节指南</h1>
+    <div class="accent-line"></div>
+    <p>面向 Koikatsu Studio 插件界面的统一视觉规范 · 配色 / 字号 / 组件 / 避坑清单</p>
+  </section>
+
+  <h1 class="heading">一、适用范围与设计原则</h1>
+
+  <div class="doc-section">
+    <p class="paragraph">本文档沉淀自 Timeline / 关键帧 / 循环组三个界面的整轮重做。凡是工作室里的自绘 UI（插件窗口、工具面板、弹层、列表），都按这一套执行，保证换界面不换观感。</p>
+    <ul class="list">
+      <li><strong>深色专业工作站感</strong>：米色纸感、纯白、浅灰底一律不用；整体压在中低明度，靠留白和 1px 线分层。</li>
+      <li><strong>四档明度分层</strong>：窗口底 → 工作区 → 面板 → 控件，一档比一档亮；凹陷区域（列表、输入框、树）反而更暗。不许出现纯黑。</li>
+      <li><strong>克制的高亮</strong>：全界面只有一种强调色（青绿）。它只出现在选中、开关打开、主操作按钮、播放头、焦点框上，面积小、次数少。</li>
+      <li><strong>hover 只亮边框，不变底色</strong>：整体变亮会让界面闪烁、层次塌陷；悬停一律用 1px 强调描边提示。</li>
+      <li><strong>颜色全部集中</strong>：所有色值只写在主题文件或主题常量里，业务代码不出现十六进制字面量，便于整体换肤。</li>
+    </ul>
+  </div>
+
+  <div class="callout" data-variant="tip">
+    <p>判断一段界面是否合规的最快方法：截图后去掉颜色只看灰度——层次仍然清楚，说明明度分层做到了；如果必须靠颜色才能分清区块，说明底色分级没做。</p>
+  </div>
+
+  <div class="stat-grid" data-cols="4">
+    <div class="stat"><div class="num">4 档</div><div class="label">底明度层级</div></div>
+    <div class="stat"><div class="num">13px</div><div class="label">默认正文/控件字号</div></div>
+    <div class="stat"><div class="num">1px</div><div class="label">描边与分隔线厚度</div></div>
+    <div class="stat"><div class="num">12px</div><div class="label">分组缩进步长</div></div>
+  </div>
+
+  <h1 class="heading">二、配色体系</h1>
+
+  <h2 class="heading">2.1 结构色（四档分层）</h2>
+
+  <div class="table-wrap">
+    <div class="table-caption">结构色板：从最暗的凹槽到最亮的控件</div>
+    <table class="table" data-caption="结构色板">
+      <colgroup>
+        <col style="width:18%"><col style="width:20%"><col style="width:16%"><col style="width:46%">
+      </colgroup>
+      <thead>
+        <tr><th>层级</th><th>用途</th><th>色值</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="swatch" style="background:#141a22"></span>凹槽</td>
+          <td>列表底、输入框、树形区、标尺缺口</td>
+          <td><span class="hex">#141a22</span></td>
+          <td>全界面最暗。凡是“内容嵌在里面”的容器都用它，产生内凹感。</td>
+        </tr>
+        <tr>
+          <td><span class="swatch" style="background:#1a1f26"></span>窗口底</td>
+          <td>窗口最外层背景</td>
+          <td><span class="hex">#1a1f26</span></td>
+          <td>不要更暗；不要用纯黑，纯黑会让上层的深灰失去对比。</td>
+        </tr>
+        <tr>
+          <td><span class="swatch" style="background:#1b222f"></span>工作区</td>
+          <td>标签页内容区、主内容背景</td>
+          <td><span class="hex">#1b222f</span></td>
+          <td>比窗口底亮一点点即可，用于区分“框”与“内容”。</td>
+        </tr>
+        <tr>
+          <td><span class="swatch" style="background:#252e3c"></span>面板</td>
+          <td>面板、顶栏、卡片、表头条、标尺条</td>
+          <td><span class="hex">#252e3c</span></td>
+          <td>承载信息的主体层。表头与时间标尺必须同色，否则顶部会断成两截。</td>
+        </tr>
+        <tr>
+          <td><span class="swatch" style="background:#323c4a"></span>控件</td>
+          <td>按钮、勾选框、开关底色</td>
+          <td><span class="hex">#323c4a</span></td>
+          <td>可点击元素的默认底；按下时换成深青底 <span class="hex">#2f5a54</span>。</td>
+        </tr>
+        <tr>
+          <td><span class="swatch" style="background:#404c5d"></span>控件悬停</td>
+          <td>仅用于需要“变亮”提示的场合</td>
+          <td><span class="hex">#404c5d</span></td>
+          <td>新规范里按钮 hover 不再改底色，此色保留给菜单项、滚动条等。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="heading">2.2 线条与分隔</h2>
+
+  <div class="table-wrap">
+    <div class="table-caption">描边与分隔线</div>
+    <table class="table" data-caption="描边与分隔线">
+      <colgroup>
+        <col style="width:22%"><col style="width:18%"><col style="width:60%">
+      </colgroup>
+      <thead>
+        <tr><th>用途</th><th>色值</th><th>规则</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>面板 / 分区边框</td><td><span class="hex">#34404d</span></td><td>1px 硬边，不做发光、不做圆角过大（4~5px 上限）。</td></tr>
+        <tr><td>控件边框</td><td><span class="hex">#4f5f71</span></td><td>1px，常态色；hover 时整圈换成强调色。</td></tr>
+        <tr><td>分区竖向分隔线</td><td><span class="hex">#34404d</span></td><td>左右两块内容之间贯穿整高的 1px 线，让“分区”看起来是刻意的。</td></tr>
+        <tr><td>组头下方分隔线</td><td><span class="hex">#34404d</span></td><td>贴在组头内侧底部 1px，用于区分连续收起的多个组。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="heading">2.3 强调色与状态色</h2>
+
+  <div class="table-wrap">
+    <div class="table-caption">强调与状态色（全局唯一强调色 + 少量语义色）</div>
+    <table class="table" data-caption="强调与状态色">
+      <colgroup>
+        <col style="width:20%"><col style="width:16%"><col style="width:64%">
+      </colgroup>
+      <thead>
+        <tr><th>语义</th><th>色值</th><th>使用场合</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:#5fcbb8"></span>强调</td><td><span class="hex">#5fcbb8</span></td><td>选中描边、开关打开、播放头、焦点框、hover 边框、强调文字。</td></tr>
+        <tr><td><span class="swatch" style="background:#72d8c6"></span>强调亮</td><td><span class="hex">#72d8c6</span></td><td>强调元素的 hover / 按下前的过渡峰值；主按钮 hover 边框。</td></tr>
+        <tr><td><span class="swatch" style="background:#4aa196"></span>强调暗</td><td><span class="hex">#4aa196</span></td><td>强调色元素的按下态、选中框内的低调描边。</td></tr>
+        <tr><td><span class="swatch" style="background:#2f5a54"></span>选中底</td><td><span class="hex">#2f5a54</span></td><td>列表行选中、开关打开、「全部」按钮按下、菜单项按下。</td></tr>
+        <tr><td><span class="swatch" style="background:#0b1f1b"></span>强调底文字</td><td><span class="hex">#0b1f1b</span></td><td>放在强调实底上的文字色（主按钮），不要用纯黑或白色。</td></tr>
+        <tr><td><span class="swatch" style="background:#a8ded4"></span>浅青字</td><td><span class="hex">#a8ded4</span></td><td>深青底上的次级强调文字（开关打开时的标签）。</td></tr>
+        <tr><td><span class="swatch" style="background:#6b3c3c"></span>危险</td><td><span class="hex">#6b3c3c</span></td><td>删除类按钮底；文字用 <span class="hex">#ffe5e5</span>，边框 <span class="hex">#8f5757</span>。</td></tr>
+        <tr><td><span class="swatch" style="background:#5c4d24"></span>警告</td><td><span class="hex">#5c4d24</span></td><td>烘焙 / 清除烘焙等需谨慎的操作；文字用 <span class="hex">#ffdb8c</span>。</td></tr>
+        <tr><td><span class="swatch" style="background:#61c7ff"></span>数据蓝</td><td><span class="hex">#61c7ff</span></td><td>特殊数据点（如烘焙帧），与强调色区分开，不抢选中态。</td></tr>
+        <tr><td><span class="swatch" style="background:#e6b06a"></span>琥珀</td><td><span class="hex">#e6b06a</span></td><td>区间、时间范围、次一级高亮（如选中关键帧的备选色）。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="heading">2.4 文字色</h2>
+
+  <div class="doc-section">
+    <ul class="list">
+      <li><span class="swatch" style="background:#e8ecf2"></span><strong>主文字 <span class="hex">#e8ecf2</span></strong>：正文、列表项、数值。不要用纯白，纯白在深底上会糊。</li>
+      <li><span class="swatch" style="background:#93a1b1"></span><strong>次要文字 <span class="hex">#93a1b1</span></strong>：标签、单位、说明、占位符、未激活行。</li>
+      <li><span class="swatch" style="background:#a8ded4"></span><strong>青字 <span class="hex">#a8ded4</span></strong>：深青底上的强调文字（开着状态的开关文案）。</li>
+      <li><span class="swatch" style="background:#7fb8ea"></span><strong>蓝字 <span class="hex">#7fb8ea</span></strong>：区间 / 范围类信息。</li>
+    </ul>
+  </div>
+
+  <div class="callout" data-variant="warning">
+    <p>禁止项：纯黑底、霓虹色、玻璃拟态（毛玻璃 + 大阴影）、大圆角（≥8px 的卡片圆角只留给弹窗卡片）、渐变按钮、彩色发光边框。任意一条出现都会让界面脱离这套体系。</p>
+  </div>
+
+  <h1 class="heading">三、字体与字号层级</h1>
+
+  <div class="table-wrap">
+    <div class="table-caption">字号层级（统一微软雅黑 / 系统字体，不加字重滥用）</div>
+    <table class="table" data-caption="字号层级">
+      <colgroup>
+        <col style="width:14%"><col style="width:16%"><col style="width:16%"><col style="width:54%">
+      </colgroup>
+      <thead>
+        <tr><th>字号</th><th>字重</th><th>用途</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>17px</td><td>粗</td><td>分区大标题</td><td>强调色，仅在窗口主分区出现。</td></tr>
+        <tr><td>14px</td><td>粗</td><td>面板标题、按钮文字</td><td>按钮文字一律 14px；主标题用强调色，普通标题用主文字色。</td></tr>
+        <tr><td>13px</td><td>常规</td><td>正文、列表项、输入框、菜单项</td><td>默认字号。组头文字用 13px 加粗 + 强调色。</td></tr>
+        <tr><td>12px</td><td>常规</td><td>次要说明、开关标签、通知文字</td><td>次要文字色。</td></tr>
+        <tr><td>10~11px</td><td>常规</td><td>时间刻度、单位标注</td><td>只在信息密度极高的地方（时间轴刻度）使用。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">四、组件规范</h1>
+
+  <h2 class="heading">4.1 按钮</h2>
+
+  <div class="table-wrap">
+    <div class="table-caption">按钮四态（常态 / 悬停 / 按下 / 禁用）</div>
+    <table class="table" data-caption="按钮四态">
+      <colgroup>
+        <col style="width:16%"><col style="width:21%"><col style="width:21%"><col style="width:21%"><col style="width:21%">
+      </colgroup>
+      <thead>
+        <tr><th>类型</th><th>常态</th><th>悬停</th><th>按下</th><th>文字色</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>普通按钮</td>
+          <td>控件底 + 1px 控件边框</td>
+          <td>底色不变，边框换强调色</td>
+          <td>底换深青 <span class="hex">#2f5a54</span></td>
+          <td>主文字</td>
+        </tr>
+        <tr>
+          <td>主操作按钮</td>
+          <td>强调实底 + 强调边框</td>
+          <td>边框换强调亮色</td>
+          <td>底换强调暗</td>
+          <td><span class="hex">#0b1f1b</span></td>
+        </tr>
+        <tr>
+          <td>危险按钮</td>
+          <td>暗红底 + 暗红边框</td>
+          <td>边框换强调色</td>
+          <td>更深红底</td>
+          <td><span class="hex">#ffe5e5</span></td>
+        </tr>
+        <tr>
+          <td>警告按钮</td>
+          <td>暗黄底 + 控件边框</td>
+          <td>边框换强调色</td>
+          <td>更暗黄底</td>
+          <td><span class="hex">#ffdb8c</span></td>
+        </tr>
+        <tr>
+          <td>图标按钮</td>
+          <td>无底，图标主文字色</td>
+          <td>图标换强调亮色</td>
+          <td>图标换强调暗色</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <p><strong>悬停必须用“内嵌一圈 1px 圆角描边”，不要用 Unity 的 Outline 外描边。</strong>Outline 是画在矩形外侧的，按钮竖排时上下两条边会被相邻按钮盖住，只剩左右两条残缺细边——看起来像渲染残留，这也是最容易返工的一条。内嵌描边贴在按钮自己身上，任何排布都完整闭合。</p>
+  </div>
+
+  <h2 class="heading">4.2 勾选框与切换按钮</h2>
+
+  <div class="card-grid" data-cols="3" data-layout="row">
+    <div class="card">
+      <h3>勾选框</h3>
+      <p>列表内 12×12，表单内 22×22。方框底色 #323c4a、1px 控件边框；勾用强调色；按下换深青底，hover 只亮边框。</p>
+    </div>
+    <div class="card">
+      <h3>切换按钮</h3>
+      <p>用于「全部」这类开关：整块可点，未选是控件底 + 1px 边框，选中是深青底 + 强调边框 + 浅青文字，比小勾选框更容易点中。</p>
+    </div>
+    <div class="card">
+      <h3>尺寸口径</h3>
+      <p>勾选框不得拉伸成整行高，必须保持正方形；文本左边距至少让开方框宽度 + 4px，否则长名字会压住勾。</p>
+    </div>
+  </div>
+
+  <h2 class="heading">4.3 输入框与滚动条</h2>
+
+  <div class="doc-section">
+    <ul class="list">
+      <li><strong>输入框</strong>：凹槽底 <span class="hex">#141a22</span>，1px 控件边框，文字 13px 主文字色，占位符次要色。hover 只提亮底色一档，不换边框色。</li>
+      <li><strong>滚动条</strong>：细、半透明、默认几乎看不见。拖动把常态 <span class="hex">#7a8496</span> 半透明（明度约 0.46~0.60、不透明度 0.30），hover 提到 0.52，按下换成强调色 0.80。</li>
+      <li><strong>宽度</strong>：内容型列表用 8px；只有一屏一个滚动条的主区域才允许 20px。改宽度时必须同步调整轨道与滑动区的偏移，否则拖动把会错位。</li>
+    </ul>
+  </div>
+
+  <h2 class="heading">4.4 列表行</h2>
+
+  <div class="table-wrap">
+    <div class="table-caption">列表行配色与交互</div>
+    <table class="table" data-caption="列表行配色">
+      <colgroup>
+        <col style="width:22%"><col style="width:78%">
+      </colgroup>
+      <thead>
+        <tr><th>状态</th><th>做法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>普通行</td><td>奇偶交错 <span class="hex">#1f2836</span> / <span class="hex">#222c3a</span>，差值很小，只用于避免大片死板。</td></tr>
+        <tr><td>悬停</td><td>行内侧 1px 强调描边（同样不要外描边），底色不动。</td></tr>
+        <tr><td>选中</td><td>整行换 <span class="hex">#2f5a54</span>；若列表与另一侧时间带对应，两侧必须同色，不要一半深一半浅。</td></tr>
+        <tr><td>携带用户色</td><td>行底 = 用户色与底色按约 34% 混合；默认白视为“未自定义”，不要当成用户选了白色。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="heading">4.5 分组层级</h2>
+
+  <div class="doc-section">
+    <p class="paragraph">树形列表最容易“看不出层级”。三条同时用，缺一条都会变平：</p>
+    <ul class="list">
+      <li><strong>缩进</strong>：每层缩进 12px，行背景随缩进右移，左侧留出凹槽色的缩进通道。</li>
+      <li><strong>分级底色</strong>：组头底色带一点强调色倾向，越深越暗（每级乘 0.88）；轨道行保持中性蓝灰，两者色相不同，一眼能分出“这是组、那是轨”。</li>
+      <li><strong>层级标记</strong>：组头左侧 3px 垂直色条（强调色，越深越暗），子级再加 1px 缩进竖线当导轨。</li>
+    </ul>
+    <p class="paragraph">组头文字 13px 加粗强调色，底部 1px 分隔线；折叠后的组之间也必须留分隔线。</p>
+  </div>
+
+  <h2 class="heading">4.6 时间轴专用件</h2>
+
+  <div class="table-wrap">
+    <div class="table-caption">时间轴元素（刻度 / 关键帧 / 游标 / 区间）</div>
+    <table class="table" data-caption="时间轴元素">
+      <colgroup>
+        <col style="width:18%"><col style="width:24%"><col style="width:58%">
+      </colgroup>
+      <thead>
+        <tr><th>元素</th><th>规格</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>标尺刻度</td>
+          <td>1px，<span class="hex">#d1dbe8</span>，不透明度 0.95</td>
+          <td>必须亮于背景；刻度文字 10px 次要色，左对齐贴住刻度右侧 4px。</td>
+        </tr>
+        <tr>
+          <td>轨道区刻度线</td>
+          <td>1px，同色，不透明度 0.42</td>
+          <td>贯穿轨道区，比标尺刻度淡一档，避免抢关键帧；不要依赖底层网格贴图自带的线，那通常是近黑的。</td>
+        </tr>
+        <tr>
+          <td>关键帧</td>
+          <td>普通 <span class="hex">#ff706b</span>、选中 <span class="hex">#ffd65c</span>、烘焙 <span class="hex">#61c7ff</span></td>
+          <td>菱形外加 1px 暗描边（约 <span class="hex">#0a0d0f</span>、0.9 不透明），亮底暗底上都能立住。</td>
+        </tr>
+        <tr>
+          <td>播放游标</td>
+          <td>2px 强调色竖线 + 顶端倒三角</td>
+          <td>三角高度 = 标尺条实际渲染高度，宽度取其 1.25 倍；若标尺在嵌套 Canvas 里被放大，必须用 lossyScale 折算，否则永远矮一截。</td>
+        </tr>
+        <tr>
+          <td>循环区间</td>
+          <td>填充不透明度 0.10 + 左右各 2px 边界线</td>
+          <td>填充只做底色提示（0.2 以上会盖住轨道与网格），边界用组色提亮 35%、不透明度 0.85，起止位置才清晰。</td>
+        </tr>
+        <tr>
+          <td>行高</td>
+          <td>默认 32px，可缩到 15px</td>
+          <td>组头高 = max(行高 × 2/3, 15)；改行高时勾选框、文字边距要同步。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="heading">4.7 通知、菜单与弹窗</h2>
+
+  <div class="doc-section">
+    <ul class="list">
+      <li><strong>通知条</strong>：不要浮在内容上方遮挡信息。铺在窗口底部那条滚动条所在的横带里，做成状态条（面板底 + 1px 边框 + 强调色 12px 字，居中），4 秒自动消失，且不拦截鼠标。</li>
+      <li><strong>右键菜单</strong>：底 <span class="hex">#232d3a</span>、圆角 4、1px 边框、投影、内边距 4；项高 24，hover 换 <span class="hex">#404c5d</span>，按下换选中底；图标默认黑色要改成强调色。</li>
+      <li><strong>弹窗</strong>：不用引擎自带对话框，自绘全屏遮罩（alpha 0.62）+ 居中卡片（底 <span class="hex">#232c3a</span>、1px 边框、圆角 8、柔和阴影），带标题行与右上角关闭；Esc 与点击遮罩都等于取消。</li>
+    </ul>
+  </div>
+
+  <h1 class="heading">五、动效规范</h1>
+
+  <div class="table-wrap">
+    <div class="table-caption">动效时长与缓动</div>
+    <table class="table" data-caption="动效时长">
+      <colgroup>
+        <col style="width:26%"><col style="width:22%"><col style="width:52%">
+      </colgroup>
+      <thead>
+        <tr><th>场景</th><th>时长</th><th>做法</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>按钮 / 控件 hover</td><td>0.08 ~ 0.14s</td><td>只改边框色或透明度，不做位移、不做缩放。</td></tr>
+        <tr><td>切换标签页</td><td>0.18 ~ 0.24s</td><td>新页面透明度 0→1，配合 0.985→1 的轻微缩放。</td></tr>
+        <tr><td>弹窗出现</td><td>0.22 / 0.18 / 0.32s</td><td>遮罩淡入、面板淡入、面板 scale 0.92→1（cubic ease-out）三段同时走。</td></tr>
+        <tr><td>弹窗关闭</td><td>0.14 ~ 0.16s</td><td>比出现快一档，scale→0.95 同时淡出。</td></tr>
+        <tr><td>通知条</td><td>4s 后消失</td><td>不做滑入滑出，直接出现 / 消失，避免干扰操作。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">六、实现避坑清单</h1>
+
+  <div class="table-wrap">
+    <div class="table-caption">实战踩过的坑（按出现频率排序）</div>
+    <table class="table" data-caption="实现避坑清单">
+      <colgroup>
+        <col style="width:24%"><col style="width:34%"><col style="width:42%">
+      </colgroup>
+      <thead>
+        <tr><th>现象</th><th>根因</th><th>做法</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>hover 只剩左右两条细边</td>
+          <td>Outline 画在矩形外侧，被相邻控件盖住</td>
+          <td>改用内嵌 1px 圆角描边贴图</td>
+        </tr>
+        <tr>
+          <td>鼠标移开后边框一直是青色</td>
+          <td><code>IPointerEnter/Exit</code> 在 ScrollRect、嵌套窗口下会漏事件</td>
+          <td>改为每帧一次射线检测取“最上层元素”，全界面共用</td>
+        </tr>
+        <tr>
+          <td>资源里的贴图改不了色</td>
+          <td>预制体用的是灰底九宫格 sprite</td>
+          <td>统一换成运行时生成的白色九宫格 / 纯色贴图再上色</td>
+        </tr>
+        <tr>
+          <td>图标颜色调不动</td>
+          <td>ColorTint 会乘在图标自身颜色上</td>
+          <td>tint 保持白色，靠图标颜色表达状态</td>
+        </tr>
+        <tr>
+          <td>对象池里的行样式串了</td>
+          <td>只在创建时上色，复用后沿用上一个角色</td>
+          <td>每次刷新重新按“当前角色”上色</td>
+        </tr>
+        <tr>
+          <td>顶层元素和内容缩放不一致</td>
+          <td>标尺等元素在嵌套 Canvas 里被额外缩放</td>
+          <td>用 lossyScale 比值把尺寸折算到目标坐标系</td>
+        </tr>
+        <tr>
+          <td>用户自定义色被覆盖</td>
+          <td>主题层直接写死行底色</td>
+          <td>默认值视为“未设置”，只做混合映射，不夺走用户色</td>
+        </tr>
+        <tr>
+          <td>中文又被自动翻译插件翻回去</td>
+          <td>外挂翻译按文本匹配</td>
+          <td>文本前置不可见字符（U+180E）跳过翻译</td>
+        </tr>
+        <tr>
+          <td>改滚动条宽度后拖动把错位</td>
+          <td>滑动区偏移量是按旧宽度算的</td>
+          <td>改宽度时同步改 Sliding Area 的内边距</td>
+        </tr>
+        <tr>
+          <td>左右两区底色割裂</td>
+          <td>列表与内容区各自用了不同底色</td>
+          <td>同一行两侧同色，分区靠 1px 竖线表达</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h1 class="heading">七、可直接复用的主题 API</h1>
+
+  <div class="doc-section">
+    <p class="paragraph">新界面按下面的顺序接入即可，全部是“传入控件 / 传入容器”式的静态方法，不依赖具体窗口类：</p>
+    <pre class="code" data-lang="csharp"><code>// 1) 基础贴图与描边
+ThmWhiteSprite()             // 白色圆角九宫格（可上色的面板/按钮底）
+ThmSolidSprite()             // 纯白实心（1~3px 细线、色条）
+ThmRoundRingSprite()         // 圆角 1px 描边（hover 内嵌框）
+
+// 2) 控件换肤
+ThmStyleButton(button, kind, fontSize)   // kind: Normal / Primary / Danger
+ThmStyleIconButton(button)               // 只有图标的按钮
+ThmStyleCheckbox(toggle)                 // 勾选框
+ThmStyleToggleButton(toggle)             // 切换按钮（整块可点）
+ThmStyleInputField(inputField)
+ThmStyleScrollbar(scrollbar)
+
+// 3) 悬停
+ThmSetBorderHover(outline, normal, hover, ring)  // 边框 + 内嵌描边
+ThmHoverTop()                                     // 每帧一次射线，全界面共用
+
+// 4) 列表与分组
+ThmTrackColors(baseColor, odd, out bg, out text, out grid, selected)
+ThmApplyGroupHeader(header, indent)      // 分级底色 + 层级色条 + 导轨
+ThmAddBottomLine(container, color)       // 组头分隔线
+
+// 5) 时间轴装饰
+ThmAddCursorHead(cursor)                 // 游标倒三角
+ThmLoopRegionBorders(rect, color)        // 区间左右边界线</code></pre>
+    <p class="paragraph">所有颜色写成静态只读常量集中在主题文件顶部，新界面只调用上面的方法，不写色值。</p>
+  </div>
+
+  <h1 class="heading">八、交付前自检清单</h1>
+
+  <div class="doc-section alt">
+    <ul class="list">
+      <li>去掉颜色只看灰度，层次仍然分得清（四档明度没被抹平）。</li>
+      <li>全界面只有一处强调色体系，没有第二个彩色抢焦点。</li>
+      <li>每个可点击元素 hover 都有完整闭合的 1px 描边，移开能复原。</li>
+      <li>选中态是“整行 / 整条”变色，不是只亮一小块。</li>
+      <li>列表与相邻内容区同一行底色一致，中间有 1px 分隔线。</li>
+      <li>树形层级至少满足缩进、分级底色、层级标记三项中的两项。</li>
+      <li>亮色线（刻度、边界）没有压过关键信息（关键帧、选中行）。</li>
+      <li>通知不遮挡内容与操作区，且不拦截鼠标。</li>
+      <li>字号只用到 10 / 12 / 13 / 14 / 17 五档，没有临时字号。</li>
+      <li>代码里没有十六进制字面量，颜色全部来自主题常量。</li>
+    </ul>
+  </div>
+
+  <section class="title end_page">
+    <h1>按这套规范推进，界面就不会各做各的</h1>
+    <p>遇到规范没覆盖的新组件，先在现有体系里找最接近的形态改，不要新造一套；确实需要的，补进本文档再实现。</p>
+  </section>
+
+</body>
+</html>
